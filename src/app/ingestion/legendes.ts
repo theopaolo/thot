@@ -2,7 +2,6 @@ import { transaction } from "../../core/recherche.ts";
 import { filtreModification, parametresModification, type Compte } from "../comptes.ts";
 import { type Db, maintenant } from "../db.ts";
 import { nomTheme } from "../domaines.ts";
-import { lireInstance } from "../instance.ts";
 import { reindexer } from "./indexation.ts";
 
 export function relireLegende(
@@ -61,23 +60,20 @@ export type ImageALegender = {
 };
 
 // La file ne propose que les images des sources que le compte peut relire.
-const FILE = `i.legende_statut = 'unreviewed' AND s.statut != 'rejetee' AND s.school_id = $etablissement
+const FILE = `i.legende_statut = 'unreviewed' AND s.statut != 'rejetee'
   AND ${filtreModification()}`;
-const parametresFile = (db: Db, compte: Compte) => ({
-  ...parametresModification(compte),
-  etablissement: lireInstance(db).school_id,
-});
 
 export const aLegender = (db: Db, compte: Compte, imageId = "") => {
+  const params = parametresModification(compte);
   const restantes = db
     .prepare(`SELECT count(*) n FROM images i JOIN sources s ON s.id = i.source_id WHERE ${FILE}`)
-    .get(parametresFile(db, compte))!.n as number;
+    .get(params)!.n as number;
   const i = db
     .prepare(
       `SELECT i.*, s.titre FROM images i JOIN sources s ON s.id = i.source_id WHERE ${FILE}
        ORDER BY (i.id = ?) DESC, ${nomTheme("s")}, s.titre, i.position LIMIT 1`,
     )
-    .get(parametresFile(db, compte), imageId) as Omit<ImageALegender, "restantes"> | undefined;
+    .get(params, imageId) as Omit<ImageALegender, "restantes"> | undefined;
   return i && { ...i, restantes };
 };
 
@@ -87,7 +83,7 @@ export const nombreLegendes = (db: Db, compte: Compte) =>
     .prepare(
       `SELECT count(*) AS n FROM images i JOIN sources s ON s.id = i.source_id WHERE ${FILE}`,
     )
-    .get(parametresFile(db, compte))!.n as number;
+    .get(parametresModification(compte))!.n as number;
 
 // Les douze prochaines images de la file, dans l'ordre où elles seront proposées.
 export const fileLegendes = (db: Db, compte: Compte) =>
@@ -96,4 +92,4 @@ export const fileLegendes = (db: Db, compte: Compte) =>
       `SELECT i.id, s.titre FROM images i JOIN sources s ON s.id = i.source_id WHERE ${FILE}
        ORDER BY ${nomTheme("s")}, s.titre, i.position LIMIT 12`,
     )
-    .all(parametresFile(db, compte)) as { id: string; titre: string }[];
+    .all(parametresModification(compte)) as { id: string; titre: string }[];

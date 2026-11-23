@@ -9,7 +9,6 @@ export { GENRES, type Libelles, libelles, minuscule, TERMES };
 /** Un terme vide reprend celui du profil. `version` compte les enregistrements des réglages. */
 export type Instance = {
   id: string;
-  school_id: string;
   nom: string;
   mode: "shared" | "personal";
   matiere: string;
@@ -28,7 +27,7 @@ export type Instance = {
 export const lireInstance = (db: Db) =>
   db
     .prepare(
-      `SELECT id, school_id, nom, mode, matiere, matieres, matiere_genre, cours, cours_pluriel,
+      `SELECT id, nom, mode, matiere, matieres, matiere_genre, cours, cours_pluriel,
        cours_genre, niveau, regroupement, regroupements, lecteurs, version
        FROM instance WHERE singleton = 1`,
     )

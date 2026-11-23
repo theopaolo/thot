@@ -244,7 +244,7 @@ test("une reformulation en panne donne une panne, pas une limite du cours", asyn
   const { db } = await environnement();
   try {
     await publier(db, "Casa Batlló");
-    const p = { lecteur: null, schoolId: "pilote" };
+    const p = { lecteur: null };
     const relance = (modeles = fauxModeles({ sorties: [BONNE] }).modeles, precedente?: string) =>
       demander(db, modeles, "Et pourquoi ?", p, 0.023, undefined, precedente);
     const f = fauxModeles();
@@ -286,7 +286,7 @@ test("une traduction en panne sur un périmètre anglais donne une panne, pas un
   try {
     const design = matiere(db, "Design");
     const source = await publier(db, "Casa Batlló", cours(db, design, "Cours"));
-    const p = { lecteur: null, schoolId: "pilote" };
+    const p = { lecteur: null };
     const question = "Combien de temps dure la mémoire immédiate ?";
     const f = fauxModeles({ sorties: [BONNE] });
     f.modeles.traduire = () => Promise.reject(new PanneModele("OpenRouter 429: quota"));

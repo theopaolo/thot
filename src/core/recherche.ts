@@ -21,7 +21,6 @@ export const estAnglais = (langue: unknown) => /^en(-|$)/i.test(String(langue ??
 export type ChunkIndexe = {
   id: string;
   source_id: string;
-  school_id: string;
   titre: string;
   debut: number;
   fin: number;
@@ -39,7 +38,6 @@ export type ChunkIndexe = {
 export type Candidat = ChunkIndexe & { rang_fts: number; score?: number; matieres?: string[] };
 
 export type Perimetre = {
-  schoolId: string;
   matiereId?: string;
   /** comparaison : deux matières ou plus, qui remplacent `matiereId` */
   matieres?: string[];
@@ -141,8 +139,8 @@ export function indexerSource(db: DatabaseSync, sourceId: string, chunks: ChunkI
     db.prepare("SELECT langue FROM sources WHERE id = ?").get(sourceId)?.langue,
   );
   const ins = db.prepare(
-    "INSERT INTO chunks (id, source_id, school_id, titre, debut, fin, texte, rappel, preuve, revision)" +
-      " VALUES (:id, :source_id, :school_id, :titre, :debut, :fin, :texte, :rappel, :preuve, :revision)",
+    "INSERT INTO chunks (id, source_id, titre, debut, fin, texte, rappel, preuve, revision)" +
+      " VALUES (:id, :source_id, :titre, :debut, :fin, :texte, :rappel, :preuve, :revision)",
   );
   const fts = db.prepare("INSERT INTO chunks_fts (rowid, titre, texte) VALUES (?, ?, ?)");
   for (const c of chunks) {
@@ -173,12 +171,12 @@ export function chercherFts(db: DatabaseSync, question: string, p: Perimetre, k 
     ...new Set([...racines(question), ...(anglaisCitable(db, p) ? racines(question, true) : [])]),
   ];
   if (!termes.length) return [];
-  // Le filtre d'établissement s'applique dans la même requête que le classement.
+  // Le filtre de périmètre s'applique dans la même requête que le classement.
   const lignes = db
     .prepare(
       `SELECT c.* FROM chunks_fts f JOIN chunks c ON c.n = f.rowid
      JOIN sources s ON s.id = c.source_id
-     WHERE chunks_fts MATCH ? AND c.school_id = $etablissement AND ${CITABLE}
+     WHERE chunks_fts MATCH ? AND ${CITABLE}
      ORDER BY bm25(chunks_fts, 3.0, 1.0) LIMIT ?`,
     )
     .all(parametresCitable(p), termes.map((t) => `"${t.replaceAll('"', "")}"`).join(" OR "), k);
@@ -186,10 +184,9 @@ export function chercherFts(db: DatabaseSync, question: string, p: Perimetre, k 
 }
 
 /** Une source que le périmètre peut citer: certifiée, lisible par son lecteur, dans son domaine. */
-export const CITABLE = `s.school_id = $etablissement AND s.statut = 'certifiee' AND ${FILTRE_ACCES}
+export const CITABLE = `s.statut = 'certifiee' AND ${FILTRE_ACCES}
   AND ($bibliotheque OR s.reponses = 1) AND ${FILTRE_SOURCES} AND ${FILTRE_DOMAINE}`;
 export const parametresCitable = (p: Perimetre) => ({
-  etablissement: p.schoolId,
   bibliotheque: p.bibliotheque ? 1 : 0,
   ...parametresAcces(p.lecteur),
   ...parametresSources(p),
@@ -197,11 +194,8 @@ export const parametresCitable = (p: Perimetre) => ({
 });
 
 /** Une source que le lecteur peut lire, sans statut imposé à l'enseignant: bibliothèque, images. */
-export const LISIBLE = `s.school_id = $etablissement AND ${FILTRE_ACCES}`;
-export const parametresLisible = (schoolId: string, l: Lecteur | null) => ({
-  etablissement: schoolId,
-  ...parametresAcces(l),
-});
+export const LISIBLE = FILTRE_ACCES;
+export const parametresLisible = (l: Lecteur | null) => parametresAcces(l);
 
 /** Vrai si le périmètre contient une source citable, ou seulement lisible avec `bibliotheque`. */
 export const offreSourceLisible = (db: DatabaseSync, p: Perimetre) =>

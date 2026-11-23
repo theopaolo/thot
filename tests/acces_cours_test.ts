@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { connexion, type Db, migrer } from "../src/app/db.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { type Audience } from "../src/app/depot.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { faitAuHasard, suggestionsDuPerimetre } from "../src/app/suggestions.ts";
 import {
@@ -64,10 +63,7 @@ test("cours : seuls ses membres lisent et modifient ce qu'il partage", async () 
     const commeEleve = (id: string) => ({ id, enseignant: false, administrateur: false });
     const trouve = (id: string) =>
       new Set(
-        chercherFts(db, "façade céramique", {
-          schoolId: lireInstance(db).school_id,
-          lecteur: commeEleve(id),
-        }).map((c) => c.source_id),
+        chercherFts(db, "façade céramique", { lecteur: commeEleve(id) }).map((c) => c.source_id),
       );
     assertEquals(trouve(eleveA.id), new Set([publie, libre]));
     assertEquals(trouve(eleveB.id), new Set([libre]));
@@ -251,6 +247,7 @@ test("migration des membres : chaque compte rejoint chaque cours existant", asyn
       "0031_genres.sql",
       "0032_index.sql",
       "0033_cache_source.sql",
+      "0034_sans_school_id.sql",
     ]);
     assertEquals(
       db

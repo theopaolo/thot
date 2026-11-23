@@ -37,18 +37,8 @@ const ORDRE_LECTURE = `json_extract(s.metadonnees, '$.ordre') IS NULL,
 const COMPTEUR_DIAPO = /^\d+ sur \$\d*$/;
 
 export function routesEleve(app: Hono<Env>, w: Web) {
-  const {
-    db,
-    modeles,
-    instance,
-    rendre,
-    lu,
-    mentionLecteurs,
-    scope,
-    idsScope,
-    THEME_LU,
-    sourceCertifiee,
-  } = w;
+  const { db, modeles, rendre, lu, mentionLecteurs, scope, idsScope, THEME_LU, sourceCertifiee } =
+    w;
   app.get("/eleve", (c) => {
     const rangs = db
       .prepare(
@@ -61,7 +51,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
        ORDER BY seance, ${ORDRE_LECTURE}`,
       )
       .all(
-        parametresCitable({ schoolId: instance.school_id, lecteur: lu(c), bibliotheque: true }),
+        parametresCitable({ lecteur: lu(c), bibliotheque: true }),
       ) as EleveCommun.SourceChapitre[];
     const selection = idsScope(c);
     const visibles = rangs.filter((r) => selection.has(r.id));
@@ -134,7 +124,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
               .prepare(
                 `SELECT count(*) n FROM sources s WHERE ${LISIBLE} AND s.statut = 'a_relire'`,
               )
-              .get(parametresLisible(instance.school_id, lu(c)))!.n as number)
+              .get(parametresLisible(lu(c)))!.n as number)
           : 0;
       const titre = personnel ? "Mes documents" : "Ressources";
       return c.html(
@@ -236,7 +226,6 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       )
       .all({
         ...parametresCitable({
-          schoolId: instance.school_id,
           lecteur: l,
           bibliotheque: true,
           themeId,
@@ -268,7 +257,6 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       // Le périmètre du cours restreint CITABLE à ce cours ; `$cours` y est son identifiant.
       .all(
         parametresCitable({
-          schoolId: instance.school_id,
           lecteur: l,
           bibliotheque: true,
           coursId,
@@ -412,7 +400,6 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       );
     }
     const p = {
-      schoolId: instance.school_id,
       lecteur: lu(c),
       bibliotheque: true,
       matiereId: scope(c).matiere_id,
@@ -433,7 +420,6 @@ export function routesEleve(app: Hono<Env>, w: Web) {
         .all(
           {
             ...parametresCitable({
-              schoolId: instance.school_id,
               lecteur: lu(c),
               bibliotheque: true,
             }),

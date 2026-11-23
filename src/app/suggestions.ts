@@ -2,7 +2,6 @@ import type { Modeles } from "../core/modeles.ts";
 import { FILTRE_ACCES, type Lecteur, parametresAcces, transaction } from "../core/recherche.ts";
 import { questionsVerifiees } from "../core/suggestions.ts";
 import { trouver } from "../core/texte.ts";
-import { lireInstance } from "./instance.ts";
 import { config } from "./config.ts";
 import { type Db, maintenant } from "./db.ts";
 
@@ -27,13 +26,7 @@ export async function genererSuggestions(db: Db, modeles: Modeles, sourceId: str
   const questions: Awaited<ReturnType<typeof questionsVerifiees>> = [];
   for (const p of passages) {
     questions.push(
-      ...(await questionsVerifiees(
-        db,
-        modeles,
-        p,
-        { lecteur: null, schoolId: lireInstance(db).school_id, sourceId },
-        config.seuil,
-      )),
+      ...(await questionsVerifiees(db, modeles, p, { lecteur: null, sourceId }, config.seuil)),
     );
   }
   transaction(db, () => {
@@ -96,11 +89,11 @@ export function faitAuHasard(db: Db, l: Lecteur): Fait | undefined {
   const passages = db
     .prepare(
       `SELECT c.source_id, c.titre, c.texte, c.debut FROM chunks c JOIN sources s ON s.id = c.source_id
-     WHERE s.statut = 'certifiee' AND c.school_id = ? AND length(c.texte) >= 300
+     WHERE s.statut = 'certifiee' AND length(c.texte) >= 300
        AND s.audience = 'eleves' AND ${FILTRE_ACCES}
      ORDER BY random() LIMIT 10`,
     )
-    .all(parametresAcces(l), lireInstance(db).school_id) as {
+    .all(parametresAcces(l)) as {
     source_id: string;
     titre: string;
     texte: string;

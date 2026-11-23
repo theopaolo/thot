@@ -16,7 +16,6 @@ import {
   statuer,
   traiter,
 } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { environnement, fauxModeles, session } from "./outils.ts";
 import {
   COURS_DOCX,
@@ -112,9 +111,8 @@ test("PPTX : une note de l'orateur qui porte le corrigé n'atteint ni l'index ni
     )
     .get()!.n;
   assertEquals(fuites, 0);
-  const schoolId = lireInstance(db).school_id;
-  assertEquals(chercherFts(db, "corrigé évaluation 1907", { lecteur: null, schoolId }), []);
-  assert(chercherFts(db, "céramique fer forgé", { lecteur: null, schoolId }).length > 0);
+  assertEquals(chercherFts(db, "corrigé évaluation 1907", { lecteur: null }), []);
+  assert(chercherFts(db, "céramique fer forgé", { lecteur: null }).length > 0);
   // La légende accompagne le passage de sa diapositive, pas le premier du document.
   const chunks = db.prepare("SELECT titre, rappel FROM chunks ORDER BY n").all() as {
     titre: string;

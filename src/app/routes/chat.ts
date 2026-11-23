@@ -25,7 +25,6 @@ export function routesChat(app: Hono<Env>, w: Web) {
     db,
     modeles,
     reponses,
-    instance,
     rendre,
     lu,
     mentionLecteurs,
@@ -135,7 +134,6 @@ export function routesChat(app: Hono<Env>, w: Web) {
     if (Object.values(p).some(Boolean)) {
       const visible = (q: Domaines.Scope) =>
         offreSourceLisible(db, {
-          schoolId: instance.school_id,
           lecteur: lu(c),
           bibliotheque: true,
           matiereId: q.matiere_id,

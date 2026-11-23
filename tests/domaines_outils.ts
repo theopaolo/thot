@@ -1,7 +1,6 @@
 import { assert } from "@std/assert";
 import { connexion } from "../src/app/db.ts";
 import { deposer, valider } from "../src/app/depot.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
 import { fauxModeles, session } from "./outils.ts";
 
@@ -18,7 +17,6 @@ export async function ressource(
     liens,
     nomFichier: "cours.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof original",
     audience: "eleves",
     reponses: true,

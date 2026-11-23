@@ -103,7 +103,6 @@ export function chunksSource(db: Db, sourceId: string, revision?: number): Chunk
     return {
       id: c.id,
       source_id: s.id,
-      school_id: s.school_id,
       titre,
       debut: c.debut,
       fin: c.fin,

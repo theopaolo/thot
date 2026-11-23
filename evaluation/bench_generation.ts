@@ -137,7 +137,7 @@ const models = openrouter({
   soutienMistral: variant.judge ?? config.modeles.soutienMistral,
 });
 const rows: Record<string, unknown>[] = [];
-const scope = { lecteur: null, schoolId: config.schoolId };
+const scope = { lecteur: null };
 if (mode === "generation") {
   const game = JSON.parse(await readFile("evaluation/queries_generation.json", "utf8"));
   const qs = [

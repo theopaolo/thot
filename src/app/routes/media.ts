@@ -6,7 +6,7 @@ import { cheminImage, imageEnAttente } from "../ingestion.ts";
 import type { Env, Web } from "./web.ts";
 
 export function routesMedia(app: Hono<Env>, w: Web) {
-  const { db, instance, lu } = w;
+  const { db, lu } = w;
 
   app.get("/media/:id", async (c) => {
     const i = db
@@ -15,7 +15,7 @@ export function routesMedia(app: Hono<Env>, w: Web) {
          FROM images i JOIN sources s ON s.id = i.source_id
          WHERE i.id = ? AND ${LISIBLE}`,
       )
-      .get(parametresLisible(instance.school_id, lu(c)), c.req.param("id")) as
+      .get(parametresLisible(lu(c)), c.req.param("id")) as
       | { fichier: string; revision: number; mime: string; source_id: string; checksum: string }
       | undefined;
     if (!i) return c.notFound();

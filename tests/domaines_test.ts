@@ -20,7 +20,6 @@ import {
   theme,
 } from "../src/app/domaines.ts";
 import { nomPerimetre } from "../src/app/vues/commun.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import {
   indexer,
   proposerInformations,
@@ -91,6 +90,7 @@ test("migration des matières : métadonnées intactes, thèmes homonymes sépar
       "0031_genres.sql",
       "0032_index.sql",
       "0033_cache_source.sql",
+      "0034_sans_school_id.sql",
     ]);
     assertEquals(migrer(db), []);
     const sources = db.prepare("SELECT * FROM sources ORDER BY id").all();
@@ -173,38 +173,26 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
     assertEquals(
       chercherFts(db, "lumière", {
         lecteur: null,
-        schoolId: "pilote",
         coursId: c1,
         themeId: t1,
       }).map((c) => c.source_id),
       [id],
     );
-    assertEquals(
-      chercherFts(db, "lumière", { lecteur: null, schoolId: "pilote", coursId: c1, themeId: t2 })
-        .length,
-      0,
-    );
+    assertEquals(chercherFts(db, "lumière", { lecteur: null, coursId: c1, themeId: t2 }).length, 0);
     const chunk = chercherFts(db, "lumière", {
       lecteur: null,
-      schoolId: "pilote",
       coursId: c1,
       themeId: t1,
     })[0];
-    assert(
-      lireChunk(db, id, chunk.id, { lecteur: null, schoolId: "pilote", coursId: c1, themeId: t1 }),
-    );
+    assert(lireChunk(db, id, chunk.id, { lecteur: null, coursId: c1, themeId: t1 }));
     assertEquals(
-      lireChunk(db, id, chunk.id, { lecteur: null, schoolId: "pilote", coursId: c1, themeId: t2 }),
+      lireChunk(db, id, chunk.id, { lecteur: null, coursId: c1, themeId: t2 }),
       undefined,
     );
-    assertEquals(
-      lireChunk(db, id, chunk.id, { lecteur: null, schoolId: "pilote", sourceId: "autre" }),
-      undefined,
-    );
+    assertEquals(lireChunk(db, id, chunk.id, { lecteur: null, sourceId: "autre" }), undefined);
     assertEquals(
       chercherFts(db, "lumière", {
         lecteur: null,
-        schoolId: "pilote",
         matiereId: physique,
         coursId: c2,
       }).length,
@@ -213,7 +201,6 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
     assertEquals(
       chercherFts(db, "lumière", {
         lecteur: null,
-        schoolId: "pilote",
         coursId: c2,
         themeId: t2,
       }).map((c) => c.source_id),
@@ -271,10 +258,7 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
     await reextraire(db, id);
     assertEquals(db.prepare("SELECT profil FROM sources WHERE id = ?").get(id)!.profil, "general");
     db.prepare("UPDATE sources SET audience = 'collegues' WHERE id = ?").run(id);
-    assertEquals(
-      chercherFts(db, "lumière", { lecteur: null, schoolId: "pilote", coursId: c2 }).length,
-      0,
-    );
+    assertEquals(chercherFts(db, "lumière", { lecteur: null, coursId: c2 }).length, 0);
     assertEquals((await eleve.requete(`/eleve/themes/${t2}`)).status, 404);
     assert(
       !catalogueVisible(db, { id: "", enseignant: false, administrateur: false }).themes.some(
@@ -367,10 +351,7 @@ test("en-tête des passages : noms des thèmes, séquence sans thème, renommage
       303,
     );
     assertEquals(entete(id), "Arc-en-ciel / Lentilles");
-    assertEquals(
-      chercherFts(db, "lentilles", { schoolId: lireInstance(db).school_id, lecteur: null }).length,
-      1,
-    );
+    assertEquals(chercherFts(db, "lentilles", { lecteur: null }).length, 1);
     assertEquals(chunk(id).preuve, preuve);
 
     // Une ancienne source sans thème garde sa séquence.
@@ -512,7 +493,6 @@ test("ordre de lecture : le front matter range le thème, l'enseignant le change
         liens: [{ cours_id: c, theme_id: t }],
         nomFichier: `${titre}.md`,
         format: "md",
-        schoolId: lireInstance(db).school_id,
         enseignant: "Compte enseignant",
         audience: "eleves",
         reponses: true,

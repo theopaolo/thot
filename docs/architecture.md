@@ -218,9 +218,7 @@ et le cours, les suivantes les retrouvent par leur nom.
 
 Une installation possède son identité persistante, ses comptes et son répertoire de données.
 Deux installations partagent le code, jamais un volume applicatif. Renommer une installation ne
-change ni son identité ni ses sources. L'ancien identifiant d'établissement est repris des sources
-existantes, ou de l'environnement pour une base vide. Une base qui contient plusieurs
-établissements exige une séparation explicite avant son initialisation.
+change ni son identité ni ses sources.
 
 Le nom et le mode d'usage sont enregistrés en base. Un administrateur renomme l'instance depuis
 l'administration, le mode y reste en lecture seule. Chemins, origine, nombre de proxys, clés,
@@ -742,7 +740,7 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
   Q[Question] --> PR[Reformulation d'une relance<br/>traduction si une source est en anglais]
-  PR --> F[FTS5 racinisé, top 20<br/>filtré par établissement, périmètre et public]
+  PR --> F[FTS5 racinisé, top 20<br/>filtré par périmètre et public]
   PR -- "panne : question telle quelle, signalée au journal" --> F
   F -- aucun résultat --> S{reformulation ou<br/>traduction en panne ?}
   F --> RR[Reclasseur]

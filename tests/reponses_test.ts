@@ -13,7 +13,6 @@ import {
   supprimerSource,
   traiter,
 } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { boucleReponses, revendiquerReponse, VERROU_MS } from "../src/app/reponses.ts";
 import { BONNE, environnement, fauxModeles, publier, session } from "./outils.ts";
 
@@ -325,7 +324,6 @@ test("une longue légende n'attarde pas le chat, qui répond quatre questions à
       meta: v.meta,
       nomFichier: "affiche.png",
       format: "png",
-      schoolId: lireInstance(db).school_id,
       enseignant: "Prof",
       audience: "eleves",
       reponses: true,

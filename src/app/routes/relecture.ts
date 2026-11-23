@@ -8,10 +8,10 @@ import type { Env, Web } from "./web.ts";
 
 /** La relecture en colonnes : la liste des ressources à relire et la ressource choisie à côté. */
 export function routesRelecture(app: Hono<Env>, w: Web) {
-  const { db, instance, rendre } = w;
+  const { db, rendre } = w;
 
   app.get("/prof/relecture", (c) => {
-    const liste = aRelire(db, instance.school_id, c.get("compte"));
+    const liste = aRelire(db, c.get("compte"));
     const choisie = liste.find((a) => a.id === c.req.query("id")) ?? liste[0];
     let blocs: ReturnType<typeof lireDocument>["blocs"] = [];
     try {
@@ -37,7 +37,7 @@ export function routesRelecture(app: Hono<Env>, w: Web) {
         403,
       );
     }
-    const avant = aRelire(db, instance.school_id, compte);
+    const avant = aRelire(db, compte);
     try {
       statuer(db, id, c.req.param("statut") as "certifiee" | "rejetee", compte.nom);
     } catch (e) {
@@ -45,7 +45,7 @@ export function routesRelecture(app: Hono<Env>, w: Web) {
       return c.text((e as Error).message, 409);
     }
     // La suivante dans l'ordre de la liste qui attend encore, sinon la première restante.
-    const restantes = new Set(aRelire(db, instance.school_id, compte).map((a) => a.id));
+    const restantes = new Set(aRelire(db, compte).map((a) => a.id));
     const suivante = avant
       .slice(avant.findIndex((a) => a.id === id) + 1)
       .find((a) => restantes.has(a.id));

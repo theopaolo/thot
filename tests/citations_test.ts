@@ -10,7 +10,6 @@ import { environnement, fauxModeles, publier } from "./outils.ts";
 const chunk = (texte: string, debut = 0): ChunkIndexe => ({
   id: "c1",
   source_id: "s1",
-  school_id: "pilote",
   titre: "Titre",
   debut,
   fin: debut + longueur(texte),
@@ -99,7 +98,7 @@ test("une réponse relue affiche le passage du document, pas la copie du modèle
   const { db } = await environnement();
   try {
     await publier(db, "Casa Batlló");
-    const p = { lecteur: null, schoolId: "pilote" };
+    const p = { lecteur: null };
     const sortie = JSON.stringify({
       affirmations: [
         {

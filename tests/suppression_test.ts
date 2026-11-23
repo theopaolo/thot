@@ -5,7 +5,6 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
 import { cacheModeles, maintenant } from "../src/app/db.ts";
 import { config } from "../src/app/config.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
 import { cleLegende } from "../src/core/modeles.ts";
@@ -25,7 +24,6 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
     const eleve = await compte(db, "eleve", undefined, [c1]);
     const cible = await source(db, "Bauhaus", "eleves", proprio.id, c1, BAUHAUS);
     const autre = await source(db, "Casa Batlló", "eleves", proprio.id, c1);
-    const schoolId = lireInstance(db).school_id;
     const repondre = async (
       sourceId: string,
       question: string,
@@ -33,7 +31,7 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
       citation: string,
     ) => {
       const sortie = JSON.stringify({ affirmations: [{ texte, extrait: 1, citation }] });
-      const p = { schoolId, lecteur: commeEleve(eleve.id), sourceId };
+      const p = { lecteur: commeEleve(eleve.id), sourceId };
       const r = await demander(db, fauxModeles({ sorties: [sortie] }).modeles, question, p, 0);
       assert(r.resultat.etat === "answered");
       return { resultat: r.resultat, journal: r.journal };
@@ -164,7 +162,6 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
     }
     assert(!existsSync(join(dir, "content", cible)));
     const trouvees = chercherFts(db, "façade ligne droite", {
-      schoolId,
       lecteur: commeEleve(eleve.id),
     }).map((c) => c.source_id);
     assertEquals(new Set(trouvees), new Set([autre]));

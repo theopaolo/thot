@@ -18,7 +18,7 @@ import * as Perimetre from "../vues/perimetre.ts";
 import type { Env, Web } from "./web.ts";
 
 export function routesProf(app: Hono<Env>, w: Web) {
-  const { db, instance, rendre, lu, scope, idsScope, feuilleCitation } = w;
+  const { db, rendre, lu, scope, idsScope, feuilleCitation } = w;
 
   const lignes = (c: Context<Env>, statut: string, theme: string, lot = c.req.query("lot") ?? "") =>
     db
@@ -40,7 +40,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
       .all(
         {
           ...parametresModification(c.get("compte")),
-          ...parametresLisible(instance.school_id, lu(c)),
+          ...parametresLisible(lu(c)),
         },
         statut,
         statut,

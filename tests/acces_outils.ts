@@ -1,7 +1,6 @@
 import { assert } from "@std/assert";
 import { type Db } from "../src/app/db.ts";
 import { type Audience, deposer, valider } from "../src/app/depot.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
 import { type Modeles } from "../src/core/modeles.ts";
 import { cours, inscrire, matiere } from "../src/app/domaines.ts";
@@ -38,7 +37,6 @@ export async function source(
     meta: v.meta,
     nomFichier: "cours.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof",
     proprietaireId,
     audience,

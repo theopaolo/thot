@@ -46,7 +46,6 @@ export type Reponses = ReturnType<typeof boucleReponses>;
 
 /** La base, les modèles, la boucle de réponses et les aides de page que partagent les routes. */
 export function contexteWeb(db: Db, modeles: Modeles, reponses: Reponses) {
-  const instance = lireInstance(db);
   const rendre = (c: Context<Env>, titre: string, corps: unknown, classe = "") => {
     const compte = c.get("compte");
     return page(
@@ -98,7 +97,7 @@ export function contexteWeb(db: Db, modeles: Modeles, reponses: Reponses) {
       )
       .get(
         {
-          ...parametresCitable({ schoolId: instance.school_id, lecteur: l, bibliotheque: true }),
+          ...parametresCitable({ lecteur: l, bibliotheque: true }),
           ...Domaines.mesCours(l),
         },
         id,
@@ -140,7 +139,6 @@ export function contexteWeb(db: Db, modeles: Modeles, reponses: Reponses) {
     db,
     modeles,
     reponses,
-    instance,
     rendre,
     lu,
     mentionLecteurs,

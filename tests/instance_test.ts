@@ -80,15 +80,22 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
       "0031_genres.sql",
       "0032_index.sql",
       "0033_cache_source.sql",
+      "0034_sans_school_id.sql",
     ]);
     const instance = lireInstance(db);
-    assertEquals(instance.school_id, "ecole-historique");
     assertEquals(instance.mode, "shared");
     assertEquals((await authentifier(db, "pilote", mdp))?.administrateur, 0);
     assertEquals(await authentifier(db, "pilote", "mauvais"), null);
     assertEquals(cacheModeles(db).lire("commun"), "pilote");
     assertEquals(db.prepare("SELECT question FROM messages").get()!.question, "Question du pilote");
-    assertEquals(db.prepare("SELECT school_id FROM sources").get()!.school_id, "ecole-historique");
+    assertEquals(db.prepare("SELECT titre FROM sources").get()!.titre, "Document");
+    for (const table of ["sources", "chunks", "instance"]) {
+      const colonnes = db
+        .prepare(`PRAGMA table_info(${table})`)
+        .all()
+        .map((c) => c.name);
+      assert(!colonnes.includes("school_id"), `${table} garde school_id`);
+    }
     // Les fichiers du pilote et son index deviennent la révision 1, servie.
     assertEquals(
       {
@@ -104,7 +111,6 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
     assertEquals(migrer(db), []);
     configurerInstance(db, "Nouveau nom");
     assertEquals(lireInstance(db).id, instance.id);
-    assertEquals(lireInstance(db).school_id, instance.school_id);
     assertThrows(() => configurerInstance(db, ""));
     assertThrows(() => configurerInstance(db, undefined, "personal"));
     assertThrows(() => configurerInstance(db, "Autre", "invalide"));
@@ -254,7 +260,6 @@ test("deux déploiements et restauration indépendante, mêmes comptes et titres
       const { source_id } = await deposer(db, {
         nomFichier: "cours.html",
         format: "html",
-        schoolId: lireInstance(db).school_id,
         enseignant: "Prof",
         audience: "eleves",
         reponses: true,
@@ -542,7 +547,6 @@ test("un worker tué redémarre sans couper le serveur et reprend les extraction
       const { source_id } = await deposer(db, {
         nomFichier: "cours.docx",
         format: "docx",
-        schoolId: lireInstance(db).school_id,
         enseignant: "Prof",
         audience: "eleves",
         reponses: true,

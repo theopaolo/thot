@@ -125,11 +125,7 @@ async function ingest(db: Db, argv: string[]) {
       );
       continue;
     }
-    if (
-      db
-        .prepare("SELECT 1 FROM sources WHERE checksum = ? AND school_id = ?")
-        .get(await sha256(octets), lireInstance(db).school_id)
-    ) {
+    if (db.prepare("SELECT 1 FROM sources WHERE checksum = ?").get(await sha256(octets))) {
       refus.push(`${relative(racine, f)}: déjà déposé`);
       continue;
     }
@@ -162,7 +158,6 @@ async function ingest(db: Db, argv: string[]) {
       nomFichier: nom,
       octets,
       format: controle.format,
-      schoolId: lireInstance(db).school_id,
       enseignant: args.enseignant ?? "import en ligne de commande",
       audience: lireInstance(db).lecteurs,
       reponses: true,
@@ -183,8 +178,8 @@ async function ingest(db: Db, argv: string[]) {
  */
 async function nettoyer(db: Db) {
   const pages = db
-    .prepare("SELECT id, fichier, metadonnees FROM sources WHERE format = 'html' AND school_id = ?")
-    .all(lireInstance(db).school_id) as { id: string; fichier: string; metadonnees: string }[];
+    .prepare("SELECT id, fichier, metadonnees FROM sources WHERE format = 'html'")
+    .all() as { id: string; fichier: string; metadonnees: string }[];
   let n = 0;
   for (const p of pages) {
     const vide = pageVide(await readFile(contenu(p.id, "original", p.fichier), "utf8"));
@@ -194,10 +189,9 @@ async function nettoyer(db: Db) {
       vide.fichier &&
       (db
         .prepare(
-          `SELECT id FROM sources WHERE fichier = ? AND json_extract(metadonnees, '$.sequence') = ?
-         AND school_id = ?`,
+          `SELECT id FROM sources WHERE fichier = ? AND json_extract(metadonnees, '$.sequence') = ?`,
         )
-        .get(nomSur(vide.fichier), sequence, lireInstance(db).school_id)?.id as string | undefined);
+        .get(nomSur(vide.fichier), sequence)?.id as string | undefined);
     if (fiche && seance) {
       db.prepare(
         `UPDATE sources SET metadonnees = json_set(metadonnees, '$.seance', ?)
@@ -302,12 +296,12 @@ function signalerEchecs(db: Db, echecs: { id: string; erreur: unknown }[]) {
   process.exitCode = 1;
 }
 
-/** Les sources désignées, ou avec `--tout` toutes celles de l'établissement dans `statut`. */
+/** Les sources désignées, ou avec `--tout` toutes celles de l'instance dans `statut`. */
 const designees = (db: Db, statut: string, tout: boolean | undefined, ids: string[]) =>
   tout
     ? db
-        .prepare("SELECT id FROM sources WHERE statut = ? AND school_id = ?")
-        .all(statut, lireInstance(db).school_id)
+        .prepare("SELECT id FROM sources WHERE statut = ?")
+        .all(statut)
         .map((l) => l.id as string)
     : ids;
 

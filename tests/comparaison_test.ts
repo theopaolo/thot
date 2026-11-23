@@ -6,7 +6,6 @@ import type { Db } from "../src/app/db.ts";
 import { type Audience, deposer, valider } from "../src/app/depot.ts";
 import { cours, inscrire, matiere, supprimer } from "../src/app/domaines.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import type { Modeles } from "../src/core/modeles.ts";
 import { chercher, type Perimetre } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
@@ -27,7 +26,6 @@ async function source(
     liens: [{ cours_id: coursId, theme_id: null }],
     nomFichier: "cours.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof",
     audience,
     reponses: true,
@@ -80,7 +78,6 @@ test("comparaison : une place par matière, une matière sous le seuil signalée
     const { modeles } = fauxModeles();
     const appels = reclasseur(modeles);
     const p: Perimetre = {
-      schoolId: lireInstance(db).school_id,
       lecteur: null,
       matieres: [m.physique, m.art, m.philo],
     };
@@ -126,7 +123,7 @@ test("comparaison : les extraits nomment leur matière, chaque phrase garde la s
     });
     const f = fauxModeles({ sorties: [sortie, sortie] });
     reclasseur(f.modeles);
-    const p = { schoolId: lireInstance(db).school_id, lecteur: null };
+    const p = { lecteur: null };
     const { resultat, journal } = await demander(
       db,
       f.modeles,

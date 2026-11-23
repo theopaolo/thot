@@ -8,7 +8,6 @@ import { RACINE } from "../src/app/config.ts";
 import type { Db } from "../src/app/db.ts";
 import { deposer, valider } from "../src/app/depot.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { environnement, fauxModeles, ORIGINE, session } from "./outils.ts";
 
 /** Une source extraite et laissée à relire. */
@@ -22,7 +21,6 @@ async function deposee(db: Db, titre: string, audience: "prive" | "collegues" = 
     meta: v.meta,
     nomFichier: "cours.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof",
     proprietaireId,
     audience,

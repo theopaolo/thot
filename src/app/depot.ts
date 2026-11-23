@@ -185,15 +185,13 @@ export function titreParDefaut(octets: Uint8Array, nom: string, format: Format |
 }
 
 /** Une source que le compte lit déjà avec les mêmes octets. Les autres n'existent pas pour lui. */
-export const sourceIdentique = (db: Db, compte: Compte, schoolId: string, checksum: string) =>
+export const sourceIdentique = (db: Db, compte: Compte, checksum: string) =>
   db
     .prepare(
       `SELECT s.id, s.titre FROM sources s
-       WHERE s.school_id = ? AND s.checksum = ? AND ${FILTRE_ACCES} ORDER BY s.cree_le LIMIT 1`,
+       WHERE s.checksum = ? AND ${FILTRE_ACCES} ORDER BY s.cree_le LIMIT 1`,
     )
-    .get(parametresAcces(lecteur(compte)), schoolId, checksum) as
-    | { id: string; titre: string }
-    | undefined;
+    .get(parametresAcces(lecteur(compte)), checksum) as { id: string; titre: string } | undefined;
 
 /** Écrit l'original puis ouvre son travail d'ingestion. */
 export async function deposer(
@@ -203,7 +201,6 @@ export async function deposer(
     nomFichier: string;
     octets: Uint8Array;
     format: Format;
-    schoolId: string;
     /** nom affiché. Sans `proprietaireId`, il désigne le compte s'il est le seul à le porter. */
     enseignant: string;
     proprietaireId?: string;
@@ -244,11 +241,10 @@ export async function deposer(
         }
       }
       db.prepare(
-        `INSERT INTO sources (id, school_id, titre, metadonnees, fichier, format, checksum, octets,
-       enseignant, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sources (id, titre, metadonnees, fichier, format, checksum, octets,
+       enseignant, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         source_id,
-        d.schoolId,
         d.meta.titre,
         // L'ordre de lecture d'un Markdown vient de son front matter. L'enseignant le change ensuite.
         JSON.stringify({

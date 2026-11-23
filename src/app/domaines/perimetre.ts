@@ -23,7 +23,6 @@ export function sourcesPerimetre(db: Db, p: Scope) {
       .prepare(`SELECT s.id FROM sources s WHERE ${FILTRE_DOMAINE}`)
       .all(
         parametresDomaine({
-          schoolId: "",
           lecteur: null,
           matiereId: p.matiere_id,
           matieres: idsMatieres(p.matieres),

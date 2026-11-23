@@ -17,7 +17,6 @@ import {
   supprimerSource,
   traiter,
 } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { environnement, fauxModeles } from "./outils.ts";
 
 /** Une page du profil arts appliqués, avec une image à légender, déposée et pas encore extraite. */
@@ -28,7 +27,6 @@ async function deposee(db: Db, titre = "Casa Batlló") {
     meta: v.meta,
     nomFichier: "casa.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof",
     audience: "eleves",
     reponses: true,

@@ -21,7 +21,7 @@ export type Attente = {
  * Les ressources que le compte relit : à relire, ou dont une nouvelle version attend. Rangées par
  * premier cours puis par titre, celles sans cours en dernier, dans l'ordre où la page les liste.
  */
-export function aRelire(db: Db, schoolId: string, compte: Compte): Attente[] {
+export function aRelire(db: Db, compte: Compte): Attente[] {
   const lignes = db
     .prepare(
       `SELECT s.id, s.titre, s.format, s.statut, s.revision, s.enseignant, s.cree_le,
@@ -37,7 +37,7 @@ export function aRelire(db: Db, schoolId: string, compte: Compte): Attente[] {
     )
     .all({
       ...parametresModification(compte),
-      ...parametresLisible(schoolId, lecteur(compte)),
+      ...parametresLisible(lecteur(compte)),
       ...mesCours(lecteur(compte)),
     }) as unknown as (Omit<Attente, "cours" | "revision_en_attente"> & {
     cours: string | null;

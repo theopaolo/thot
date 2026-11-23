@@ -28,12 +28,12 @@ import type { Env, Web } from "./web.ts";
 export function routesProfSource(app: Hono<Env>, w: Web) {
   const modificationRefusee = () =>
     `Seuls son propriétaire, les administrateurs et les enseignants de ses ${libelles(w.db).formes.cours.noms} modifient cette source.`;
-  const { db, instance, rendre } = w;
+  const { db, rendre } = w;
 
   const detail = (id: string, compte: Compte): ProfSource.Detail | undefined => {
     const source = db
       .prepare(`SELECT * FROM sources s WHERE s.id = ? AND ${LISIBLE}`)
-      .get(parametresLisible(instance.school_id, lecteur(compte)), id) as
+      .get(parametresLisible(lecteur(compte)), id) as
       | (ProfSource.Detail["source"] & {
           metadonnees: string;
           revision: number;

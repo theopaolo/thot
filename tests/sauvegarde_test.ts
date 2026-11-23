@@ -6,7 +6,6 @@ import { assert, assertEquals, assertThrows } from "@std/assert";
 import { deposerImage } from "../src/app/activites.ts";
 import { config } from "../src/app/config.ts";
 import { connexion } from "../src/app/db.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { sauvegarder } from "../src/app/sauvegarde.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { environnement, publier } from "./outils.ts";
@@ -20,7 +19,7 @@ test("une sauvegarde restaurée dans un répertoire neuf répond à la même que
   // Une écriture en cours du serveur ne se copie pas.
   await writeFile(join(dir, "content", ".original.pdf.partiel"), "moitié");
   const question = "Pourquoi Gaudí refuse-t-il la ligne droite sur la façade ?";
-  const perimetre = { schoolId: lireInstance(db).school_id, lecteur: null };
+  const perimetre = { lecteur: null };
   const avant = chercherFts(db, question, perimetre);
   assert(avant.length > 0);
 

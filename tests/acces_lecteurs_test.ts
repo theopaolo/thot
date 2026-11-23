@@ -6,7 +6,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
 import { connexion, migrer } from "../src/app/db.ts";
 import { config, RACINE } from "../src/app/config.ts";
-import { configurerInstance, lireInstance } from "../src/app/instance.ts";
+import { configurerInstance } from "../src/app/instance.ts";
 import { reextraire, statuer } from "../src/app/ingestion.ts";
 import { chercherFts, LISIBLE, type Lecteur, parametresLisible } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
@@ -104,12 +104,7 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
     ]);
 
     const trouve = (l: Lecteur | null) =>
-      new Set(
-        chercherFts(db, "façade céramique", {
-          schoolId: lireInstance(db).school_id,
-          lecteur: l,
-        }).map((c) => c.source_id),
-      );
+      new Set(chercherFts(db, "façade céramique", { lecteur: l }).map((c) => c.source_id));
     const lecteur = (id: string, administrateur = false) => ({
       id,
       enseignant: true,
@@ -190,14 +185,13 @@ test("réponses : preuves lisibles par le lecteur, retrait pendant la générati
   const { db, dir, b, eleve, collegues, eleves } = await instance(f.modeles);
   try {
     db.prepare("UPDATE sources SET reponses = 0 WHERE id = ?").run(eleves);
-    const schoolId = lireInstance(db).school_id;
     const q = "Pourquoi la façade n'a pas de ligne droite ?";
     const prof = { id: b.id, enseignant: true, administrateur: false };
     const pourProf = await demander(
       db,
       fauxModeles({ sorties: [BONNE] }).modeles,
       q,
-      { schoolId, lecteur: prof },
+      { lecteur: prof },
       0.023,
     );
     assertEquals(pourProf.resultat.etat, "answered");
@@ -205,10 +199,9 @@ test("réponses : preuves lisibles par le lecteur, retrait pendant la générati
       assertEquals(pourProf.resultat.affirmations[0].source_id, collegues);
     }
     // Relue par un élève, la même réponse perd sa preuve.
-    assertEquals(resultatActuel(db, pourProf.resultat, { schoolId, lecteur: null }).etat, "failed");
+    assertEquals(resultatActuel(db, pourProf.resultat, { lecteur: null }).etat, "failed");
     assertEquals(
-      (await demander(db, fauxModeles().modeles, q, { schoolId, lecteur: null }, 0.023)).resultat
-        .etat,
+      (await demander(db, fauxModeles().modeles, q, { lecteur: null }, 0.023)).resultat.etat,
       "out_of_corpus",
     );
 
@@ -356,10 +349,7 @@ test("lecture : un élève ne lit pas une source publiée qui n'est pas certifi�
     const lisible = (compte: { id: string }) =>
       db
         .prepare(`SELECT 1 FROM sources s WHERE s.id = ? AND ${LISIBLE}`)
-        .get(
-          parametresLisible(lireInstance(db).school_id, lecteur(lireCompte(db, compte.id)!)),
-          eleves,
-        ) !== undefined;
+        .get(parametresLisible(lecteur(lireCompte(db, compte.id)!)), eleves) !== undefined;
     assertEquals(lisible(eleve), false);
     assertEquals(lisible(a), true);
   } finally {
@@ -427,6 +417,7 @@ test("migration des lecteurs : aucun accès élargi ni retiré", async () => {
       "0031_genres.sql",
       "0032_index.sql",
       "0033_cache_source.sql",
+      "0034_sans_school_id.sql",
     ]);
     assertEquals(
       db

@@ -163,17 +163,11 @@ test("une certification prématurée ne publie rien après le passage du worker"
     }
     db.prepare("UPDATE ingestion_jobs SET etat = 'received' WHERE source_id = ?").run(id);
     await traiter(db, revendiquer(db)!, fauxModeles().modeles);
-    assertEquals(
-      chercherFts(db, "Casa Batlló façade", { lecteur: null, schoolId: "pilote" }).length,
-      0,
-    );
+    assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 0);
     const eleve = await session(db, fauxModeles().modeles, "eleve");
     assertEquals((await eleve.requete(`/eleve/sources/${id}`)).status, 404);
     statuer(db, id, "certifiee", "Prof");
-    assertEquals(
-      chercherFts(db, "Casa Batlló façade", { lecteur: null, schoolId: "pilote" }).length,
-      1,
-    );
+    assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 1);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -256,10 +250,7 @@ test("titre édité réindexé, image certifiée liée à la réponse et message
     body: new URLSearchParams({ titre: "Casa Batlló corrigée", date: "1906", artiste: "Gaudí" }),
   });
   assertEquals(r.status, 303);
-  assertStringIncludes(
-    chercherFts(db, "corrigée", { lecteur: null, schoolId: "pilote" })[0].titre,
-    "corrigée",
-  );
+  assertStringIncludes(chercherFts(db, "corrigée", { lecteur: null })[0].titre, "corrigée");
   relireLegende(db, `${id}-0`, "certified", "", "test");
   const bonne = JSON.stringify({
     affirmations: [
@@ -274,7 +265,7 @@ test("titre édité réindexé, image certifiée liée à la réponse et message
     db,
     fauxModeles({ sorties: [bonne] }).modeles,
     "balcons masques",
-    { lecteur: null, schoolId: "pilote" },
+    { lecteur: null },
     0.023,
   );
   assertEquals(resultat.etat, "answered");
@@ -292,7 +283,7 @@ test("titre édité réindexé, image certifiée liée à la réponse et message
     db,
     fauxModeles({ sorties: [texteCite] }).modeles,
     "ligne droite",
-    { lecteur: null, schoolId: "pilote" },
+    { lecteur: null },
     0.023,
   );
   assertEquals(texteResultat.resultat.etat, "answered");
@@ -448,7 +439,7 @@ test("un échec d'extraction ou d'indexation laisse servir la révision certifi�
     assertThrows(() => statuer(db, id, "certifiee", "Prof", 2), Error, "Index indisponible");
     db.exec("DROP TRIGGER index_indisponible");
     assertEquals(revisions(db, id), { servie: 1, index: [1], enregistrees: [1, 2] });
-    const cherche = (q: string) => chercherFts(db, q, { lecteur: null, schoolId: "pilote" }).length;
+    const cherche = (q: string) => chercherFts(db, q, { lecteur: null }).length;
     assertEquals([cherche("droite"), cherche("sinueuse")], [1, 0]);
 
     // Rejeter la version en attente la supprime. Une page restée ouverte ne la certifie plus.
@@ -493,9 +484,9 @@ test("le crédit se saisit à la relecture, s'affiche échappé et ne sort ni de
     assertStringIncludes(page, '<span class="credit">&lt;script&gt;alert(1)&lt;/script&gt; Musée');
     assert(!page.includes("<script>alert(1)"), "crédit non échappé");
 
-    assertEquals(chercherFts(db, "Musée", { lecteur: null, schoolId: "pilote" }).length, 0);
+    assertEquals(chercherFts(db, "Musée", { lecteur: null }).length, 0);
     const f = fauxModeles({ sorties: ['{"refus": true}'] });
-    await demander(db, f.modeles, "dragon turquoise", { lecteur: null, schoolId: "pilote" }, 0.023);
+    await demander(db, f.modeles, "dragon turquoise", { lecteur: null }, 0.023);
     assert(!JSON.stringify(f.vus).includes("Musée"), "crédit envoyé au générateur");
   } finally {
     db.close();

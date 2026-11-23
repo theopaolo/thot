@@ -18,7 +18,7 @@ import * as Domaines from "../domaines.ts";
 import type { Env, Web } from "./web.ts";
 
 export function routesDepot(app: Hono<Env>, w: Web) {
-  const { db, instance, rendre } = w;
+  const { db, rendre } = w;
   const optionsDepot = (c: Context<Env>, champs: Record<string, string> = {}) => {
     const cat = Domaines.catalogueDe(db, c.get("compte"));
     // Une seule matière: le dépôt la prend d'office. « Non classée » reste un choix explicite.
@@ -107,7 +107,7 @@ export function routesDepot(app: Hono<Env>, w: Web) {
         ...("erreur" in controle ? { fichier: controle.erreur } : {}),
       });
     }
-    const identique = sourceIdentique(db, compte, instance.school_id, somme);
+    const identique = sourceIdentique(db, compte, somme);
     if (identique) return { etat: "doublon", nom, ...identique };
     try {
       const { source_id } = await deposer(db, {
@@ -115,7 +115,6 @@ export function routesDepot(app: Hono<Env>, w: Web) {
         nomFichier: nom,
         octets,
         format,
-        schoolId: instance.school_id,
         enseignant: compte.nom,
         proprietaireId: compte.id,
         par: compte,

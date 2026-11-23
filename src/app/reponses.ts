@@ -7,7 +7,6 @@ import { idsMatieres, type Scope } from "./domaines.ts";
 import { config } from "./config.ts";
 import { memePerimetre, resultatActuel } from "./conversations.ts";
 import { type Db, maintenant } from "./db.ts";
-import { lireInstance } from "./instance.ts";
 
 /** Un serveur tué pendant une réponse la laisse reprendre une fois ce verrou expiré. */
 export const VERROU_MS = 60_000;
@@ -81,7 +80,6 @@ export function revendiquerReponse(db: Db, ms = Date.now()): Travail | undefined
  * fois. Une conversation n'a qu'une réponse en file, l'ordre de ses tours tient donc.
  */
 export function boucleReponses(db: Db, modeles: Modeles) {
-  const schoolId = lireInstance(db).school_id;
   const actives = new Map<string, AbortController>();
   const generations = new Map<string, string>();
   const proprietaire = "WHERE id = ? AND generation_id = ? AND etat = 'en_cours'";
@@ -109,7 +107,6 @@ export function boucleReponses(db: Db, modeles: Modeles) {
         )
         .get(t.conversation_id, t.rang) as (Scope & { question: string }) | undefined;
       const p = {
-        schoolId,
         lecteur: lecteur(lireCompte(db, t.compte_id)!),
         matiereId: t.matiere_id,
         matieres: idsMatieres(t.matieres),

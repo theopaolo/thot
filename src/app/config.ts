@@ -48,7 +48,6 @@ export const config = {
   // Les proxys devant le serveur. Chacun ajoute à X-Forwarded-For l'adresse qu'il a vue.
   proxies,
   port: Number(env("THOT_PORT", "8000")),
-  schoolId: env("THOT_SCHOOL_ID", "pilote"),
   retentionJours: Number(env("THOT_RETENTION_JOURS", "90")),
   // Seuil calibré sur le corpus pilote: mesures/thot-real/resultats_abstention.json,
   // qwen3-reranker-8b, AUC 0,952. Tout changement de modèle ou de corpus le rend obsolète.

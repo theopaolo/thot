@@ -15,7 +15,7 @@ test("sans reclasseur, la réponse suit l'ordre de FTS5 et le journal le dit", a
   const id = await sourceTraitee(db);
   statuer(db, id, "certifiee", "test");
   const q = "Pourquoi la façade de la Casa Batlló n'a pas de ligne droite ?";
-  const p = { lecteur: null, schoolId: "pilote" };
+  const p = { lecteur: null };
   const panne = (f: ReturnType<typeof fauxModeles>, erreur: Error) => {
     f.modeles.reclasser = () => Promise.reject(erreur);
     return f.modeles;
@@ -69,7 +69,7 @@ test("trois états de réponse distincts, et une citation fausse ne passe jamais
   const id = await sourceTraitee(db);
   statuer(db, id, "certifiee", "test");
   const q = "Pourquoi la façade de la Casa Batlló n'a pas de ligne droite ?";
-  const p = { lecteur: null, schoolId: "pilote" };
+  const p = { lecteur: null };
 
   const bonne = JSON.stringify({
     affirmations: [
@@ -369,7 +369,6 @@ test("une sortie vide du reclasseur déclenche le repli, celle du générateur r
       "ligne droite",
       {
         lecteur: null,
-        schoolId: "pilote",
       },
       0.023,
     );
@@ -409,7 +408,6 @@ test("le délai du juge annule son signal avant de laisser passer la citation", 
       "ligne droite",
       {
         lecteur: null,
-        schoolId: "pilote",
       },
       0.023,
     );
@@ -437,7 +435,7 @@ test("une réponse interrompue pendant le juge ne passe pas pour vérifiée", as
       db,
       fake.modeles,
       "ligne droite",
-      { lecteur: null, schoolId: "pilote" },
+      { lecteur: null },
       0.023,
       undefined,
       undefined,

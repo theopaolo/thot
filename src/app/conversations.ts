@@ -11,7 +11,6 @@ import { type Compte, lecteur } from "./comptes.ts";
 import { type Db, maintenant } from "./db.ts";
 import { nomTheme, type Scope } from "./domaines.ts";
 import { chunksSource } from "./ingestion.ts";
-import { lireInstance } from "./instance.ts";
 
 // Une conversation et ses échanges appartiennent à un compte : chaque fonction reçoit le compte
 // et ne lit ni n'écrit rien d'un autre. Un identifiant d'un autre compte vaut un identifiant
@@ -66,13 +65,7 @@ const relu = (
   compte: Compte,
   texte: string,
   ancienne?: (id: string, n: number) => ReturnType<typeof chunksSource>,
-) =>
-  resultatActuel(
-    db,
-    JSON.parse(texte),
-    { schoolId: lireInstance(db).school_id, lecteur: lecteur(compte) },
-    ancienne,
-  );
+) => resultatActuel(db, JSON.parse(texte), { lecteur: lecteur(compte) }, ancienne);
 
 export const conversationDe = (db: Db, compte: Compte, id: string) =>
   db.prepare("SELECT * FROM conversations WHERE id = ? AND compte_id = ?").get(id, compte.id) as

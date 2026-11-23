@@ -9,7 +9,6 @@ import { type Db, maintenant } from "../db.ts";
 
 export type Source = {
   id: string;
-  school_id: string;
   titre: string;
   metadonnees: string;
   fichier: string;

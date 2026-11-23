@@ -15,7 +15,6 @@ import {
   statuer,
   traiter,
 } from "../src/app/ingestion.ts";
-import { lireInstance } from "../src/app/instance.ts";
 import { environnement, fauxModeles, session } from "./outils.ts";
 import { modifier } from "./activites_outils.ts";
 import { compte, exercice, libre, page as lire, publie } from "./pratique_outils.ts";
@@ -47,7 +46,6 @@ async function source(db: Db, coursId?: string) {
     meta: v.meta,
     nomFichier: "croquis.html",
     format: "html",
-    schoolId: lireInstance(db).school_id,
     enseignant: "Prof",
     audience: "eleves",
     reponses: true,

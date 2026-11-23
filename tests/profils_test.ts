@@ -40,8 +40,7 @@ test("prompts neutres, preuves conservées, rubriques ATC et légendes réservé
       ],
     });
     assertEquals(
-      (await demander(db, faux.modeles, "lumière", { lecteur: null, schoolId: "pilote" }, 0.01))
-        .resultat.etat,
+      (await demander(db, faux.modeles, "lumière", { lecteur: null }, 0.01)).resultat.etat,
       "answered",
     );
     await genererSuggestions(db, faux.modeles, id);
@@ -115,13 +114,7 @@ test("profil général : les blocs du modèle rangent les affirmations que le ju
       sorties: [sortie, sortie],
       soutien: (texte) => (texte === "Trois" ? 0.1 : 0.9),
     });
-    const { resultat } = await demander(
-      db,
-      faux.modeles,
-      "lumière",
-      { lecteur: null, schoolId: "pilote" },
-      0.01,
-    );
+    const { resultat } = await demander(db, faux.modeles, "lumière", { lecteur: null }, 0.01);
     assertStringIncludes(faux.vus[0][0].content, "Au plus 8 affirmations et 250 mots");
     assert(resultat.etat === "answered" && resultat.partielle);
     assertEquals(
@@ -160,7 +153,7 @@ test("arts appliqués : consignes mesurées, matière proposée, profil de l’i
         sortie,
       ],
     });
-    await demander(db, faux.modeles, "lumière", { lecteur: null, schoolId: "pilote" }, 0.01);
+    await demander(db, faux.modeles, "lumière", { lecteur: null }, 0.01);
     await genererSuggestions(db, faux.modeles, arts);
     const systeme = faux.vus
       .flat()
@@ -427,7 +420,7 @@ test("réglages de l'instance : « Module » change les pages, pas les consignes
     const echanges = async () => {
       const sortie = JSON.stringify({ affirmations: [{ texte: citation, extrait: 1, citation }] });
       const faux = fauxModeles({ sorties: [sortie] });
-      await demander(db, faux.modeles, "lumière", { lecteur: null, schoolId: "pilote" }, 0.01);
+      await demander(db, faux.modeles, "lumière", { lecteur: null }, 0.01);
       return JSON.stringify(faux.vus);
     };
     const avant = await echanges();

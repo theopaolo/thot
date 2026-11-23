@@ -89,7 +89,6 @@ const coursIds = (db: Db, a: Cible) => {
  * lecteur et servir à Thot pour répondre.
  */
 export const perimetre = (db: Db, a: Cible, coursId = a.cours_id): Perimetre => ({
-  schoolId: lireInstance(db).school_id,
   coursId,
   lecteur: a.audience === "prive" ? lecteur(lireCompte(db, a.auteur_id)!) : null,
 });

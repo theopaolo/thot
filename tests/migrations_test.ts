@@ -22,7 +22,7 @@ test("les migrations se rejouent sans effet", async () => {
       "tentatives_cree",
       "messages_cree",
       "lectures_lu",
-      "sources_ecole_statut",
+      "sources_statut",
       "activites_etat",
     ]) {
       assertEquals(index.has(nom), true, `index ${nom} manquant`);
