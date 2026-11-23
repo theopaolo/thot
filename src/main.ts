@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { join } from "node:path";
 import { config, preparerDonnees, RACINE } from "./app/config.ts";
@@ -16,7 +16,8 @@ const dev = process.argv.includes("--watch");
 // static/ n'est pas surveillé : le serveur lit ses fichiers à chaque requête, et la page ouverte
 // les recharge seule (src/app/rechargement.ts).
 const surveiller = dev ? ["--watch-path=src/", "--allow-child-process"] : [];
-// Lecture du code et des données, écriture des données seules. Le worker lance pdftotext.
+// Lecture du code et des données, écriture des données seules. Le worker lance pdftotext et
+// l'extracteur Office.
 const droits = [
   "--permission",
   `--allow-fs-read=${RACINE}`,
@@ -34,17 +35,58 @@ const lancer = (args: string[]) =>
 // Le .env se charge dans ce processus (package.json) et passe aux enfants par l'environnement.
 // Donné aux enfants, --env-file ferait surveiller toute la racine, data/ compris : chaque
 // écriture SQLite relancerait le serveur.
-const processus = [
-  lancer([...droits, ...surveiller, "src/server.ts"]),
-  lancer([...droits, "--allow-child-process", ...surveiller, "src/worker.ts"]),
-];
+const serveur = lancer([...droits, ...surveiller, "src/server.ts"]);
+const principaux: ChildProcess[] = [serveur];
 if (dev)
-  processus.push(lancer([join(RACINE, "node_modules/vite-plus/bin/vp"), "build", "--watch"]));
+  principaux.push(lancer([join(RACINE, "node_modules/vite-plus/bin/vp"), "build", "--watch"]));
+
+const DELAIS_WORKER_MS = [1_000, 2_000, 5_000];
+const STABLE_MS = 30_000;
+let worker: ChildProcess | undefined;
+let finWorker: Promise<void> = Promise.resolve();
+let relance: ReturnType<typeof setTimeout> | undefined;
+let echecsWorker = 0;
+let arretEnCours = false;
+
+// Un arrêt imprévu du worker ne coupe pas le serveur : il redémarre avec un délai croissant.
+function lancerWorker() {
+  if (arretEnCours) return;
+  const demarreLe = Date.now();
+  const w = lancer([...droits, "--allow-child-process", ...surveiller, "src/worker.ts"]);
+  worker = w;
+  finWorker = new Promise<void>((fin) => {
+    let termine = false;
+    const terminer = (raison: string) => {
+      if (termine) return;
+      termine = true;
+      if (worker === w) worker = undefined;
+      fin();
+      if (arretEnCours) return;
+      if (Date.now() - demarreLe >= STABLE_MS) echecsWorker = 0;
+      const delai = DELAIS_WORKER_MS[Math.min(echecsWorker, DELAIS_WORKER_MS.length - 1)];
+      echecsWorker++;
+      console.error(`worker arrêté (${raison}), relance dans ${delai / 1000} s`);
+      relance = setTimeout(() => {
+        relance = undefined;
+        lancerWorker();
+      }, delai);
+    };
+    w.once("error", (e) => terminer(e.message));
+    w.once("exit", (code, signal) => terminer(signal ? `signal ${signal}` : `code ${code}`));
+  });
+}
+
+lancerWorker();
 console.log(`Thot sur http://127.0.0.1:${config.port}`);
 
-// Un processus arrêté entraîne les autres: le serveur ne doit pas accepter de dépôts sans worker.
 const arreter = () => {
-  for (const p of processus) p.kill("SIGTERM");
+  arretEnCours = true;
+  if (relance) {
+    clearTimeout(relance);
+    relance = undefined;
+  }
+  for (const p of principaux) p.kill("SIGTERM");
+  worker?.kill("SIGTERM");
 };
 // Un arrêt demandé sort en 0, même si un processus meurt du signal transmis.
 let demande = false;
@@ -54,8 +96,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     arreter();
   });
 }
-const fins = processus.map((p) => once(p, "exit"));
+const fins = principaux.map((p) => once(p, "exit"));
 const [code] = await Promise.race(fins);
 arreter();
-await Promise.allSettled(fins);
+await Promise.allSettled([...fins, finWorker]);
 process.exit(demande || code === 0 ? 0 : 1);

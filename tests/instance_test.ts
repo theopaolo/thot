@@ -25,6 +25,7 @@ import { configurerInstance, lireInstance } from "../src/app/instance.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
 import { creerApp } from "../src/app/routes.ts";
 import { environnement, fauxModeles, ORIGINE, session } from "./outils.ts";
+import { COURS_DOCX } from "./office_outils.ts";
 
 test("migration du pilote : comptes, sources, cache et identité conservés", async () => {
   const dir = await mkdtemp(join(tmpdir(), "thot-"));
@@ -462,6 +463,124 @@ test("origine HTTPS derrière proxy : cookies sécurisés et formulaires limité
   } finally {
     config.origine = avant;
     db.close();
+    await rm(dir, { recursive: true });
+  }
+});
+
+test("un worker tué redémarre sans couper le serveur et reprend les extractions Office", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "thot-"));
+  const avant = config.donnees;
+  const reservation = createServer().listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const { port } = reservation.address() as { port: number };
+  reservation.close();
+  const origine = `http://127.0.0.1:${port}`;
+  const main = spawn(process.execPath, ["src/main.ts"], {
+    cwd: RACINE,
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      THOT_DATA_DIR: dir,
+      THOT_HOST: "127.0.0.1",
+      THOT_PORT: String(port),
+      THOT_ORIGIN: origine,
+      OPENROUTER_API_KEY: "cle-interdite",
+      MISTRAL_API_KEY: "cle-interdite",
+      THOT_OPENROUTER_ENABLED: "0",
+      THOT_MISTRAL_ENABLED: "0",
+      THOT_DEV: "0",
+      THOT_SECRET: "",
+    },
+  });
+  const enfantsDe = (ppid: number, motif: string) => {
+    const out = spawnSync("ps", ["-e", "-o", "pid=,ppid=,args="], { encoding: "utf8" }).stdout;
+    return out
+      .split("\n")
+      .map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/))
+      .filter((m): m is RegExpMatchArray => !!m && Number(m[2]) === ppid && m[3].includes(motif))
+      .map((m) => Number(m[1]));
+  };
+  const attendreEnfant = async (motif: string, exclure?: number) => {
+    for (let i = 0; i < 120; i++) {
+      const pid = enfantsDe(main.pid!, motif).find((p) => p !== exclure);
+      if (pid) return pid;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    throw new Error(`Enfant ${motif} introuvable.`);
+  };
+  try {
+    for (let i = 0; i < 100; i++) {
+      try {
+        const r = await fetch(`${origine}/connexion`);
+        await r.text();
+        if (r.ok) break;
+      } catch {
+        /* Le serveur n'écoute pas encore. */
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const serveurPid = await attendreEnfant("src/server.ts");
+    const workerPid1 = await attendreEnfant("src/worker.ts");
+
+    // Arrêt brutal du worker : le serveur continue de répondre sans changer de PID.
+    process.kill(workerPid1, "SIGKILL");
+    const reponsePendant = await fetch(`${origine}/connexion`);
+    await reponsePendant.text();
+    assertEquals(reponsePendant.status, 200);
+    assertEquals(main.exitCode, null, "main reste actif après l'arrêt du worker");
+    assertEquals(enfantsDe(main.pid!, "src/server.ts"), [serveurPid]);
+
+    // Le worker redémarre sous un nouveau PID et extrait un DOCX déposé.
+    const workerPid2 = await attendreEnfant("src/worker.ts", workerPid1);
+    assert(workerPid2 !== workerPid1);
+    assertEquals(enfantsDe(main.pid!, "src/server.ts"), [serveurPid]);
+
+    config.donnees = dir;
+    const db = connexion();
+    try {
+      const { source_id } = await deposer(db, {
+        nomFichier: "cours.docx",
+        format: "docx",
+        schoolId: lireInstance(db).school_id,
+        enseignant: "Prof",
+        audience: "eleves",
+        reponses: true,
+        octets: await COURS_DOCX(),
+        meta: {
+          titre: "Casa Batlló",
+          type_document: "cours",
+          matiere: "arts-appliques",
+          classe: "",
+          sous_matiere: "",
+          sequence: "",
+          seance: "",
+          resume: "",
+          objectifs: "",
+          evaluation: "",
+        },
+      });
+      let etat = "";
+      for (let i = 0; i < 160; i++) {
+        etat = db.prepare("SELECT etat FROM ingestion_jobs WHERE source_id = ?").get(source_id)!
+          .etat as string;
+        if (etat === "awaiting_review" || etat === "failed") break;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      assertEquals(etat, "awaiting_review");
+    } finally {
+      db.close();
+    }
+
+    const fin = once(main, "exit");
+    main.kill("SIGTERM");
+    assertEquals((await fin)[0], 0);
+  } finally {
+    if (main.exitCode === null) {
+      const fin = once(main, "exit");
+      main.kill("SIGTERM");
+      await fin;
+    }
+    config.donnees = avant;
     await rm(dir, { recursive: true });
   }
 });

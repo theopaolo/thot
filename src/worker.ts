@@ -21,9 +21,9 @@ let prochainePurge = 0;
 let enCours: ReturnType<typeof revendiquer>;
 const arret = new AbortController();
 // Un arrêt demandé, par un déploiement ou `docker stop` : coupe le convertisseur enfant éventuel
-// (`pdftotext`), remet le travail en cours en file pour le prochain worker, puis ferme la base.
-// Attendre la fin d'une extraction dépasserait le délai de `docker stop`, et le travail tué
-// resterait derrière son verrou.
+// (`pdftotext` ou l'extracteur Office), remet le travail en cours en file pour le prochain worker,
+// puis ferme la base. Attendre la fin d'une extraction dépasserait le délai de `docker stop`, et
+// le travail tué resterait derrière son verrou.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
     arret.abort();

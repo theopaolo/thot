@@ -1,11 +1,11 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { assembler, type Extraction } from "../../core/document.ts";
-import { extraireDocx } from "../../core/docx.ts";
 import { extraireHtml, extrairePearltrees } from "../../core/html.ts";
 import { extraireMarkdown } from "../../core/markdown.ts";
 import type { Modeles } from "../../core/modeles.ts";
+import { extraireOfficeIsole } from "../../core/ooxml-processus.ts";
 import { extrairePdf } from "../../core/pdf.ts";
-import { extrairePptx, type Note } from "../../core/pptx.ts";
+import type { Note } from "../../core/pptx.ts";
 import { estAnglais, transaction } from "../../core/recherche.ts";
 import { contenu } from "../config.ts";
 import { type Db, maintenant } from "../db.ts";
@@ -94,10 +94,15 @@ async function extraire(s: Source, signal?: AbortSignal): Promise<Extraction & {
     return lire(await readFile(chemin, "utf8"), s.titre);
   }
   if (s.format === "md") return extraireMarkdown(await readFile(chemin, "utf8"), s.titre);
-  if (s.format === "docx") return await extraireDocx(await readFile(chemin), s.titre);
+  if (s.format === "docx") {
+    return await extraireOfficeIsole({ format: "docx", chemin, titre: s.titre }, { signal });
+  }
   if (s.format === "pptx") {
     const meta = JSON.parse(s.metadonnees) as { diapositives_masquees?: boolean };
-    return extrairePptx(await readFile(chemin), meta.diapositives_masquees === true);
+    return await extraireOfficeIsole(
+      { format: "pptx", chemin, masquees: meta.diapositives_masquees === true },
+      { signal },
+    );
   }
   const extension = s.format;
   return {
@@ -142,21 +147,26 @@ function etat(db: Db, job: Job, etat: string, avertissements: string[], fin = fa
  */
 export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: AbortSignal) {
   const s = lireSource(db, job.source_id);
+  const controle = new AbortController();
+  const signalTravail = signal ? AbortSignal.any([signal, controle.signal]) : controle.signal;
   // Appelé avant chaque écriture : elle se fait alors sous un verrou qui vient d'être prolongé.
   const tenir = () => {
-    if (!prolonger(db, job)) throw new Error(REMPLACEE);
+    if (!prolonger(db, job)) {
+      controle.abort(new Error(REMPLACEE));
+      throw new Error(REMPLACEE);
+    }
   };
   // Une extraction ou une légende peut durer plus longtemps que le verrou.
   const minuteur = setInterval(() => {
     try {
-      prolonger(db, job);
+      if (!prolonger(db, job)) controle.abort(new Error(REMPLACEE));
     } catch (e) {
       console.error(`verrou du travail ${job.id}:`, e);
     }
   }, VERROU_MS / 4);
   try {
     tenir();
-    const ext = await extraire(s, signal);
+    const ext = await extraire(s, signalTravail);
     const doc = assembler(ext.parties);
     const avertissements = [...ext.avertissements];
     if (s.langue !== "fr" && !estAnglais(s.langue)) {
@@ -278,7 +288,7 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
  * Rejoue l'extraction d'une source extraite, après une amélioration de l'extracteur. Un texte
  * changé devient une révision en attente : les citations déjà données gardent la leur.
  */
-export async function reextraire(db: Db, sourceId: string) {
+export async function reextraire(db: Db, sourceId: string, signal?: AbortSignal) {
   const s = lireSource(db, sourceId);
   const job = db.prepare("SELECT etat FROM ingestion_jobs WHERE source_id = ?").get(sourceId);
   if (
@@ -287,7 +297,7 @@ export async function reextraire(db: Db, sourceId: string) {
   ) {
     return "ignoree";
   }
-  const ext = await extraire(s);
+  const ext = await extraire(s, signal);
   const r = enregistrer(db, s, assembler(ext.parties), ext.avertissements, ext.notes);
   if (r === "mise_a_jour") indexer(db, s.id);
   return r;
