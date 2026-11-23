@@ -90,6 +90,7 @@ test("migration des matières : métadonnées intactes, thèmes homonymes sépar
       "0030_images_numero.sql",
       "0031_genres.sql",
       "0032_index.sql",
+      "0033_cache_source.sql",
     ]);
     assertEquals(migrer(db), []);
     const sources = db.prepare("SELECT * FROM sources ORDER BY id").all();

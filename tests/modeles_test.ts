@@ -68,11 +68,11 @@ test("le reclasseur refuse les sorties vides, scores invalides et indices incoh�
 
 test("seules les légendes alimentent le cache, jamais les jugements", async () => {
   const fetch = globalThis.fetch;
-  const valeurs = new Map<string, string>();
+  const valeurs = new Map<string, { valeur: string; sourceId?: string }>();
   const cache: Cache = {
-    lire: (k) => valeurs.get(k),
-    ecrire: (k, v) => {
-      valeurs.set(k, v);
+    lire: (k) => valeurs.get(k)?.valeur,
+    ecrire: (k, v, sourceId) => {
+      valeurs.set(k, { valeur: v, sourceId });
     },
   };
   try {
@@ -88,12 +88,56 @@ test("seules les légendes alimentent le cache, jamais les jugements", async () 
     await modeles.soutenir("PrivateName", "citation", "titre");
     assertEquals(appels, 2);
     assertEquals(valeurs.size, 0);
-    await modeles.legender(new Uint8Array([0]), "image/png");
-    // Supprimer une source retrouve la légende de ses images par cette clé.
-    assertEquals(
-      [...valeurs.keys()],
-      [await cleLegende("vision", new Uint8Array([0]), "image/png")],
+    await modeles.legender(new Uint8Array([0]), "image/png", "general", undefined, "src-1");
+    // Supprimer une source retrouve la légende de ses images par cette clé et par `source_id`.
+    const cle = await cleLegende("vision", new Uint8Array([0]), "image/png");
+    assertEquals([...valeurs.keys()], [cle]);
+    assertEquals(valeurs.get(cle)?.sourceId, "src-1");
+  } finally {
+    globalThis.fetch = fetch;
+  }
+});
+
+test("annuler une légende interrompt la requête et interdit les reprises", async () => {
+  const fetch = globalThis.fetch;
+  try {
+    const controle = new AbortController();
+    let signal: AbortSignal | undefined;
+    let appels = 0;
+    const commence = Promise.withResolvers<void>();
+    globalThis.fetch = (_url, init) => {
+      appels++;
+      signal = init!.signal!;
+      commence.resolve();
+      return new Promise((_oui, non) => {
+        signal!.addEventListener("abort", () => non(signal!.reason), { once: true });
+      });
+    };
+    const attente = openrouter(config).legender(
+      new Uint8Array([1, 2]),
+      "image/png",
+      "general",
+      controle.signal,
+      "src-1",
     );
+    const refuse = assertRejects(() => attente, Error, "travail annulé");
+    await commence.promise;
+    controle.abort(new Error("travail annulé"));
+    await refuse;
+    assert(signal?.aborted);
+    assertEquals(appels, 1);
+
+    const reprise = new AbortController();
+    let essais = 0;
+    globalThis.fetch = () => {
+      essais++;
+      setTimeout(() => reprise.abort(new Error("arrêt pendant la reprise")), 10);
+      return Promise.resolve(new Response("indisponible", { status: 503 }));
+    };
+    await assertRejects(() =>
+      openrouter(config).legender(new Uint8Array([3, 4]), "image/png", "general", reprise.signal),
+    );
+    assertEquals(essais, 1);
   } finally {
     globalThis.fetch = fetch;
   }

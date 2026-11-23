@@ -158,9 +158,8 @@ export async function supprimerSource(db: Db, sourceId: string) {
   const images = db
     .prepare("SELECT revision, fichier, mime FROM images WHERE source_id = ?")
     .all(sourceId) as { revision: number; fichier: string; mime: string }[];
-  // ponytail: la clé suit le modèle de légende actuel. Une légende mise en cache sous un autre
-  // modèle, pour une image qu'une extraction a retirée ou pour celle d'une révision en attente,
-  // reste dans le cache.
+  // Les légendes récentes portent `source_id`. Calculer aussi les clés couvre les entrées créées
+  // avant la migration 0033 ou partagées avec une autre source ayant les mêmes octets d'image.
   const cles: string[] = [];
   for (const i of images) {
     const octets = await readFile(cheminImage(sourceId, i)).catch(() => undefined);
@@ -184,9 +183,9 @@ export async function supprimerSource(db: Db, sourceId: string) {
     }
     // Les révisions et les rattachements suivent par ON DELETE CASCADE.
     db.prepare("DELETE FROM sources WHERE id = ?").run(sourceId);
-    db.prepare("DELETE FROM cache_modeles WHERE cle IN (SELECT value FROM json_each(?))").run(
-      JSON.stringify(cles),
-    );
+    db.prepare(
+      "DELETE FROM cache_modeles WHERE source_id = ? OR cle IN (SELECT value FROM json_each(?))",
+    ).run(sourceId, JSON.stringify(cles));
     const messages = db
       .prepare(
         "SELECT id, etat, resultat, journal FROM messages WHERE instr(resultat, ?) OR instr(journal, ?)",

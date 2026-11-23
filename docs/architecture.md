@@ -72,8 +72,8 @@ Un travail d'ingestion suit la même règle (`traiter()` dans `src/app/ingestion
 revendication incrémente `tentatives`, et ce numéro désigne la tentative. Le worker prolonge le
 verrou sur une minuterie et avant chaque écriture : une extraction ou des légendes plus longues
 que le verrou ne sont pas reprises par un autre processus. Une tentative dont le travail a été
-repris, terminé ou supprimé n'écrit plus rien, ni fichier, ni ligne, ni échec. L'appel de légende
-en cours va à son terme, `legender()` ne prend pas de signal, et son résultat est écarté.
+repris, terminé ou supprimé n'écrit plus rien, ni fichier, ni ligne, ni échec : un renouvellement
+refusé interrompt l'extraction ou l'appel de légende en cours par son `AbortSignal`.
 
 `enregistrer()` range une extraction dans une seule transaction, fichiers compris, et y relit la
 révision servie. Le worker et `thot reextraire` attendent l'extraction avant d'enregistrer : un
@@ -429,11 +429,11 @@ worker prolonge ce verrou jusqu'à la fin du travail.
 
 Le texte de la source quitte aussi le fichier de la base : `secure_delete` sur chaque connexion,
 l'option `secure-delete` de l'index plein texte (migration 0017), puis un point de contrôle qui
-vide le WAL. Une légende en cache se retrouve par l'empreinte de sa requête, calculée sur les
-octets de l'image et le modèle de légende actuel. Une légende mise en cache sous un autre modèle,
-ou pour une image qu'une réextraction a remplacée, reste dans `cache_modeles`. Les sauvegardes et
-les rapports d'évaluation de `data/evaluation/` ne sont pas touchés
-([exploitation](exploitation.md#données-personnelles)).
+vide le WAL. Chaque légende mise en cache porte `source_id` (migration 0033) et part à la
+suppression de la source, y compris si le modèle de légende a changé ou si une réextraction a
+remplacé l'image. Les entrées plus anciennes ou partagées par octets identiques se retrouvent aussi
+par l'empreinte de leur requête. Les sauvegardes et les rapports d'évaluation de `data/evaluation/`
+ne sont pas touchés ([exploitation](exploitation.md#données-personnelles)).
 
 ## Activités sourcées
 

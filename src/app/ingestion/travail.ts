@@ -151,7 +151,7 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
   const signalTravail = signal ? AbortSignal.any([signal, controle.signal]) : controle.signal;
   // Appelé avant chaque écriture : elle se fait alors sous un verrou qui vient d'être prolongé.
   const tenir = () => {
-    if (!prolonger(db, job)) {
+    if (signalTravail.aborted || !prolonger(db, job)) {
       controle.abort(new Error(REMPLACEE));
       throw new Error(REMPLACEE);
     }
@@ -159,6 +159,7 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
   // Une extraction ou une légende peut durer plus longtemps que le verrou.
   const minuteur = setInterval(() => {
     try {
+      // Travail repris, terminé ou supprimé : l'extraction ou l'appel en cours s'interrompt.
       if (!prolonger(db, job)) controle.abort(new Error(REMPLACEE));
     } catch (e) {
       console.error(`verrou du travail ${job.id}:`, e);
@@ -249,12 +250,19 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
       );
     }
     for (const img of aLegender.slice(0, MAX_LEGENDES)) {
-      // Hors du `try` des légendes : un travail perdu s'arrête, il ne devient pas un avertissement.
+      // Hors du `try` des légendes : un travail perdu ou interrompu s'arrête, il ne devient pas un avertissement.
       tenir();
       let legende;
       try {
-        legende = await modeles.legender(await readFile(img.chemin), img.mime, s.profil);
+        legende = await modeles.legender(
+          await readFile(img.chemin, { signal: signalTravail }),
+          img.mime,
+          s.profil,
+          signalTravail,
+          s.id,
+        );
       } catch (e) {
+        if (signalTravail.aborted) throw e;
         avertissements.push(`Légende non produite: ${(e as Error).message}`);
         continue;
       }

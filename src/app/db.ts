@@ -98,8 +98,15 @@ export const cacheModeles = (db: Db): Cache => ({
     db.prepare("SELECT valeur FROM cache_modeles WHERE cle = ?").get(cle)?.valeur as
       | string
       | undefined,
-  ecrire: (cle, valeur) =>
-    db
-      .prepare("INSERT OR REPLACE INTO cache_modeles VALUES (?, ?, ?)")
-      .run(cle, valeur, maintenant()),
+  ecrire: (cle, valeur, sourceId) => {
+    if (sourceId === undefined) {
+      db.prepare(
+        "INSERT OR REPLACE INTO cache_modeles (cle, valeur, cree_le) VALUES (?, ?, ?)",
+      ).run(cle, valeur, maintenant());
+    } else {
+      db.prepare(
+        "INSERT OR REPLACE INTO cache_modeles (cle, valeur, cree_le, source_id) VALUES (?, ?, ?, ?)",
+      ).run(cle, valeur, maintenant(), sourceId);
+    }
+  },
 });

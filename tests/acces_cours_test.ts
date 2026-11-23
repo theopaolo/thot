@@ -250,6 +250,7 @@ test("migration des membres : chaque compte rejoint chaque cours existant", asyn
       "0030_images_numero.sql",
       "0031_genres.sql",
       "0032_index.sql",
+      "0033_cache_source.sql",
     ]);
     assertEquals(
       db

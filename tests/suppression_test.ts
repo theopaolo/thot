@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
-import { maintenant } from "../src/app/db.ts";
+import { cacheModeles, maintenant } from "../src/app/db.ts";
 import { config } from "../src/app/config.ts";
 import { lireInstance } from "../src/app/instance.ts";
 import { chercherFts } from "../src/core/recherche.ts";
@@ -91,8 +91,10 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
     const octets = readFileSync(join(dir, "content", cible, "assets", img.fichier));
     const cle = await cleLegende(config.modeles.legende, octets, img.mime, img.profil);
     db.prepare(
-      "INSERT INTO cache_modeles VALUES (?, 'Une affiche du Bauhaus.', ?), ('autre', 'Une façade.', ?)",
+      "INSERT INTO cache_modeles (cle, valeur, cree_le) VALUES (?, 'Une affiche du Bauhaus.', ?), ('autre', 'Une façade.', ?)",
     ).run(cle, t, t);
+    // Une légende mise en cache sous un ancien modèle ou une ancienne consigne porte `source_id`.
+    cacheModeles(db).ecrire("ancien-modele", "Une légende Bauhaus d'un ancien modèle.", cible);
     db.prepare(
       "INSERT INTO suggestions VALUES ('sg', ?, 'Que réunit le Bauhaus ?', 'faux', ?)",
     ).run(cible, t);

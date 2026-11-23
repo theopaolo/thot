@@ -18,6 +18,8 @@ export interface Modeles {
     image: Uint8Array,
     mime: string,
     profil?: Profil,
+    signal?: AbortSignal,
+    sourceId?: string,
   ): Promise<{ texte: string; modele: string }>;
   reclasser(
     question: string,
@@ -38,7 +40,10 @@ export interface Modeles {
   ): Promise<{ probabilite: number; modele: string }>;
 }
 
-export type Cache = { lire(cle: string): string | undefined; ecrire(cle: string, v: string): void };
+export type Cache = {
+  lire(cle: string): string | undefined;
+  ecrire(cle: string, v: string, sourceId?: string): void;
+};
 
 export type ConfigModeles = {
   cle?: string;
@@ -208,7 +213,13 @@ export const cleLegende = (
   );
 
 export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
-  async function post(chemin: string, corps: unknown, cacheable = false, signal?: AbortSignal) {
+  async function post(
+    chemin: string,
+    corps: unknown,
+    cacheable = false,
+    signal?: AbortSignal,
+    sourceId?: string,
+  ) {
     signal?.throwIfAborted();
     if (!config.cle) {
       throw new PanneModele("OPENROUTER_API_KEY absente: aucun modèle n'est joignable.", "NO_KEY");
@@ -254,7 +265,8 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
         derniere = `OpenRouter: ${JSON.stringify(json.error).slice(0, 300)}`;
         continue;
       }
-      if (cacheable) cache?.ecrire(cle, JSON.stringify(json));
+      signal?.throwIfAborted();
+      if (cacheable) cache?.ecrire(cle, JSON.stringify(json), sourceId);
       return json;
     }
     throw new PanneModele(derniere);
@@ -267,9 +279,10 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
     raisonnement: boolean | string = true,
     cacheable = false,
     signal?: AbortSignal,
+    sourceId?: string,
   ) {
     const corps = corpsChat(modele, messages, maxTokens, raisonnement);
-    const json = await post("/chat/completions", corps, cacheable, signal);
+    const json = await post("/chat/completions", corps, cacheable, signal, sourceId);
     const choix = json.choices?.[0];
     return {
       texte: (choix?.message?.content ?? "") as string,
@@ -278,13 +291,15 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
   }
 
   return {
-    async legender(image, mime, profil = "general") {
+    async legender(image, mime, profil = "general", signal, sourceId) {
       const { texte } = await chat(
         config.legende,
         messagesLegende(image, mime, profil),
         400,
         false,
         true,
+        signal,
+        sourceId,
       );
       if (!texte.trim()) throw new PanneModele("Légende vide.", "MODEL_EMPTY_RESPONSE");
       return { texte: texte.trim(), modele: config.legende };

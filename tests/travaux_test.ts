@@ -158,6 +158,63 @@ test("le worker renouvelle son verrou : la suppression reste refusée pendant un
   }
 });
 
+test("la perte du verrou annule la légende en cours sans en faire un avertissement", async () => {
+  const { db, dir } = await environnement();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  try {
+    const id = await deposee(db);
+    const job = revendiquer(db)!;
+    const { modeles } = fauxModeles();
+    let sourceRecue: string | undefined;
+    let signalRecu: AbortSignal | undefined;
+    let appels = 0;
+    modeles.legender = (_image, _mime, _profil, signal, sourceId) => {
+      appels++;
+      sourceRecue = sourceId;
+      signalRecu = signal;
+      // Un autre worker reprend le travail (verrou expiré ou supprimé), puis le minuteur tourne.
+      db.prepare("UPDATE ingestion_jobs SET tentatives = tentatives + 1 WHERE id = ?").run(job.id);
+      return new Promise((_oui, non) => {
+        signal!.addEventListener("abort", () => non(signal!.reason), { once: true });
+        vi.advanceTimersByTime(2 * 60_000);
+      });
+    };
+    await traiter(db, job, modeles);
+    assertEquals(appels, 1);
+    assertEquals(sourceRecue, id);
+    assert(signalRecu?.aborted, "le signal de legender doit être annulé dès la perte du verrou");
+    const ligne = db
+      .prepare("SELECT etat, avertissements, erreur FROM ingestion_jobs WHERE id = ?")
+      .get(job.id)!;
+    assertEquals(ligne.etat, "enriching");
+    assertEquals(ligne.avertissements, "[]");
+    assertEquals(ligne.erreur, null);
+    assertEquals(db.prepare("SELECT legende FROM images").get()!.legende, null);
+
+    // Un signal externe interrompt aussi `legender` sans en faire un avertissement de légende.
+    const id2 = await deposee(db, "Sagrada Família");
+    const job2 = revendiquer(db)!;
+    const arret = new AbortController();
+    const { modeles: modeles2 } = fauxModeles();
+    modeles2.legender = (_image, _mime, _profil, signal) =>
+      new Promise((_oui, non) => {
+        signal!.addEventListener("abort", () => non(signal!.reason), { once: true });
+        arret.abort(new Error("Arrêt demandé."));
+      });
+    await traiter(db, job2, modeles2, arret.signal);
+    const ligne2 = db
+      .prepare("SELECT etat, avertissements, erreur FROM ingestion_jobs WHERE source_id = ?")
+      .get(id2)!;
+    assertEquals(ligne2.etat, "failed");
+    assertEquals(ligne2.avertissements, "[]");
+    assertEquals(ligne2.erreur, "Arrêt demandé.");
+  } finally {
+    vi.useRealTimers();
+    db.close();
+    await rm(dir, { recursive: true });
+  }
+});
+
 test("réextraire pendant qu'un enseignant certifie la version en attente ne réécrit pas le dossier servi", async () => {
   const { db, dir } = await environnement();
   try {
