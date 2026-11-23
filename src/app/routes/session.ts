@@ -33,6 +33,11 @@ export function sessions(db: Db) {
     config.origine.startsWith("https:") ? "__Host-" : ""
   }thot_session_${instance.id}`;
   const verifier: MiddlewareHandler<Env> = async (c, next) => {
+    const p = c.req.path;
+    if (p === "/healthz") {
+      c.header("Cache-Control", "no-store");
+      return next();
+    }
     const id = await getSignedCookie(c, secret, SESSION);
     const [compteId, version, instanceId, expiration] = typeof id === "string" ? id.split(":") : [];
     const trouve = compteId ? lireCompte(db, compteId) : undefined;
@@ -45,7 +50,6 @@ export function sessions(db: Db) {
         ? trouve
         : undefined;
     if (compte) c.set("compte", compte);
-    const p = c.req.path;
     if (!p.startsWith("/static/") && !p.startsWith("/media/")) {
       c.header("Cache-Control", "no-store");
     }

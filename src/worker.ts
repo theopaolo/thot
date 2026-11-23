@@ -1,6 +1,7 @@
 import { openrouter } from "./core/modeles.ts";
 import { config, preparerDonnees } from "./app/config.ts";
 import { cacheModeles, connexion, purgerMessages } from "./app/db.ts";
+import { battreWorker, INTERVALLE_BATTEMENT_MS } from "./app/diagnostic.ts";
 import {
   proposerInformations,
   relacher,
@@ -20,12 +21,23 @@ const modeles = openrouter(config.modeles, cacheModeles(db));
 let prochainePurge = 0;
 let enCours: ReturnType<typeof revendiquer>;
 const arret = new AbortController();
+const battre = () => {
+  try {
+    battreWorker();
+  } catch (e) {
+    console.error(`battement du worker: ${(e as Error).message}`);
+  }
+};
+battre();
+const battement = setInterval(battre, INTERVALLE_BATTEMENT_MS);
+battement.unref();
 // Un arrêt demandé, par un déploiement ou `docker stop` : coupe le convertisseur enfant éventuel
 // (`pdftotext` ou l'extracteur Office), remet le travail en cours en file pour le prochain worker,
 // puis ferme la base. Attendre la fin d'une extraction dépasserait le délai de `docker stop`, et
 // le travail tué resterait derrière son verrou.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
+    clearInterval(battement);
     arret.abort();
     if (enCours) relacher(db, enCours);
     db.close();
@@ -36,6 +48,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 console.log("worker: en attente de travaux");
 
 while (true) {
+  battre();
   if (Date.now() >= prochainePurge) {
     purgerMessages(db, config.retentionJours);
     prochainePurge = Date.now() + 3_600_000;

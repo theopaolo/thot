@@ -20,6 +20,7 @@ import { routesReponses } from "./routes/reponses.ts";
 import { routesRelecture } from "./routes/relecture.ts";
 import { routesChat } from "./routes/chat.ts";
 import { routesComptes } from "./routes/comptes.ts";
+import { routesDiagnostic } from "./routes/diagnostic.ts";
 import { routesDomaines } from "./routes/domaines.ts";
 import { routesEleve } from "./routes/eleve.ts";
 import { routesMedia } from "./routes/media.ts";
@@ -81,7 +82,11 @@ export function creerApp(db: Db, modeles: Modeles, reponses = boucleReponses(db,
   );
 
   app.use("*", async (c, next) => {
-    if (config.origine && new URL(c.req.url).host !== new URL(config.origine).host) {
+    if (
+      c.req.path !== "/healthz" &&
+      config.origine &&
+      new URL(c.req.url).host !== new URL(config.origine).host
+    ) {
       return c.text("Origine incorrecte.", 421);
     }
     await next();
@@ -121,6 +126,7 @@ export function creerApp(db: Db, modeles: Modeles, reponses = boucleReponses(db,
   }
 
   const w = contexteWeb(db, modeles, reponses);
+  routesDiagnostic(app, w);
   routesComptes(app, w, session);
   routesDomaines(app, w);
   routesMedia(app, w);

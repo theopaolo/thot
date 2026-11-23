@@ -16,6 +16,7 @@ export const ongletsAdministration = (chemin: string, l: Libelles) =>
   html`<nav class="onglets" aria-label="Administration">${[
     ["/administration", "Réglages"],
     ["/administration/domaines", domainesDe(l)],
+    ["/administration/diagnostic", "Diagnostic"],
   ].map(
     ([href, libelle]) =>
       html`<a href="${href}" ${chemin === href ? html`aria-current="page"` : ""}>${libelle}</a>`,
