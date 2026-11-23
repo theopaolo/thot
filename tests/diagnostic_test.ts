@@ -76,13 +76,13 @@ test("GET /healthz est public, contourne THOT_ORIGIN et reflète l'état de la b
     assertEquals(corpsFrais.worker.actif, true);
     assert(corpsFrais.worker.vu_le !== null);
 
-    // Battement périmé (> 60 s) -> 503.
+    // Battement périmé (> 60 s) -> le serveur reste sain (200) mais signale le worker inactif.
     battreWorker(dir, Date.now() - DELAI_BATTEMENT_MS - 10_000);
     const perime = await app.request("http://127.0.0.1:8000/healthz");
-    assertEquals(perime.status, 503);
+    assertEquals(perime.status, 200);
     assertEquals(perime.headers.get("cache-control"), "no-store");
     const corpsPerime = (await perime.json()) as Sante;
-    assertEquals(corpsPerime.ok, false);
+    assertEquals(corpsPerime.ok, true);
     assertEquals(corpsPerime.db, true);
     assertEquals(corpsPerime.worker.etat, "inactif");
     assertEquals(corpsPerime.worker.actif, false);

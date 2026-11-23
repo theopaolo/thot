@@ -101,8 +101,9 @@ export function etatWorker(donnees = config.donnees, maintenantMs = Date.now()):
 }
 
 /**
- * Vérification rapide pour `/healthz` : la base répond et le worker n'est pas périmé.
- * Un battement absent (`inconnu`, ex. serveur lancé seul en test) ne fait pas échouer la sonde.
+ * Vérification rapide pour `/healthz` : la base répond. L'état du worker reste dans le corps JSON
+ * sans faire basculer la sonde en 503 : un worker bloqué ne doit pas couper l'accès des élèves
+ * derrière un proxy (Coolify / Traefik).
  */
 export function sante(db: Db, donnees = config.donnees, maintenantMs = Date.now()): Sante {
   let baseOk = false;
@@ -113,7 +114,7 @@ export function sante(db: Db, donnees = config.donnees, maintenantMs = Date.now(
     baseOk = false;
   }
   const worker = etatWorker(donnees, maintenantMs);
-  return { ok: baseOk && worker.etat !== "inactif", db: baseOk, worker };
+  return { ok: baseOk, db: baseOk, worker };
 }
 
 function mediane(valeurs: number[]): number | null {
