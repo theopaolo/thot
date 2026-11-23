@@ -3,9 +3,8 @@ import { rm } from "node:fs/promises";
 import { type Bloc, coherent, type Document } from "../../core/document.ts";
 import type { Note } from "../../core/pptx.ts";
 import type { Profil } from "../../core/profils.ts";
-import { transaction } from "../../core/recherche.ts";
 import { contenu } from "../config.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 
 export type Source = {
   id: string;

@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
+import { filtreCitable } from "../src/app/acces.ts";
 import { cours, matiere } from "../src/app/domaines.ts";
 import { chercher, chercherFts, indexerSource, racines } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
@@ -47,7 +48,9 @@ test("sonde lexicale français / anglais : chaque source racinisée dans sa lang
         })),
       );
       resultats[langue] = jeu.filter((x, i) =>
-        chercherFts(db, x.q, { lecteur: null, sourceId: id }).some((c) => c.id === String(i)),
+        chercherFts(db, x.q, filtreCitable(db, { lecteur: null, sourceId: id })).some(
+          (c) => c.id === String(i),
+        ),
       ).length;
     }
     console.log("Sonde FTS5 morphologie :", JSON.stringify(resultats), "sur 4 requêtes par langue");
@@ -111,7 +114,7 @@ test("langues : une question française trouve un passage anglais par ses racine
     }
     assertStringIncludes(index(en)[0].texte, "refactor code free the work memori");
 
-    const p = (coursId: string) => ({ lecteur: null, coursId });
+    const p = (coursId: string) => filtreCitable(db, { lecteur: null, coursId });
     const sources = (cs: { source_id: string }[]) => [...new Set(cs.map((c) => c.source_id))];
     // Racines anglaises : « refactoring » se racinise « refactoring » en français, « refactor » en
     // anglais, comme le passage anglais.

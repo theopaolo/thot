@@ -5,7 +5,13 @@ export {
   lireNotes,
   revisionEnAttente,
 } from "./ingestion/revisions.ts";
-export { cheminImage, imageEnAttente, imagesEnAttente } from "./ingestion/images.ts";
+export {
+  cheminImage,
+  imageEnAttente,
+  imageLisible,
+  imagesEnAttente,
+  sourceDeLImage,
+} from "./ingestion/images.ts";
 export { chunksSource, indexer, renommerEntree } from "./ingestion/indexation.ts";
 export {
   changerLecteurs,

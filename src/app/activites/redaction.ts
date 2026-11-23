@@ -12,14 +12,10 @@ import {
   typesDeSerie,
 } from "../../core/activite.ts";
 import type { Modeles } from "../../core/modeles.ts";
-import {
-  type ChunkIndexe,
-  chercherFts,
-  type Perimetre,
-  revisionCitable,
-} from "../../core/recherche.ts";
+import { type ChunkIndexe, chercherFts } from "../../core/recherche.ts";
 import { demander } from "../../core/reponse.ts";
 import { texte } from "../../core/texte.ts";
+import { filtreCitable, type Perimetre, revisionCitable } from "../acces.ts";
 import type { Compte } from "../comptes.ts";
 import { config } from "../config.ts";
 import type { Db } from "../db.ts";
@@ -89,7 +85,7 @@ export function passages(db: Db, a: Cible, objectif: string, ids: string[]) {
   const p = perimetre(db, a);
   const k = Math.max(2, Math.floor(PASSAGES / ids.length));
   return ids.flatMap((id) => {
-    const trouves = chercherFts(db, objectif, { ...p, sourceId: id }, k);
+    const trouves = chercherFts(db, objectif, filtreCitable(db, { ...p, sourceId: id }), k);
     return trouves.length
       ? trouves
       : (db
@@ -187,7 +183,13 @@ async function expliquer(
   objectif: string,
   p: Perimetre,
 ): Promise<{ erreur: string } | { contenu: Explication; rejets: string[]; modele: string }> {
-  const { resultat, journal } = await demander(db, modeles, objectif, p, config.seuil);
+  const { resultat, journal } = await demander(
+    db,
+    modeles,
+    objectif,
+    filtreCitable(db, p),
+    config.seuil,
+  );
   if (resultat.etat === "out_of_corpus") {
     return { erreur: "Thot ne trouve pas dans ces sources de quoi expliquer cet objectif." };
   }

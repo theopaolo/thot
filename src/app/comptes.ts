@@ -4,8 +4,10 @@ export {
   creerCompte,
   estEnseignant,
   estEnseignantDuCours,
+  fermerSessions,
   lecteur,
   lireCompte,
+  listerComptes,
   type Role,
   secretSession,
 } from "./comptes/compte.ts";

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Modeles, PanneModele } from "./modeles.ts";
-import type { Perimetre } from "./recherche.ts";
+import type { FiltreRecherche } from "./recherche.ts";
 import { demander, profilSources } from "./reponse.ts";
 import type { Profil } from "./profils.ts";
 
@@ -78,7 +78,7 @@ export async function questionsVerifiees(
   db: DatabaseSync,
   modeles: Modeles,
   passage: { source_id: string; titre: string; texte: string },
-  p: Perimetre,
+  filtre: FiltreRecherche,
   seuil: number,
 ): Promise<{ question: string; modele: string }[]> {
   const { texte, modele } = await modeles.generer([
@@ -96,7 +96,7 @@ export async function questionsVerifiees(
   for (const q of questions
     .filter((q): q is string => typeof q === "string" && q.trim().endsWith("?") && !renvoie(q))
     .slice(0, 2)) {
-    const { resultat, journal } = await demander(db, modeles, q.trim(), p, seuil);
+    const { resultat, journal } = await demander(db, modeles, q.trim(), filtre, seuil);
     // Une réponse sans reclasseur n'a pas passé le même filtre: aucune suggestion n'en sort.
     if (journal.reclasseur_indisponible) {
       throw new PanneModele(String(journal.reclasseur_indisponible));

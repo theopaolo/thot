@@ -1,10 +1,10 @@
 import { writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { contenu } from "./config.ts";
-import { FILTRE_ACCES, parametresAcces, transaction } from "../core/recherche.ts";
+import { FILTRE_ACCES, parametresAcces } from "./acces.ts";
 import { lireFrontMatter } from "../core/markdown.ts";
 import { detecterOffice } from "../core/ooxml.ts";
 import { type Compte, lecteur } from "./comptes.ts";
-import { type Db, maintenant } from "./db.ts";
+import { type Db, maintenant, transaction } from "./db.ts";
 import {
   type Affiliation,
   affiliations,
@@ -192,6 +192,18 @@ export const sourceIdentique = (db: Db, compte: Compte, checksum: string) =>
        WHERE s.checksum = ? AND ${FILTRE_ACCES} ORDER BY s.cree_le LIMIT 1`,
     )
     .get(parametresAcces(lecteur(compte)), checksum) as { id: string; titre: string } | undefined;
+
+/** Source déjà créée par un dépôt de même clé pour ce compte. */
+export const sourceParCle = (db: Db, compteId: string, cle: string) =>
+  db
+    .prepare("SELECT id, titre, format FROM sources WHERE proprietaire_id = ? AND cle_depot = ?")
+    .get(compteId, cle) as { id: string; titre: string; format: string } | undefined;
+
+/** Nombre de sources déjà déposées dans ce lot par ce compte. */
+export const tailleLot = (db: Db, compteId: string, lotId: string) =>
+  db
+    .prepare("SELECT count(*) n FROM sources WHERE lot_id = ? AND proprietaire_id = ?")
+    .get(lotId, compteId)!.n as number;
 
 /** Écrit l'original puis ouvre son travail d'ingestion. */
 export async function deposer(

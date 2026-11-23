@@ -11,10 +11,9 @@ import {
 } from "../../core/activite.ts";
 import type { Modeles } from "../../core/modeles.ts";
 import { erreursQuestion } from "../../core/questions.ts";
-import { transaction } from "../../core/recherche.ts";
 import { texte } from "../../core/texte.ts";
 import type { Compte } from "../comptes.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import { majuscule } from "../../core/accords.ts";
 import { libelles } from "../termes.ts";
 import { catalogueDe } from "../domaines.ts";

@@ -4,6 +4,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { PanneModele } from "../src/core/modeles.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
+import { filtreCitable } from "../src/app/acces.ts";
 import { relireLegende, revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
 import { faitAuHasard, sourceSansSuggestions } from "../src/app/suggestions.ts";
 import { cours, matiere } from "../src/app/domaines.ts";
@@ -38,16 +39,25 @@ test("une source non certifiée n'apparaît sur aucune route élève ni dans l'i
   assert(!(await (await requete("/eleve")).text()).includes("Art nouveau, panorama"));
   assertEquals((await requete(`/eleve/sources/${id}`)).status, 404);
   assertEquals((await requete(`/media/${id}-0`)).status, 404);
-  assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 0);
+  assertEquals(
+    chercherFts(db, "Casa Batlló façade", filtreCitable(db, { lecteur: null })).length,
+    0,
+  );
 
   statuer(db, id, "certifiee", "test");
   assertStringIncludes(await (await requete("/eleve")).text(), "Art nouveau, panorama");
   assertEquals((await requete(`/eleve/sources/${id}`)).status, 200);
-  assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 1);
+  assertEquals(
+    chercherFts(db, "Casa Batlló façade", filtreCitable(db, { lecteur: null })).length,
+    1,
+  );
 
   statuer(db, id, "rejetee", "test");
   assertEquals((await requete(`/eleve/sources/${id}`)).status, 404);
-  assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 0);
+  assertEquals(
+    chercherFts(db, "Casa Batlló façade", filtreCitable(db, { lecteur: null })).length,
+    0,
+  );
 });
 
 test("les documents sans thème ont leur propre route, distincte d'un thème homonyme", async () => {
@@ -124,7 +134,10 @@ test("sans public Élèves, une source certifiée reste invisible aux élèves e
     ).status,
     400,
   );
-  assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 0);
+  assertEquals(
+    chercherFts(db, "Casa Batlló façade", filtreCitable(db, { lecteur: null })).length,
+    0,
+  );
   assertEquals(faitAuHasard(db, ELEVE), undefined);
   assertEquals(sourceSansSuggestions(db), undefined);
 });
@@ -138,7 +151,10 @@ test("sans public Thot, une source reste lisible mais ne sert pas aux réponses"
   assertStringIncludes(await (await requete("/eleve")).text(), CHAMPS.titre);
   assertEquals((await requete(`/eleve/sources/${id}`)).status, 200);
   assertEquals((await requete(`/media/${id}-0`)).status, 200);
-  assertEquals(chercherFts(db, "Casa Batlló façade", { lecteur: null }).length, 0);
+  assertEquals(
+    chercherFts(db, "Casa Batlló façade", filtreCitable(db, { lecteur: null })).length,
+    0,
+  );
   assertEquals(sourceSansSuggestions(db), undefined);
   assertEquals(
     (
@@ -146,7 +162,7 @@ test("sans public Thot, une source reste lisible mais ne sert pas aux réponses"
         db,
         fauxModeles().modeles,
         "Pourquoi Gaudí refuse la ligne droite ?",
-        { lecteur: null },
+        filtreCitable(db, { lecteur: null }),
         0.023,
       )
     ).resultat.etat,
@@ -159,15 +175,15 @@ test("une légende non relue aide la recherche mais n'atteint jamais le généra
   const id = await sourceTraitee(db, "Carapace de dragon en écailles turquoise.");
   statuer(db, id, "certifiee", "test");
   // Le mot n'est que dans la légende: la recherche le trouve grâce à elle.
-  assertEquals(chercherFts(db, "dragon turquoise", { lecteur: null }).length, 1);
+  assertEquals(chercherFts(db, "dragon turquoise", filtreCitable(db, { lecteur: null })).length, 1);
 
   const f = fauxModeles({ sorties: ['{"refus": true}'] });
-  await demander(db, f.modeles, "dragon turquoise", { lecteur: null }, 0.023);
+  await demander(db, f.modeles, "dragon turquoise", filtreCitable(db, { lecteur: null }), 0.023);
   assert(!JSON.stringify(f.vus).includes("Carapace"), "légende non relue envoyée au générateur");
 
   relireLegende(db, `${id}-0`, "certified", "", "test");
   const g = fauxModeles({ sorties: ['{"refus": true}'] });
-  await demander(db, g.modeles, "dragon turquoise", { lecteur: null }, 0.023);
+  await demander(db, g.modeles, "dragon turquoise", filtreCitable(db, { lecteur: null }), 0.023);
   assertStringIncludes(JSON.stringify(g.vus), "Image : Carapace de dragon");
 });
 

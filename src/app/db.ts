@@ -8,6 +8,18 @@ export type Db = DatabaseSync;
 
 export const maintenant = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 19) + "Z";
 
+export function transaction<T>(db: Db, f: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const r = f();
+    db.exec("COMMIT");
+    return r;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+
 export function purgerMessages(db: Db, jours: number, date = Date.now()) {
   if (!Number.isInteger(jours) || jours < 1) {
     throw new Error("THOT_RETENTION_JOURS doit être un entier positif.");

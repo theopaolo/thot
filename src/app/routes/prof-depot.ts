@@ -1,6 +1,5 @@
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { Compte } from "../comptes.ts";
 import { libelles, lireInstance } from "../instance.ts";
 import {
   audience,
@@ -10,6 +9,8 @@ import {
   MAX_OCTETS,
   sha256,
   sourceIdentique,
+  sourceParCle,
+  tailleLot,
   titreParDefaut,
   valider,
 } from "../depot.ts";
@@ -51,10 +52,6 @@ export function routesDepot(app: Hono<Env>, w: Web) {
   app.get("/prof/depot", (c) =>
     c.html(rendre(c, "Déposer", ProfDepot.depot(optionsDepot(c, c.req.query())))),
   );
-  const parCle = (compte: Compte, cle: string) =>
-    db
-      .prepare("SELECT id, titre, format FROM sources WHERE proprietaire_id = ? AND cle_depot = ?")
-      .get(compte.id, cle) as { id: string; titre: string; format: string } | undefined;
   /**
    * Dépose un fichier seul: l'échec de l'un ne touche pas les autres. La clé identifie la
    * tentative, un renvoi rend la source déjà créée. Un fichier que le compte lit déjà n'est pas
@@ -85,12 +82,9 @@ export function routesDepot(app: Hono<Env>, w: Web) {
     const octets = fichier ? new Uint8Array(await fichier.arrayBuffer()) : new Uint8Array();
     const somme = await sha256(octets);
     const cle = cleNavigateur ? `${cleNavigateur}-${rang}` : `${lotId}-${rang}-${somme}`;
-    const deja = parCle(compte, cle);
+    const deja = sourceParCle(db, compte.id, cle);
     if (deja) return { etat: "recu", nom, ...deja };
-    const dansLot = db
-      .prepare("SELECT count(*) n FROM sources WHERE lot_id = ? AND proprietaire_id = ?")
-      .get(lotId, compte.id)!.n as number;
-    if (dansLot >= MAX_LOT) {
+    if (tailleLot(db, compte.id, lotId) >= MAX_LOT) {
       return erreur({ fichier: `Un lot compte ${MAX_LOT} fichiers au maximum.` });
     }
     const controle = controlerFichier(octets, nom);
@@ -131,7 +125,7 @@ export function routesDepot(app: Hono<Env>, w: Web) {
       return { etat: "recu", nom, id: source_id, titre: v.meta.titre, format };
     } catch (e) {
       // Deux requêtes de même clé arrivées ensemble: la seconde retrouve la source de la première.
-      const creee = parCle(compte, cle);
+      const creee = sourceParCle(db, compte.id, cle);
       return creee ? { etat: "recu", nom, ...creee } : erreur({ domaine: (e as Error).message });
     }
   };

@@ -1,4 +1,4 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import snowball from "snowball";
 import { type Modeles, PanneModele } from "./modeles.ts";
 import { mots } from "./texte.ts";
@@ -34,65 +34,21 @@ export type ChunkIndexe = {
   revision: number;
 };
 
-/** `matieres` : en comparaison, les noms des matières où le chunk a été trouvé. */
+/** `matieres` : en comparaison, les noms des groupes où le chunk a été trouvé. */
 export type Candidat = ChunkIndexe & { rang_fts: number; score?: number; matieres?: string[] };
 
-export type Perimetre = {
-  matiereId?: string;
-  /** comparaison : deux matières ou plus, qui remplacent `matiereId` */
-  matieres?: string[];
-  coursId?: string;
-  themeId?: string;
-  sourceId?: string;
-  /** explication d'une activité : les sources choisies, qui remplacent `sourceId` */
-  sources?: string[];
-  /** recherche de la bibliothèque: toute source lisible, même hors des preuves de réponse */
-  bibliotheque?: boolean;
-  /** null : vue système des sources publiées, tous cours confondus */
-  lecteur: Lecteur | null;
+/** Condition SQL sur l'alias `sources s`, avec ses paramètres nommés. */
+export type FiltreSql = {
+  sql: string;
+  params: Record<string, SQLInputValue>;
 };
 
-export type Lecteur = { id: string; enseignant: boolean; administrateur: boolean };
 /**
- * Sources lisibles par le lecteur. Un administrateur lit tout, chacun ses propres sources. Une
- * source partagée ou publiée se lit par les membres de ses cours, ou par tous si elle n'a pas de
- * cours. Avec un lecteur null, le système voit ce qui est publié aux élèves, tous cours confondus.
- * Un élève, comme le système, ne lit que les sources certifiées.
+ * Périmètre de recherche fourni par l'application. En comparaison, `groupes` donne le filtre de
+ * chaque groupe nommé, qui se partage les 20 candidats FTS5 avant un seul reclassement.
  */
-export const filtreAcces = (s = "s") =>
-  `(($enseignant OR ${s}.statut = 'certifiee') AND ($administrateur OR ${s}.proprietaire_id = $lecteur
-  OR ((${s}.audience = 'eleves' OR ($enseignant AND ${s}.audience = 'collegues'))
-    AND ($systeme OR NOT EXISTS (SELECT 1 FROM source_cours sc WHERE sc.source_id = ${s}.id)
-      OR EXISTS (SELECT 1 FROM source_cours sc JOIN membres_cours mc ON mc.cours_id = sc.cours_id
-        WHERE sc.source_id = ${s}.id AND mc.compte_id = $lecteur)))))`;
-export const FILTRE_ACCES = filtreAcces();
-export const parametresAcces = (l: Lecteur | null) => ({
-  administrateur: l?.administrateur ? 1 : 0,
-  lecteur: l?.id ?? "",
-  enseignant: l?.enseignant ? 1 : 0,
-  systeme: l ? 0 : 1,
-});
-
-/** Les matières passent en liste JSON : une seule, ou celles d'une comparaison. */
-export const FILTRE_DOMAINE = `(($matieres = '' AND $cours = '' AND $theme = '')
-  OR ($matieres != '' AND $cours = '' AND $theme = '' AND s.matiere_id IN (SELECT value FROM json_each($matieres)))
-  OR EXISTS (SELECT 1 FROM source_cours sc JOIN cours co ON co.id = sc.cours_id
-    WHERE sc.source_id = s.id AND ($matieres = '' OR co.matiere_id IN (SELECT value FROM json_each($matieres)))
-      AND ($cours = '' OR sc.cours_id = $cours) AND ($theme = '' OR sc.theme_id = $theme)))`;
-export const parametresDomaine = (p: Perimetre) => {
-  const ids = p.matieres?.length ? p.matieres : p.matiereId ? [p.matiereId] : [];
-  return {
-    matieres: ids.length ? JSON.stringify(ids) : "",
-    cours: p.coursId ?? "",
-    theme: p.themeId ?? "",
-  };
-};
-
-/** `sourceId` ou `sources`, en liste JSON. Vide : toutes les sources. */
-const FILTRE_SOURCES = "($sources = '' OR s.id IN (SELECT value FROM json_each($sources)))";
-const parametresSources = (p: Perimetre) => {
-  const ids = p.sources ?? (p.sourceId ? [p.sourceId] : []);
-  return { sources: ids.length ? JSON.stringify(ids) : "" };
+export type FiltreRecherche = FiltreSql & {
+  groupes?: ({ nom: string } & FiltreSql)[];
 };
 
 export type Recherche = {
@@ -102,25 +58,13 @@ export type Recherche = {
   horsCorpus: boolean;
   /** message de la panne du reclasseur: `retenus` suit alors l'ordre de FTS5 et `score` vaut 0 */
   panneReclasseur?: string;
-  /** comparaison : les matières sans extrait au-dessus du seuil */
+  /** comparaison : les groupes sans extrait au-dessus du seuil */
   sansPassage?: string[];
   /** la question traduite, quand le périmètre contient une source anglaise */
   traduction?: string;
   /** message de la panne de traduction: les sources anglaises n'ont été cherchées qu'en français */
   panneTraduction?: string;
 };
-
-export function transaction<T>(db: DatabaseSync, f: () => T): T {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const r = f();
-    db.exec("COMMIT");
-    return r;
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-}
 
 export function retirerSource(db: DatabaseSync, sourceId: string) {
   db.prepare(
@@ -153,22 +97,46 @@ export function indexerSource(db: DatabaseSync, sourceId: string, chunks: ChunkI
   }
 }
 
-/** Le périmètre contient-il une source citable en anglais ? */
-const anglaisCitable = (db: DatabaseSync, p: Perimetre) =>
+/** Le filtre contient-il une source en anglais ? */
+const anglaisDans = (db: DatabaseSync, filtre: FiltreSql) =>
   db
     .prepare(
-      `SELECT 1 FROM sources s WHERE ${CITABLE} AND (s.langue = 'en' OR s.langue LIKE 'en-%') LIMIT 1`,
+      `SELECT 1 FROM sources s WHERE ${filtre.sql} AND (s.langue = 'en' OR s.langue LIKE 'en-%') LIMIT 1`,
     )
-    .get(parametresCitable(p)) !== undefined;
+    .get(filtre.params) !== undefined;
+
+export const lireChunkFiltre = (
+  db: DatabaseSync,
+  sourceId: string,
+  id: string,
+  filtre: FiltreSql,
+) =>
+  db
+    .prepare(
+      `SELECT c.* FROM chunks c JOIN sources s ON s.id = c.source_id
+     WHERE c.source_id = ? AND c.id = ? AND ${filtre.sql}`,
+    )
+    .get(filtre.params, sourceId, id) as ChunkIndexe | undefined;
+
+/** La révision servie d'une source admise par le filtre, sinon `undefined`. */
+export const revisionFiltre = (db: DatabaseSync, sourceId: string, filtre: FiltreSql) =>
+  db
+    .prepare(`SELECT s.revision FROM sources s WHERE s.id = ? AND ${filtre.sql}`)
+    .get(filtre.params, sourceId)?.revision as number | undefined;
 
 /**
  * Cherche les racines françaises de la question. Si le périmètre contient une source anglaise, ses
  * racines anglaises s'y ajoutent : la question ou sa traduction peut être dans l'une ou l'autre
  * langue.
  */
-export function chercherFts(db: DatabaseSync, question: string, p: Perimetre, k = 20): Candidat[] {
+export function chercherFts(
+  db: DatabaseSync,
+  question: string,
+  filtre: FiltreSql,
+  k = 20,
+): Candidat[] {
   const termes = [
-    ...new Set([...racines(question), ...(anglaisCitable(db, p) ? racines(question, true) : [])]),
+    ...new Set([...racines(question), ...(anglaisDans(db, filtre) ? racines(question, true) : [])]),
   ];
   if (!termes.length) return [];
   // Le filtre de périmètre s'applique dans la même requête que le classement.
@@ -176,78 +144,35 @@ export function chercherFts(db: DatabaseSync, question: string, p: Perimetre, k 
     .prepare(
       `SELECT c.* FROM chunks_fts f JOIN chunks c ON c.n = f.rowid
      JOIN sources s ON s.id = c.source_id
-     WHERE chunks_fts MATCH ? AND ${CITABLE}
+     WHERE chunks_fts MATCH ? AND ${filtre.sql}
      ORDER BY bm25(chunks_fts, 3.0, 1.0) LIMIT ?`,
     )
-    .all(parametresCitable(p), termes.map((t) => `"${t.replaceAll('"', "")}"`).join(" OR "), k);
+    .all(filtre.params, termes.map((t) => `"${t.replaceAll('"', "")}"`).join(" OR "), k);
   return lignes.map((l, i) => ({ ...(l as unknown as ChunkIndexe), rang_fts: i + 1 }));
 }
 
-/** Une source que le périmètre peut citer: certifiée, lisible par son lecteur, dans son domaine. */
-export const CITABLE = `s.statut = 'certifiee' AND ${FILTRE_ACCES}
-  AND ($bibliotheque OR s.reponses = 1) AND ${FILTRE_SOURCES} AND ${FILTRE_DOMAINE}`;
-export const parametresCitable = (p: Perimetre) => ({
-  bibliotheque: p.bibliotheque ? 1 : 0,
-  ...parametresAcces(p.lecteur),
-  ...parametresSources(p),
-  ...parametresDomaine(p),
-});
-
-/** Une source que le lecteur peut lire, sans statut imposé à l'enseignant: bibliothèque, images. */
-export const LISIBLE = FILTRE_ACCES;
-export const parametresLisible = (l: Lecteur | null) => parametresAcces(l);
-
-/** Vrai si le périmètre contient une source citable, ou seulement lisible avec `bibliotheque`. */
-export const offreSourceLisible = (db: DatabaseSync, p: Perimetre) =>
-  db.prepare(`SELECT 1 FROM sources s WHERE ${CITABLE} LIMIT 1`).get(parametresCitable(p)) !==
-  undefined;
-
-export const lireChunk = (db: DatabaseSync, sourceId: string, id: string, p: Perimetre) =>
-  db
-    .prepare(
-      `SELECT c.* FROM chunks c JOIN sources s ON s.id = c.source_id
-     WHERE c.source_id = ? AND c.id = ? AND ${CITABLE}`,
-    )
-    .get(parametresCitable(p), sourceId, id) as ChunkIndexe | undefined;
-
-/** La révision servie d'une source que le périmètre peut citer, sinon `undefined`. */
-export const revisionCitable = (db: DatabaseSync, sourceId: string, p: Perimetre) =>
-  db
-    .prepare(`SELECT s.revision FROM sources s WHERE s.id = ? AND ${CITABLE}`)
-    .get(parametresCitable(p), sourceId)?.revision as number | undefined;
-
-/** Matières comparées au plus : une colonne de tableau et un des cinq extraits chacune. */
-export const MAX_MATIERES = 4;
-
 /**
  * Les 20 candidats FTS5 de chaque requête, entrelacés par rang. En comparaison, ces 20 candidats se
- * partagent entre les matières, et un chunk trouvé dans deux matières garde les deux noms.
+ * partagent entre les groupes, et un chunk trouvé dans deux groupes garde les deux noms.
  */
-function fusionner(db: DatabaseSync, requetes: string[], p: Perimetre) {
-  const matieres =
-    (p.matieres?.length ?? 0) > 1
-      ? (db
-          .prepare(
-            "SELECT id, nom FROM matieres WHERE id IN (SELECT value FROM json_each(?)) ORDER BY nom",
-          )
-          .all(JSON.stringify(p.matieres)) as { id: string; nom: string }[])
-      : undefined;
+function fusionner(db: DatabaseSync, requetes: string[], filtre: FiltreRecherche) {
+  const groupes = filtre.groupes;
   const parChunk = new Map<string, Candidat>();
   for (const q of requetes) {
-    for (const m of matieres ?? [undefined]) {
-      const trouves = m
-        ? chercherFts(db, q, { ...p, matieres: [m.id] }, Math.floor(20 / matieres!.length))
-        : chercherFts(db, q, p);
+    for (const g of groupes ?? [undefined]) {
+      const trouves = g
+        ? chercherFts(db, q, g, Math.floor(20 / groupes!.length))
+        : chercherFts(db, q, filtre);
       for (const c of trouves) {
         const cle = `${c.source_id}/${c.id}`;
         const deja = parChunk.get(cle);
-        if (!deja) parChunk.set(cle, m ? { ...c, matieres: [m.nom] } : c);
-        else if (m && !deja.matieres!.includes(m.nom)) deja.matieres!.push(m.nom);
+        if (!deja) parChunk.set(cle, g ? { ...c, matieres: [g.nom] } : c);
+        else if (g && !deja.matieres!.includes(g.nom)) deja.matieres!.push(g.nom);
       }
     }
   }
   return {
-    noms: matieres?.map((m) => m.nom),
+    noms: groupes?.map((g) => g.nom),
     candidats: [...parChunk.values()].sort((a, b) => a.rang_fts - b.rang_fts),
   };
 }
@@ -261,12 +186,12 @@ export async function candidatsFts(
   db: DatabaseSync,
   modeles: Modeles,
   question: string,
-  p: Perimetre,
+  filtre: FiltreRecherche,
   signal?: AbortSignal,
 ) {
   let traduction: string | undefined;
   let panneTraduction: string | undefined;
-  if (anglaisCitable(db, p)) {
+  if (anglaisDans(db, filtre)) {
     try {
       const t = (await modeles.traduire(question, signal)).trim();
       if (!t || t.length > 1000) throw new Error("Traduction vide ou trop longue.");
@@ -276,7 +201,7 @@ export async function candidatsFts(
     }
   }
   return {
-    ...fusionner(db, traduction ? [question, traduction] : [question], p),
+    ...fusionner(db, traduction ? [question, traduction] : [question], filtre),
     traduction,
     panneTraduction,
   };
@@ -290,7 +215,7 @@ export async function chercher(
   db: DatabaseSync,
   modeles: Modeles,
   question: string,
-  p: Perimetre,
+  filtre: FiltreRecherche,
   seuil: number,
   signal?: AbortSignal,
 ): Promise<Recherche> {
@@ -298,7 +223,7 @@ export async function chercher(
     db,
     modeles,
     question,
-    p,
+    filtre,
     signal,
   );
   if (!candidats.length) {
@@ -321,7 +246,7 @@ export async function chercher(
   const classes = ordre
     .map(({ index }) => candidats[index])
     .filter((c) => {
-      const actuel = lireChunk(db, c.source_id, c.id, p);
+      const actuel = lireChunkFiltre(db, c.source_id, c.id, filtre);
       return (
         actuel &&
         actuel.titre === c.titre &&
@@ -344,8 +269,8 @@ export async function chercher(
     panneTraduction,
   };
   if (!noms) return recherche;
-  // Seuls les extraits au-dessus du seuil servent. Le meilleur de chaque matière a sa place, les
-  // meilleurs restants complètent les cinq. Une matière sans extrait est signalée, pas complétée.
+  // Seuls les extraits au-dessus du seuil servent. Le meilleur de chaque groupe a sa place, les
+  // meilleurs restants complètent les cinq. Un groupe sans extrait est signalé, pas complété.
   const admis = classes.filter((c) => panneReclasseur || c.score! >= seuil);
   const garantis = new Set(noms.flatMap((m) => admis.find((c) => c.matieres!.includes(m)) ?? []));
   const libres = admis.filter((c) => !garantis.has(c)).slice(0, Math.max(0, 5 - garantis.size));

@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
-import { transaction } from "../../core/recherche.ts";
 import { colleguesDe, estEnseignant, estEnseignantDuCours } from "../comptes.ts";
+import { transaction } from "../db.ts";
 import * as Domaines from "../domaines.ts";
 import { renommerEntree } from "../ingestion.ts";
 import { libelles } from "../instance.ts";

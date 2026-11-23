@@ -1,7 +1,6 @@
 import { type Context, Hono } from "hono";
 import { html } from "hono/html";
-import { LISIBLE, parametresLisible } from "../../core/recherche.ts";
-import { filtreModification, parametresModification, peutModifier } from "../comptes.ts";
+import { peutModifier } from "../comptes.ts";
 import { libelles, lireInstance } from "../instance.ts";
 import { audience } from "../depot.ts";
 import {
@@ -10,6 +9,7 @@ import {
   resumeQuestionsDesEleves,
 } from "../conversations.ts";
 import { changerLecteurs, refusCertification, statuer } from "../ingestion.ts";
+import { coursDesSources, liensDesSources, lignesSources } from "../sources-lecture.ts";
 import * as ProfBibliotheque from "../vues/prof-bibliotheque.ts";
 import * as ProfLignes from "../vues/prof-lignes.ts";
 import * as ProfQuestions from "../vues/prof-questions.ts";
@@ -21,34 +21,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
   const { db, rendre, lu, scope, idsScope, feuilleCitation } = w;
 
   const lignes = (c: Context<Env>, statut: string, theme: string, lot = c.req.query("lot") ?? "") =>
-    db
-      .prepare(
-        `SELECT s.id, s.titre, s.profil, s.lot_id, ${Domaines.nomTheme("s")} AS theme, s.format, s.statut,
-         s.audience, coalesce(${filtreModification()}, 0) AS modifiable,
-         j.etat, j.erreur,
-         (SELECT count(*) FROM images i WHERE i.source_id = s.id AND i.legende_statut = 'unreviewed') AS images_a_relire,
-         EXISTS (SELECT 1 FROM revisions r WHERE r.source_id = s.id AND r.n > s.revision) AS revision_en_attente,
-         (SELECT count(*) FROM images i WHERE i.source_id = s.id) AS images,
-         (SELECT count(legende) FROM images i WHERE i.source_id = s.id) AS legendes,
-         (SELECT id FROM images WHERE source_id = s.id ORDER BY position LIMIT 1) AS image_id,
-         json_extract(s.metadonnees, '$.ordre') AS ordre
-       FROM sources s JOIN ingestion_jobs j ON j.source_id = s.id
-       WHERE ${LISIBLE} AND (? = '' OR s.statut = ?)
-         AND (? = '' OR theme = ?) AND (? = '' OR s.lot_id = ?)
-       ORDER BY theme, s.titre`,
-      )
-      .all(
-        {
-          ...parametresModification(c.get("compte")),
-          ...parametresLisible(lu(c)),
-        },
-        statut,
-        statut,
-        theme,
-        theme,
-        lot,
-        lot,
-      ) as unknown as (ProfLignes.LigneSource & { lot_id: string | null })[];
+    lignesSources(db, c.get("compte"), lu(c), statut, theme, lot);
   /** Sans accents ni casse : « algebre » trouve « Algèbre ». */
   const plier = (t: string) =>
     t
@@ -64,15 +37,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
     const q = plier(c.req.query("q") ?? "");
     const garde = liste.filter((s) => selection.has(s.id) && plier(s.titre).includes(q));
     if (scope(c).cours_id) return garde;
-    const noms = Map.groupBy(
-      db
-        .prepare(
-          `SELECT sc.source_id, c.id, c.nom FROM source_cours sc JOIN cours c ON c.id = sc.cours_id
-           WHERE ${Domaines.MES_COURS} ORDER BY c.nom`,
-        )
-        .all(Domaines.mesCours(lu(c))) as { source_id: string; id: string; nom: string }[],
-      (l) => l.source_id,
-    );
+    const noms = Map.groupBy(coursDesSources(db, lu(c)), (l) => l.source_id);
     return garde.map((s) => ({
       ...s,
       cours: (noms.get(s.id) ?? []).map(({ id, nom }) => ({ id, nom })),
@@ -101,16 +66,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
     if (f.q || f.lot || f.theme || p.theme_id) {
       return { rangement: { fil, dossiers: [] }, fichiers: ressources };
     }
-    const liens = db
-      .prepare(
-        `SELECT sc.source_id, sc.cours_id, sc.theme_id FROM source_cours sc
-         WHERE ${Domaines.MES_COURS}`,
-      )
-      .all(Domaines.mesCours(lu(c))) as {
-      source_id: string;
-      cours_id: string;
-      theme_id: string | null;
-    }[];
+    const liens = liensDesSources(db, lu(c));
     const parId = new Map(ressources.map((r) => [r.id, r]));
     const contenu = (garde: (l: (typeof liens)[number]) => boolean) =>
       [

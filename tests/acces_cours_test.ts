@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
+import { filtreCitable } from "../src/app/acces.ts";
 import { connexion, type Db, migrer } from "../src/app/db.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { type Audience } from "../src/app/depot.ts";
@@ -63,7 +64,9 @@ test("cours : seuls ses membres lisent et modifient ce qu'il partage", async () 
     const commeEleve = (id: string) => ({ id, enseignant: false, administrateur: false });
     const trouve = (id: string) =>
       new Set(
-        chercherFts(db, "façade céramique", { lecteur: commeEleve(id) }).map((c) => c.source_id),
+        chercherFts(db, "façade céramique", filtreCitable(db, { lecteur: commeEleve(id) })).map(
+          (c) => c.source_id,
+        ),
       );
     assertEquals(trouve(eleveA.id), new Set([publie, libre]));
     assertEquals(trouve(eleveB.id), new Set([libre]));

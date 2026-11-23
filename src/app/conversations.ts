@@ -2,13 +2,13 @@ import { actualiserResultat, type Resultat } from "../core/reponse.ts";
 import {
   FILTRE_ACCES,
   filtreAcces,
+  filtreCitable,
   type Lecteur,
   type Perimetre,
   parametresAcces,
-  transaction,
-} from "../core/recherche.ts";
+} from "./acces.ts";
 import { type Compte, lecteur } from "./comptes.ts";
-import { type Db, maintenant } from "./db.ts";
+import { type Db, maintenant, transaction } from "./db.ts";
 import { nomTheme, type Scope } from "./domaines.ts";
 import { chunksSource } from "./ingestion.ts";
 
@@ -58,7 +58,7 @@ export const resultatActuel = (
   resultat: Resultat,
   p: Perimetre,
   ancienne = (id: string, n: number) => chunksSource(db, id, n),
-) => actualiserResultat(db, resultat, p, ancienne);
+) => actualiserResultat(db, resultat, filtreCitable(db, p), ancienne);
 
 const relu = (
   db: Db,
@@ -155,6 +155,12 @@ export function echange(db: Db, compte: Compte, id: string): Echange | undefined
     .get(id, compte.id) as (Echange & { resultat: string | null }) | undefined;
   return m && { ...m, resultat: m.resultat ? relu(db, compte, m.resultat) : null };
 }
+
+/** Le périmètre enregistré sur un échange, pour proposer des questions proches. */
+export const perimetreEchange = (db: Db, id: string) =>
+  db
+    .prepare("SELECT matiere_id, cours_id, theme_id, matieres FROM messages WHERE id = ?")
+    .get(id) as Scope | undefined;
 
 /** L'échange déjà créé par un envoi de même clé. */
 export const echangeParCle = (db: Db, compte: Compte, cle: string) =>

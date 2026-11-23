@@ -1,23 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { Hono } from "hono";
-import { LISIBLE, parametresLisible } from "../../core/recherche.ts";
 import { peutModifier } from "../comptes.ts";
-import { cheminImage, imageEnAttente } from "../ingestion.ts";
+import { cheminImage, imageEnAttente, imageLisible } from "../ingestion.ts";
 import type { Env, Web } from "./web.ts";
 
 export function routesMedia(app: Hono<Env>, w: Web) {
   const { db, lu } = w;
 
   app.get("/media/:id", async (c) => {
-    const i = db
-      .prepare(
-        `SELECT i.fichier, i.revision, i.mime, i.source_id, i.checksum
-         FROM images i JOIN sources s ON s.id = i.source_id
-         WHERE i.id = ? AND ${LISIBLE}`,
-      )
-      .get(parametresLisible(lu(c)), c.req.param("id")) as
-      | { fichier: string; revision: number; mime: string; source_id: string; checksum: string }
-      | undefined;
+    const i = imageLisible(db, c.req.param("id"), lu(c));
     if (!i) return c.notFound();
     // Le navigateur revalide à chaque affichage : une source devenue privée cesse aussitôt de servir.
     const entetes = { "cache-control": "private, no-cache", etag: `"${i.checksum}"` };

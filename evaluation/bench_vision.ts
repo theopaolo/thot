@@ -2,6 +2,7 @@ import { readFile, writeFile, copyFile, stat } from "node:fs/promises";
 // Banc privé : node --env-file=.env evaluation/bench_vision.ts probe|run|eval
 import { DatabaseSync } from "node:sqlite";
 import { basename, dirname, join } from "node:path";
+import { filtreCitable } from "../src/app/acces.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { nomSur } from "../src/app/depot.ts";
 import { indexer } from "../src/app/ingestion.ts";
@@ -147,7 +148,9 @@ async function evaluer(modele: string) {
     const modeles = openrouter(config.modeles); // même reclasseur que la production, sans cache
     for (const r of requetes) {
       const attendus = r.gold.flatMap(cible);
-      const trouves = (await chercher(db, modeles, r.q, { lecteur: null }, config.seuil)).retenus;
+      const trouves = (
+        await chercher(db, modeles, r.q, filtreCitable(db, { lecteur: null }), config.seuil)
+      ).retenus;
       const rang = trouves.findIndex((c) => attendus.some((a) =>
         a.source === c.source_id && (!a.rubrique || c.titre.endsWith(`: ${a.rubrique}`))
       )) + 1;

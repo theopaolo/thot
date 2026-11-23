@@ -1,9 +1,9 @@
 import type { Modeles } from "../core/modeles.ts";
-import { FILTRE_ACCES, type Lecteur, parametresAcces, transaction } from "../core/recherche.ts";
 import { questionsVerifiees } from "../core/suggestions.ts";
 import { trouver } from "../core/texte.ts";
+import { FILTRE_ACCES, filtreCitable, type Lecteur, parametresAcces } from "./acces.ts";
 import { config } from "./config.ts";
-import { type Db, maintenant } from "./db.ts";
+import { type Db, maintenant, transaction } from "./db.ts";
 
 const PASSAGES_PAR_SOURCE = 2;
 const LONGUEUR_MIN = 250;
@@ -26,7 +26,13 @@ export async function genererSuggestions(db: Db, modeles: Modeles, sourceId: str
   const questions: Awaited<ReturnType<typeof questionsVerifiees>> = [];
   for (const p of passages) {
     questions.push(
-      ...(await questionsVerifiees(db, modeles, p, { lecteur: null, sourceId }, config.seuil)),
+      ...(await questionsVerifiees(
+        db,
+        modeles,
+        p,
+        filtreCitable(db, { lecteur: null, sourceId }),
+        config.seuil,
+      )),
     );
   }
   transaction(db, () => {

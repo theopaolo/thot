@@ -3,10 +3,9 @@ import { opendir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { decoder, pageVide, rubriquesSommaire } from "../core/html.ts";
 import { lireFrontMatter } from "../core/markdown.ts";
-import { transaction } from "../core/recherche.ts";
 import { lireInstance } from "../app/instance.ts";
 import { contenu } from "../app/config.ts";
-import { type Db, maintenant } from "../app/db.ts";
+import { type Db, maintenant, transaction } from "../app/db.ts";
 import { controlerFichier, deposer, nomSur, sha256, valider } from "../app/depot.ts";
 import {
   indexer,

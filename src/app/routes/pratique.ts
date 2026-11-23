@@ -4,6 +4,7 @@ import { refusee, valeur } from "../../core/questions.ts";
 import * as Activites from "../activites.ts";
 import { secretSession } from "../comptes.ts";
 import { libelles } from "../instance.ts";
+import { titresSources } from "../sources-lecture.ts";
 import * as PratiqueVue from "../vues/pratique.ts";
 import { lettre } from "../vues/questions.ts";
 import type { Env, Web } from "./web.ts";
@@ -52,13 +53,9 @@ export function routesPratique(app: Hono<Env>, w: Web) {
     Activites.activiteProf(db, c.get("compte"), c.req.param("id")!);
   const titres = (contenu: Contenu) =>
     new Map(
-      (
-        db
-          .prepare("SELECT id, titre FROM sources WHERE id IN (SELECT value FROM json_each(?))")
-          .all(JSON.stringify(contenu.questions.flatMap((q) => q.ou ?? []))) as {
-          id: string;
-          titre: string;
-        }[]
+      titresSources(
+        db,
+        contenu.questions.flatMap((q) => q.ou ?? []),
       ).map((s) => [s.id, s.titre]),
     );
   /**

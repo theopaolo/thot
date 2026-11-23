@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Lecteur } from "../../core/recherche.ts";
+import type { Lecteur } from "../acces.ts";
 import { config } from "../config.ts";
 import { type Db, maintenant } from "../db.ts";
 import { libelles } from "../termes.ts";
@@ -103,6 +103,19 @@ export const lireCompte = (db: Db, id: string) =>
       "SELECT id, identifiant, nom, role, session_version, administrateur, renouveler_mdp FROM comptes WHERE id = ?",
     )
     .get(id) as Compte | undefined;
+
+/** Tous les comptes de l'instance, pour la gestion des membres de cours. */
+export const listerComptes = (db: Db) =>
+  db.prepare("SELECT id, identifiant, nom, role FROM comptes ORDER BY nom").all() as {
+    id: string;
+    identifiant: string;
+    nom: string;
+    role: string;
+  }[];
+
+/** Invalide toutes les sessions ouvertes du compte. */
+export const fermerSessions = (db: Db, compteId: string) =>
+  db.prepare("UPDATE comptes SET session_version = session_version + 1 WHERE id = ?").run(compteId);
 
 export const lecteur = (c: Compte): Lecteur => ({
   id: c.id,

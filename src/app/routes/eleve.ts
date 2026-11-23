@@ -1,17 +1,19 @@
 import { Hono } from "hono";
 import { html } from "hono/html";
-import {
-  CITABLE,
-  chercher,
-  documentsProches,
-  LISIBLE,
-  type Lecteur,
-  parametresCitable,
-  parametresLisible,
-} from "../../core/recherche.ts";
+import { chercher, documentsProches } from "../../core/recherche.ts";
+import { filtreCitable, type Lecteur } from "../acces.ts";
 import { libelles, lireInstance } from "../instance.ts";
 import { config } from "../config.ts";
 import { imagesLues, lireDocument } from "../ingestion.ts";
+import {
+  coursDeLecture,
+  nombreARelire,
+  rattachementsVisibles,
+  sourcesDuCours,
+  sourcesDuTheme,
+  sourcesEleve,
+  sourcesRecherche,
+} from "../sources-lecture.ts";
 import { faitAuHasard, suggestionsDuPerimetre } from "../suggestions.ts";
 import * as EleveAccueil from "../vues/eleve-accueil.ts";
 import * as EleveChapitre from "../vues/eleve-chapitre.ts";
@@ -25,51 +27,23 @@ import * as PratiqueVue from "../vues/pratique.ts";
 import * as Lectures from "../lectures.ts";
 import type { Env, Web } from "./web.ts";
 
-/** Réponses admises au quiz: artiste et mouvement enregistrés, séparés par `|`. */
-const QUIZ = `CASE WHEN s.profil = 'arts-appliques' THEN trim(coalesce(json_extract(s.metadonnees, '$.artiste'), '') || '|' ||
-  coalesce(json_extract(s.metadonnees, '$.mouvement'), ''), '|') ELSE '' END AS quiz_reponse`;
-
-/** Après la séance : l'ordre de lecture que l'enseignant donne, puis le titre. */
-const ORDRE_LECTURE = `json_extract(s.metadonnees, '$.ordre') IS NULL,
-  json_extract(s.metadonnees, '$.ordre'), s.titre`;
-
 /** « 2 sur $ »: compteur de diapositive resté dans deux exports HTML, sans valeur pour un élève. */
 const COMPTEUR_DIAPO = /^\d+ sur \$\d*$/;
 
 export function routesEleve(app: Hono<Env>, w: Web) {
-  const { db, modeles, rendre, lu, mentionLecteurs, scope, idsScope, THEME_LU, sourceCertifiee } =
-    w;
+  const { db, modeles, rendre, lu, mentionLecteurs, scope, idsScope, sourceCertifiee } = w;
   app.get("/eleve", (c) => {
-    const rangs = db
-      .prepare(
-        `SELECT id, titre, profil, format, coalesce(json_extract(metadonnees, '$.seance'), '') AS seance,
-         coalesce(json_extract(metadonnees, '$.date'), '') AS date,
-         json_extract(metadonnees, '$.ordre') AS ordre,
-         ${QUIZ},
-         (SELECT id FROM images WHERE source_id = s.id ORDER BY position LIMIT 1) AS image_id
-       FROM sources s WHERE ${CITABLE}
-       ORDER BY seance, ${ORDRE_LECTURE}`,
-      )
-      .all(
-        parametresCitable({ lecteur: lu(c), bibliotheque: true }),
-      ) as EleveCommun.SourceChapitre[];
+    const rangs = sourcesEleve(db, lu(c));
     const selection = idsScope(c);
     const visibles = rangs.filter((r) => selection.has(r.id));
     const chapitres: EleveCommun.ChapitreVue[] = [];
-    const rattachements = db
-      .prepare(
-        `SELECT sc.*, c.nom AS cours, t.nom AS theme, c.matiere_id, m.nom AS matiere
-      FROM source_cours sc JOIN cours c ON c.id = sc.cours_id
-      JOIN matieres m ON m.id = c.matiere_id LEFT JOIN themes t ON t.id = sc.theme_id
-      WHERE ${Domaines.MES_COURS}`,
-      )
-      .all(Domaines.mesCours(lu(c)));
+    const rattachements = rattachementsVisibles(db, lu(c));
     for (const r of visibles) {
       const liens = rattachements.filter((l) => l.source_id === r.id);
       for (const lien of liens.length ? liens : [undefined]) {
-        const themeId = lien?.theme_id as string | undefined;
-        const coursId = lien?.cours_id as string | undefined;
-        const nom = (lien?.theme ?? "") as string;
+        const themeId = lien?.theme_id ?? undefined;
+        const coursId = lien?.cours_id;
+        const nom = lien?.theme ?? "";
         let ch = chapitres.find(
           (ch) => ch.themeId === themeId && ch.coursId === coursId && ch.nom === nom,
         );
@@ -80,9 +54,9 @@ export function routesEleve(app: Hono<Env>, w: Web) {
             coursId,
             sources: [],
             questions: [],
-            cours: lien?.cours as string | undefined,
-            matiereId: lien?.matiere_id as string | undefined,
-            matiere: lien?.matiere as string | undefined,
+            cours: lien?.cours,
+            matiereId: lien?.matiere_id,
+            matiere: lien?.matiere,
           };
           chapitres.push(ch);
         }
@@ -119,13 +93,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       const personnel = lireInstance(db).mode === "personal";
       // Un enseignant qui ne trouve rien à lire ici a souvent des ressources à relire avant.
       const aRelire =
-        !visibles.length && c.get("compte").role === "enseignant"
-          ? (db
-              .prepare(
-                `SELECT count(*) n FROM sources s WHERE ${LISIBLE} AND s.statut = 'a_relire'`,
-              )
-              .get(parametresLisible(lu(c)))!.n as number)
-          : 0;
+        !visibles.length && c.get("compte").role === "enseignant" ? nombreARelire(db, lu(c)) : 0;
       const titre = personnel ? "Mes documents" : "Ressources";
       return c.html(
         rendre(
@@ -211,57 +179,6 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       }`,
     );
   });
-  /** Les sources d'un thème, ou sans `themeId` celles qui n'ont de thème dans aucun cours du lecteur. */
-  const sourcesDuTheme = (l: Lecteur, themeId: string) =>
-    db
-      .prepare(
-        `SELECT s.id, s.titre, s.profil, coalesce(json_extract(s.metadonnees, '$.seance'), '') AS seance,
-         coalesce(json_extract(s.metadonnees, '$.date'), '') AS date,
-         ${QUIZ},
-         (SELECT id FROM images WHERE source_id = s.id ORDER BY position LIMIT 1) AS image_id
-       FROM sources s WHERE ${CITABLE}
-         AND ($theme != '' OR NOT EXISTS (SELECT 1 FROM source_cours sc
-           WHERE sc.source_id = s.id AND sc.theme_id IS NOT NULL AND ${Domaines.MES_COURS}))
-       ORDER BY seance = '', seance, ${ORDRE_LECTURE}`,
-      )
-      .all({
-        ...parametresCitable({
-          lecteur: l,
-          bibliotheque: true,
-          themeId,
-        }),
-        ...Domaines.mesCours(l),
-      }) as EleveCommun.SourceChapitre[];
-  /**
-   * Le cours où se lit une source sans thème : le premier des cours du lecteur qui la rattachent,
-   * et ses ressources rangées directement dans ce cours, dans l'ordre de lecture.
-   */
-  const coursDeLecture = (l: Lecteur, sourceId: string) =>
-    db
-      .prepare(
-        `SELECT c.id, c.nom FROM source_cours sc JOIN cours c ON c.id = sc.cours_id
-         WHERE sc.source_id = $source AND ${Domaines.MES_COURS} ORDER BY c.nom LIMIT 1`,
-      )
-      .get({ source: sourceId, ...Domaines.mesCours(l) }) as
-      | { id: string; nom: string }
-      | undefined;
-  const sourcesDuCours = (l: Lecteur, coursId: string) =>
-    db
-      .prepare(
-        `SELECT s.id, s.titre FROM sources s WHERE ${CITABLE}
-         AND EXISTS (SELECT 1 FROM source_cours sc
-           WHERE sc.source_id = s.id AND sc.cours_id = $cours AND sc.theme_id IS NULL)
-         ORDER BY coalesce(json_extract(s.metadonnees, '$.seance'), '') = '',
-           coalesce(json_extract(s.metadonnees, '$.seance'), ''), ${ORDRE_LECTURE}`,
-      )
-      // Le périmètre du cours restreint CITABLE à ce cours ; `$cours` y est son identifiant.
-      .all(
-        parametresCitable({
-          lecteur: l,
-          bibliotheque: true,
-          coursId,
-        }),
-      ) as { id: string; titre: string }[];
   app.on("GET", ["/eleve/sans-sequence", "/eleve/themes/:theme"], (c) => {
     const themeId = c.req.param("theme") ?? "";
     const cat = Domaines.catalogueVisible(db, lu(c));
@@ -270,7 +187,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
     const nom = theme?.nom ?? "";
     const cours = cat.cours.find((c) => c.id === theme?.cours_id);
     const matiere = cat.matieres.find((m) => m.id === cours?.matiere_id);
-    const sources = sourcesDuTheme(lu(c), themeId);
+    const sources = sourcesDuTheme(db, lu(c), themeId);
     if (!sources.length) return c.notFound();
     // Le lecteur s'ouvre sur le document demandé, sinon sur la première œuvre du mur.
     const doc =
@@ -347,14 +264,15 @@ export function routesEleve(app: Hono<Env>, w: Web) {
     const revision = Number(c.req.query("revision") ?? s.revision);
     if (!Number.isInteger(revision) || revision < 1 || revision > s.revision) return c.notFound();
     // Un cours général se lit de ressource en ressource : dans son thème, sinon dans son cours.
-    const cours = s.profil === "general" && !s.theme_id ? coursDeLecture(lu(c), s.id) : undefined;
+    const cours =
+      s.profil === "general" && !s.theme_id ? coursDeLecture(db, lu(c), s.id) : undefined;
     const voisins =
       s.profil !== "general"
         ? []
         : s.theme_id
-          ? sourcesDuTheme(lu(c), s.theme_id)
+          ? sourcesDuTheme(db, lu(c), s.theme_id)
           : cours
-            ? sourcesDuCours(lu(c), cours.id)
+            ? sourcesDuCours(db, lu(c), cours.id)
             : [];
     return c.html(
       rendre(
@@ -406,29 +324,10 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       coursId: scope(c).cours_id,
       themeId: scope(c).theme_id,
     };
-    const r = await chercher(db, modeles, q, p, config.seuil);
+    const r = await chercher(db, modeles, q, filtreCitable(db, p), config.seuil);
     const proches = documentsProches(r, config.seuil);
     const ids = proches.map((x) => x.source_id);
-    const sources = new Map(
-      db
-        .prepare(
-          `SELECT s.id, s.titre, s.profil, coalesce(t.id, '') AS theme_id, coalesce(t.nom, '') AS theme,
-           coalesce(json_extract(s.metadonnees, '$.date'), '') AS date,
-           (SELECT id FROM images WHERE source_id = s.id ORDER BY position LIMIT 1) AS image_id
-         FROM sources s ${THEME_LU} WHERE s.id IN (${ids.map(() => "?").join(",")}) AND ${CITABLE}`,
-        )
-        .all(
-          {
-            ...parametresCitable({
-              lecteur: lu(c),
-              bibliotheque: true,
-            }),
-            ...Domaines.mesCours(lu(c)),
-          },
-          ...ids,
-        )
-        .map((s) => [s.id as string, s as unknown as EleveRessources.Trouve]),
-    );
+    const sources = sourcesRecherche(db, lu(c), ids);
     const trouves = ids
       .filter((id) => sources.has(id))
       .map((id) => {

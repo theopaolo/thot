@@ -1,5 +1,4 @@
-import { transaction } from "../../core/recherche.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import { libelles } from "../termes.ts";
 import { inscrire } from "../domaines.ts";
 import { type Compte, deriver, hex } from "./compte.ts";

@@ -8,7 +8,8 @@ import { connexion, migrer } from "../src/app/db.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { configurerInstance } from "../src/app/instance.ts";
 import { reextraire, statuer } from "../src/app/ingestion.ts";
-import { chercherFts, LISIBLE, type Lecteur, parametresLisible } from "../src/core/recherche.ts";
+import { filtreCitable, LISIBLE, type Lecteur, parametresLisible } from "../src/app/acces.ts";
+import { chercherFts } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
 import { resultatActuel } from "../src/app/conversations.ts";
 import { type Modeles } from "../src/core/modeles.ts";
@@ -104,7 +105,11 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
     ]);
 
     const trouve = (l: Lecteur | null) =>
-      new Set(chercherFts(db, "façade céramique", { lecteur: l }).map((c) => c.source_id));
+      new Set(
+        chercherFts(db, "façade céramique", filtreCitable(db, { lecteur: l })).map(
+          (c) => c.source_id,
+        ),
+      );
     const lecteur = (id: string, administrateur = false) => ({
       id,
       enseignant: true,
@@ -191,7 +196,7 @@ test("réponses : preuves lisibles par le lecteur, retrait pendant la générati
       db,
       fauxModeles({ sorties: [BONNE] }).modeles,
       q,
-      { lecteur: prof },
+      filtreCitable(db, { lecteur: prof }),
       0.023,
     );
     assertEquals(pourProf.resultat.etat, "answered");
@@ -201,7 +206,8 @@ test("réponses : preuves lisibles par le lecteur, retrait pendant la générati
     // Relue par un élève, la même réponse perd sa preuve.
     assertEquals(resultatActuel(db, pourProf.resultat, { lecteur: null }).etat, "failed");
     assertEquals(
-      (await demander(db, fauxModeles().modeles, q, { lecteur: null }, 0.023)).resultat.etat,
+      (await demander(db, fauxModeles().modeles, q, filtreCitable(db, { lecteur: null }), 0.023))
+        .resultat.etat,
       "out_of_corpus",
     );
 

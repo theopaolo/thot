@@ -7,6 +7,7 @@ import {
   openrouter,
   PanneModele,
 } from "../src/core/modeles.ts";
+import { filtreCitable } from "../src/app/acces.ts";
 import { cours, matiere } from "../src/app/domaines.ts";
 import { chercher } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
@@ -244,7 +245,7 @@ test("une reformulation en panne donne une panne, pas une limite du cours", asyn
   const { db } = await environnement();
   try {
     await publier(db, "Casa Batlló");
-    const p = { lecteur: null };
+    const p = filtreCitable(db, { lecteur: null });
     const relance = (modeles = fauxModeles({ sorties: [BONNE] }).modeles, precedente?: string) =>
       demander(db, modeles, "Et pourquoi ?", p, 0.023, undefined, precedente);
     const f = fauxModeles();
@@ -286,7 +287,7 @@ test("une traduction en panne sur un périmètre anglais donne une panne, pas un
   try {
     const design = matiere(db, "Design");
     const source = await publier(db, "Casa Batlló", cours(db, design, "Cours"));
-    const p = { lecteur: null };
+    const p = filtreCitable(db, { lecteur: null });
     const question = "Combien de temps dure la mémoire immédiate ?";
     const f = fauxModeles({ sorties: [BONNE] });
     f.modeles.traduire = () => Promise.reject(new PanneModele("OpenRouter 429: quota"));
@@ -310,7 +311,13 @@ test("une traduction en panne sur un périmètre anglais donne une panne, pas un
     // Comparaison : la matière sans passage ne s'annonce pas vide après une panne.
     const matieres = [design, matiere(db, "Philosophie")];
     const compare = (modeles = f.modeles) =>
-      demander(db, modeles, "Gaudí et la façade ?", { ...p, matieres }, 0.023);
+      demander(
+        db,
+        modeles,
+        "Gaudí et la façade ?",
+        filtreCitable(db, { lecteur: null, matieres }),
+        0.023,
+      );
     assertEquals((await compare()).resultat.etat, "failed");
     const sain = await compare(fauxModeles({ sorties: [BONNE] }).modeles);
     assert(sain.resultat.etat === "answered");

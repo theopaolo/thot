@@ -1,9 +1,8 @@
 import type { Contenu } from "../../core/activite.ts";
 import { finie, juste, refusee, valeur } from "../../core/questions.ts";
-import { transaction } from "../../core/recherche.ts";
 import { texte } from "../../core/texte.ts";
 import type { Compte } from "../comptes.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import { type Activite, lireContenu, LUE } from "./acces.ts";
 
 // Tentatives : une par passage de l'élève sur une version de l'exercice.
@@ -47,6 +46,10 @@ const lireTentative = (l: LigneTentative): Tentative => ({
  * pas, parce qu'il répondait à des questions qui ont pu changer.
  */
 const RETROUVEE = "(t.revision = a.revision OR t.rendue_le IS NOT NULL)";
+
+/** Vrai si au moins une tentative existe sur l'activité (empêche la suppression). */
+export const aDesTentatives = (db: Db, activiteId: string) =>
+  !!db.prepare("SELECT 1 FROM tentatives WHERE activite_id = ? LIMIT 1").get(activiteId);
 
 /** La dernière tentative que le compte retrouve : elle seule ouvre le corrigé. */
 export const tentative = (db: Db, c: Compte, a: Activite) => {

@@ -1,6 +1,25 @@
 import { readFileSync, rmSync } from "node:fs";
+import { type Lecteur, LISIBLE, parametresLisible } from "../acces.ts";
 import type { Db } from "../db.ts";
 import { dossierRevision, revisionEnAttente } from "./revisions.ts";
+
+/** Une image servie d'une source lisible par le lecteur. */
+export const imageLisible = (db: Db, id: string, l: Lecteur) =>
+  db
+    .prepare(
+      `SELECT i.fichier, i.revision, i.mime, i.source_id, i.checksum
+       FROM images i JOIN sources s ON s.id = i.source_id
+       WHERE i.id = ? AND ${LISIBLE}`,
+    )
+    .get(parametresLisible(l), id) as
+    | { fichier: string; revision: number; mime: string; source_id: string; checksum: string }
+    | undefined;
+
+/** La source à laquelle appartient une image servie. */
+export const sourceDeLImage = (db: Db, imageId: string) =>
+  db.prepare("SELECT source_id FROM images WHERE id = ?").get(imageId)?.source_id as
+    | string
+    | undefined;
 
 /**
  * Une image d'une extraction, à sa place dans le document. `legende` et `modele` : la légende

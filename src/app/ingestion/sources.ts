@@ -1,10 +1,10 @@
 import { readFile, rm } from "node:fs/promises";
 import { cleLegende } from "../../core/modeles.ts";
-import { retirerSource, transaction } from "../../core/recherche.ts";
+import { retirerSource } from "../../core/recherche.ts";
 import { journalSans, type Resultat, resultatSans } from "../../core/reponse.ts";
 import { oublierSource, revoirActivites } from "../activites.ts";
 import { config, contenu } from "../config.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import type { Audience } from "../depot.ts";
 import { type Affiliation, affiliations } from "../domaines.ts";
 import { cheminImage, lireInventaire, retirer, servirImages } from "./images.ts";

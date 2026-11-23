@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { type Message, type Modeles, PanneModele } from "./modeles.ts";
-import { chercher, type ChunkIndexe, type Perimetre } from "./recherche.ts";
+import { chercher, type ChunkIndexe, type FiltreRecherche } from "./recherche.ts";
 import { trouver } from "./texte.ts";
 import type { Profil } from "./profils.ts";
 import { bloc, COMPARAISON, profilSources, SYSTEME } from "./reponse/consignes.ts";
@@ -87,7 +87,7 @@ export async function demander(
   db: DatabaseSync,
   modeles: Modeles,
   question: string,
-  p: Perimetre,
+  filtre: FiltreRecherche,
   seuil: number,
   etape: (nom: string) => void = () => {},
   questionPrecedente?: string,
@@ -125,7 +125,7 @@ export async function demander(
           ...(partielle && { partielle }),
           ...(sansPassage.length > 0 && { sans_passage: sansPassage }),
         },
-        p,
+        filtre,
         // Une révision certifiée pendant le calcul : la citation se revérifie dans les extraits
         // lus au départ.
         (id, n) => retenus.filter((c) => c.source_id === id && c.revision === n),
@@ -150,7 +150,7 @@ export async function demander(
       journal.question_recherche = recherche;
     }
     etape("Recherche dans les documents du cours");
-    const r = await chercher(db, modeles, recherche, p, seuil, signal);
+    const r = await chercher(db, modeles, recherche, filtre, seuil, signal);
     journal.score = r.score;
     if (r.traduction) journal.traduction = r.traduction;
     if (r.panneTraduction) journal.traduction_indisponible = r.panneTraduction;

@@ -1,4 +1,4 @@
-import { FILTRE_ACCES, type Lecteur, parametresAcces } from "../../core/recherche.ts";
+import { FILTRE_ACCES, type Lecteur, parametresAcces } from "../acces.ts";
 import type { Db } from "../db.ts";
 import { minuscule } from "../../core/accords.ts";
 import { libelles } from "../termes.ts";

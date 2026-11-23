@@ -3,6 +3,7 @@ import { rm } from "node:fs/promises";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
+import { filtreCitable } from "../src/app/acces.ts";
 import { cacheModeles, maintenant } from "../src/app/db.ts";
 import { config } from "../src/app/config.ts";
 import { chercherFts } from "../src/core/recherche.ts";
@@ -31,7 +32,7 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
       citation: string,
     ) => {
       const sortie = JSON.stringify({ affirmations: [{ texte, extrait: 1, citation }] });
-      const p = { lecteur: commeEleve(eleve.id), sourceId };
+      const p = filtreCitable(db, { lecteur: commeEleve(eleve.id), sourceId });
       const r = await demander(db, fauxModeles({ sorties: [sortie] }).modeles, question, p, 0);
       assert(r.resultat.etat === "answered");
       return { resultat: r.resultat, journal: r.journal };
@@ -161,9 +162,13 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
       assert(!garde.test(readFileSync(join(dir, f)).toString("latin1")), `${f} garde la source`);
     }
     assert(!existsSync(join(dir, "content", cible)));
-    const trouvees = chercherFts(db, "façade ligne droite", {
-      lecteur: commeEleve(eleve.id),
-    }).map((c) => c.source_id);
+    const trouvees = chercherFts(
+      db,
+      "façade ligne droite",
+      filtreCitable(db, {
+        lecteur: commeEleve(eleve.id),
+      }),
+    ).map((c) => c.source_id);
     assertEquals(new Set(trouvees), new Set([autre]));
     for (const chemin of [`/prof/sources/${cible}`, `/media/${cible}-0`]) {
       assertEquals(await statut(proprio.requete(chemin)), 404, chemin);

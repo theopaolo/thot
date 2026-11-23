@@ -7,11 +7,12 @@ import {
   sourcesMontrees,
   TYPES_QUESTION,
 } from "../../core/activite.ts";
-import { transaction } from "../../core/recherche.ts";
 import * as Activites from "../activites.ts";
+import { transaction } from "../db.ts";
 import { catalogueDe } from "../domaines.ts";
 import { lireQuestion, nouvelId, reancrer, saisie, saisieDe } from "../edition.ts";
 import { libelles } from "../instance.ts";
+import { titresSources } from "../sources-lecture.ts";
 import * as Vue from "../vues/activites.ts";
 import * as VueDetail from "../vues/activites-detail.ts";
 import type { Edition } from "../vues/activites-formulaire.ts";
@@ -91,9 +92,7 @@ export function routesActivites(app: Hono<Env>, w: Web) {
     const sources = Activites.sourcesCitables(db, a);
     const montrees = "questions" in contenu ? sourcesMontrees(contenu) : [];
     const ids = [...new Set([...citationsDe(contenu).map((x) => x.source_id), ...montrees])];
-    const lus = db
-      .prepare("SELECT id, titre FROM sources WHERE id IN (SELECT value FROM json_each(?))")
-      .all(JSON.stringify(ids)) as { id: string; titre: string }[];
+    const lus = titresSources(db, ids);
     const cours = Activites.coursDe(db, a.id).map((x) => ({
       ...x,
       bloquantes: Activites.bloquantes(db, a, x.id),
@@ -120,8 +119,7 @@ export function routesActivites(app: Hono<Env>, w: Web) {
           remis: new Set(lues.filter((t) => t.rendue_le).map((t) => t.compte_id)).size,
         },
         supprimable:
-          !relectures.some((r) => r.action === "publiee") &&
-          !db.prepare("SELECT 1 FROM tentatives WHERE activite_id = ? LIMIT 1").get(a.id),
+          !relectures.some((r) => r.action === "publiee") && !Activites.aDesTentatives(db, a.id),
         ...extra,
       }),
     );

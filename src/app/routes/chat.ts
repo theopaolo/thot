@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { html } from "hono/html";
 import { streamSSE } from "hono/streaming";
 import type { Resultat } from "../../core/reponse.ts";
-import { type Lecteur, MAX_MATIERES, offreSourceLisible } from "../../core/recherche.ts";
+import { type Lecteur, MAX_MATIERES, offreSourceLisible } from "../acces.ts";
 import { type Compte, lecteur } from "../comptes.ts";
 import { libelles, lireInstance } from "../instance.ts";
 import { config } from "../config.ts";
@@ -47,11 +47,7 @@ export function routesChat(app: Hono<Env>, w: Web) {
   // ponytail: perdues au redémarrage, le premier affichage suivant les recalcule.
   const proches = new Map<string, string[]>();
   const ideesPour = async (l: Lecteur, r: Resultat, question = "", messageId = "") => {
-    const m = messageId
-      ? db
-          .prepare("SELECT matiere_id, cours_id, theme_id, matieres FROM messages WHERE id = ?")
-          .get(messageId)
-      : undefined;
+    const m = messageId ? Conversations.perimetreEchange(db, messageId) : undefined;
     const cadre = m && Object.values(m).some(Boolean);
     // Après un refus, seules les questions proches du sens de la question, dans le cadre posé.
     if (r.etat === "out_of_corpus") {

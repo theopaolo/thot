@@ -29,7 +29,8 @@ import {
   statuer,
   traiter,
 } from "../src/app/ingestion.ts";
-import { chercherFts, lireChunk } from "../src/core/recherche.ts";
+import { filtreCitable, lireChunk } from "../src/app/acces.ts";
+import { chercherFts } from "../src/core/recherche.ts";
 import { environnement, fauxModeles, session } from "./outils.ts";
 import { administrateur, ressource } from "./domaines_outils.ts";
 
@@ -171,19 +172,31 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
       avant.metadonnees,
     );
     assertEquals(
-      chercherFts(db, "lumière", {
+      chercherFts(
+        db,
+        "lumière",
+        filtreCitable(db, {
+          lecteur: null,
+          coursId: c1,
+          themeId: t1,
+        }),
+      ).map((c) => c.source_id),
+      [id],
+    );
+    assertEquals(
+      chercherFts(db, "lumière", filtreCitable(db, { lecteur: null, coursId: c1, themeId: t2 }))
+        .length,
+      0,
+    );
+    const chunk = chercherFts(
+      db,
+      "lumière",
+      filtreCitable(db, {
         lecteur: null,
         coursId: c1,
         themeId: t1,
-      }).map((c) => c.source_id),
-      [id],
-    );
-    assertEquals(chercherFts(db, "lumière", { lecteur: null, coursId: c1, themeId: t2 }).length, 0);
-    const chunk = chercherFts(db, "lumière", {
-      lecteur: null,
-      coursId: c1,
-      themeId: t1,
-    })[0];
+      }),
+    )[0];
     assert(lireChunk(db, id, chunk.id, { lecteur: null, coursId: c1, themeId: t1 }));
     assertEquals(
       lireChunk(db, id, chunk.id, { lecteur: null, coursId: c1, themeId: t2 }),
@@ -191,19 +204,27 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
     );
     assertEquals(lireChunk(db, id, chunk.id, { lecteur: null, sourceId: "autre" }), undefined);
     assertEquals(
-      chercherFts(db, "lumière", {
-        lecteur: null,
-        matiereId: physique,
-        coursId: c2,
-      }).length,
+      chercherFts(
+        db,
+        "lumière",
+        filtreCitable(db, {
+          lecteur: null,
+          matiereId: physique,
+          coursId: c2,
+        }),
+      ).length,
       0,
     );
     assertEquals(
-      chercherFts(db, "lumière", {
-        lecteur: null,
-        coursId: c2,
-        themeId: t2,
-      }).map((c) => c.source_id),
+      chercherFts(
+        db,
+        "lumière",
+        filtreCitable(db, {
+          lecteur: null,
+          coursId: c2,
+          themeId: t2,
+        }),
+      ).map((c) => c.source_id),
       [id],
     );
     assertThrows(() => affiliations(db, id, [{ cours_id: c1, theme_id: t2 }]));
@@ -258,7 +279,10 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
     await reextraire(db, id);
     assertEquals(db.prepare("SELECT profil FROM sources WHERE id = ?").get(id)!.profil, "general");
     db.prepare("UPDATE sources SET audience = 'collegues' WHERE id = ?").run(id);
-    assertEquals(chercherFts(db, "lumière", { lecteur: null, coursId: c2 }).length, 0);
+    assertEquals(
+      chercherFts(db, "lumière", filtreCitable(db, { lecteur: null, coursId: c2 })).length,
+      0,
+    );
     assertEquals((await eleve.requete(`/eleve/themes/${t2}`)).status, 404);
     assert(
       !catalogueVisible(db, { id: "", enseignant: false, administrateur: false }).themes.some(
@@ -351,7 +375,7 @@ test("en-tête des passages : noms des thèmes, séquence sans thème, renommage
       303,
     );
     assertEquals(entete(id), "Arc-en-ciel / Lentilles");
-    assertEquals(chercherFts(db, "lentilles", { lecteur: null }).length, 1);
+    assertEquals(chercherFts(db, "lentilles", filtreCitable(db, { lecteur: null })).length, 1);
     assertEquals(chunk(id).preuve, preuve);
 
     // Une ancienne source sans thème garde sa séquence.

@@ -1,13 +1,14 @@
 import { rm } from "node:fs/promises";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "@std/assert";
+import { filtreCitable, type Perimetre } from "../src/app/acces.ts";
 import { creerCompte } from "../src/app/comptes.ts";
 import type { Db } from "../src/app/db.ts";
 import { type Audience, deposer, valider } from "../src/app/depot.ts";
 import { cours, inscrire, matiere, supprimer } from "../src/app/domaines.ts";
 import { revendiquer, statuer, traiter } from "../src/app/ingestion.ts";
 import type { Modeles } from "../src/core/modeles.ts";
-import { chercher, type Perimetre } from "../src/core/recherche.ts";
+import { chercher } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
 import { environnement, fauxModeles, session } from "./outils.ts";
 
@@ -81,7 +82,7 @@ test("comparaison : une place par matière, une matière sous le seuil signalée
       lecteur: null,
       matieres: [m.physique, m.art, m.philo],
     };
-    const r = await chercher(db, modeles, "lumière", p, 0.01);
+    const r = await chercher(db, modeles, "lumière", filtreCitable(db, p), 0.01);
     // 20 candidats partagés en trois : six au plus par matière, un seul reclassement.
     assertEquals(appels.length, 1);
     assert(r.candidats.filter((c) => c.matieres!.includes("Physique")).length <= 6);
@@ -97,11 +98,23 @@ test("comparaison : une place par matière, une matière sous le seuil signalée
     const id = db.prepare("SELECT id FROM comptes WHERE identifiant = 'prof-art'").get()!.id;
     inscrire(db, m.cours.art, id as string);
     const collegue = { id: id as string, enseignant: true, administrateur: false };
-    const pourProf = await chercher(db, modeles, "lumière", { ...p, lecteur: collegue }, 0.01);
+    const pourProf = await chercher(
+      db,
+      modeles,
+      "lumière",
+      filtreCitable(db, { ...p, lecteur: collegue }),
+      0.01,
+    );
     assert(pourProf.candidats.some((c) => c.preuve.includes("Turner")));
 
     // Une matière seule garde le chemin ordinaire : ni noms de matière ni place réservée.
-    const seule = await chercher(db, modeles, "lumière", { ...p, matieres: [m.art] }, 0.01);
+    const seule = await chercher(
+      db,
+      modeles,
+      "lumière",
+      filtreCitable(db, { ...p, matieres: [m.art] }),
+      0.01,
+    );
     assertEquals(seule.sansPassage, undefined);
     assert(seule.retenus.every((c) => !c.matieres));
     assertEquals(seule.retenus.length, 2);
@@ -128,7 +141,7 @@ test("comparaison : les extraits nomment leur matière, chaque phrase garde la s
       db,
       f.modeles,
       "lumière",
-      { ...p, matieres: [m.physique, m.art, m.philo] },
+      filtreCitable(db, { ...p, matieres: [m.physique, m.art, m.philo] }),
       0.01,
     );
     const [systeme, demande] = f.vus[0].map((x) => x.content);
@@ -143,7 +156,13 @@ test("comparaison : les extraits nomment leur matière, chaque phrase garde la s
     assertEquals(resultat.sans_passage, ["Philosophie"]);
     assertEquals(journal.sans_passage, ["Philosophie"]);
 
-    await demander(db, f.modeles, "lumière", { ...p, matiereId: m.physique }, 0.01);
+    await demander(
+      db,
+      f.modeles,
+      "lumière",
+      filtreCitable(db, { ...p, matiereId: m.physique }),
+      0.01,
+    );
     const [systemeSeul, demandeSeule] = f.vus[1].map((x) => x.content);
     assert(!systemeSeul.includes("colonne par matiere") && !demandeSeule.includes("matière :"));
   } finally {

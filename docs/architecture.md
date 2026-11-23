@@ -79,16 +79,15 @@ refusé interrompt l'extraction ou l'appel de légende en cours par son `AbortSi
 révision servie. Le worker et `thot reextraire` attendent l'extraction avant d'enregistrer : un
 enseignant qui certifie la révision en attente pendant ce temps ne voit pas son dossier réécrit.
 
-`src/core/` porte l'ingestion, la recherche et la réponse. Il n'importe rien de `src/app/`
-(`pnpm frontiere`) et reçoit le périmètre des sources consultables en paramètre. Il ne reçoit
-ni session ni requête HTTP.
+`src/core/` porte l'ingestion, la recherche et la réponse. Il n'importe rien de `src/app/` et ne
+connaît ni cours, ni rôles, ni statut de certification (`pnpm frontiere`). Il reçoit le filtre des
+sources consultables en paramètre, sans session ni requête HTTP.
 
 Chaque fichier de `src/app/routes/` sert une partie de l'application, et `routes.ts` les monte
 derrière la session et la protection CSRF. Une route lit la requête, appelle les modules de
 `src/app/` et rend une vue de `vues/`. Les règles de la conversation vivent dans
-`conversations.ts`, hors des routes. Aucune route n'écrit de règle d'accès, de statut ou de
-compte dans son SQL. Elle lit par `LISIBLE` ou `CITABLE` de `src/core/recherche.ts`, ou appelle
-le module qui porte la règle. `pnpm frontiere` le vérifie.
+`conversations.ts`, hors des routes, et les règles d'accès dans `src/app/acces.ts`. Aucune route
+ne prépare de requête SQL : elle passe par les modules de `src/app/`. `pnpm frontiere` le vérifie.
 
 Les imports de `src/app/` vont dans un seul sens : une route importe des vues et des modules, une
 vue importe des modules, et un module n'importe ni vue ni route. Une vue ne prépare aucune
@@ -351,7 +350,7 @@ se lit par les enseignants membres de ses cours, une source publiée aux élève
 membres. Une source sans cours garde l'audience de toute l'instance. Le propriétaire et les
 administrateurs lisent sans être membres.
 
-`FILTRE_ACCES` dans `src/core/recherche.ts` porte cette règle, avec le statut certifié exigé de
+`FILTRE_ACCES` dans `src/app/acces.ts` porte cette règle, avec le statut certifié exigé de
 l'élève. Les pages élève passent par `CITABLE`, qui exige aussi la certification quand un
 enseignant les ouvre. La recherche, les pages de lecture,
 les images, les filtres de cours et la relecture des réponses l'appliquent avec le compte qui lit.

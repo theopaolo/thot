@@ -4,6 +4,7 @@ import { coherent } from "../src/core/document.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { tranche } from "../src/core/texte.ts";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { filtreCitable } from "../src/app/acces.ts";
 import { contenu } from "../src/app/config.ts";
 import type { Db } from "../src/app/db.ts";
 import {
@@ -111,8 +112,11 @@ test("PPTX : une note de l'orateur qui porte le corrigé n'atteint ni l'index ni
     )
     .get()!.n;
   assertEquals(fuites, 0);
-  assertEquals(chercherFts(db, "corrigé évaluation 1907", { lecteur: null }), []);
-  assert(chercherFts(db, "céramique fer forgé", { lecteur: null }).length > 0);
+  assertEquals(
+    chercherFts(db, "corrigé évaluation 1907", filtreCitable(db, { lecteur: null })),
+    [],
+  );
+  assert(chercherFts(db, "céramique fer forgé", filtreCitable(db, { lecteur: null })).length > 0);
   // La légende accompagne le passage de sa diapositive, pas le premier du document.
   const chunks = db.prepare("SELECT titre, rappel FROM chunks ORDER BY n").all() as {
     titre: string;

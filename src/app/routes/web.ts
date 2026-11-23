@@ -2,15 +2,15 @@ import type { Context, Next } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { Modeles } from "../../core/modeles.ts";
 import type { Affirmation } from "../../core/reponse.ts";
-import { CITABLE, type Lecteur, parametresCitable } from "../../core/recherche.ts";
+import type { Lecteur } from "../acces.ts";
 import { type Compte, lecteur } from "../comptes.ts";
 import { libelles, lireInstance } from "../instance.ts";
 import type { Db } from "../db.ts";
 import { lireDocument, nombreLegendes } from "../ingestion.ts";
 import { boucleReponses } from "../reponses.ts";
+import { sourceCertifiee as lireSourceCertifiee } from "../sources-lecture.ts";
 import { page } from "../vues/page.ts";
 import * as Echange from "../vues/echange.ts";
-import * as EleveLecture from "../vues/eleve-lecture.ts";
 import * as Domaines from "../domaines.ts";
 
 export type Env = { Variables: { compte: Compte } };
@@ -80,28 +80,7 @@ export function contexteWeb(db: Db, modeles: Modeles, reponses: Reponses) {
   const scope = (c: Context<Env>) =>
     scopeChapitre(c, { ...c.req.query(), matieres: c.req.queries("matieres") });
   const idsScope = (c: Context<Env>) => Domaines.sourcesPerimetre(db, scope(c));
-  // Le thème `t` d'une source `s`, pris dans un cours du lecteur : il ouvre la page et le
-  // périmètre de ce thème. Paramètres : `Domaines.mesCours()`.
-  const THEME_LU = `LEFT JOIN themes t ON t.id = (SELECT sc.theme_id FROM source_cours sc
-    WHERE sc.source_id = s.id AND sc.theme_id IS NOT NULL AND ${Domaines.MES_COURS}
-    ORDER BY sc.theme_id LIMIT 1)`;
-  const sourceCertifiee = (id: string, l: Lecteur) =>
-    db
-      .prepare(
-        `SELECT s.id, s.titre, s.enseignant, s.profil, s.matiere_id, s.langue, s.metadonnees, s.revision,
-         coalesce(t.id, '') AS theme_id, coalesce(t.nom, '') AS theme,
-         coalesce(json_extract(s.metadonnees, '$.seance'), '') AS seance,
-         coalesce(json_extract(s.metadonnees, '$.date'), '') AS date
-       FROM sources s ${THEME_LU}
-       WHERE s.id = ? AND ${CITABLE}`,
-      )
-      .get(
-        {
-          ...parametresCitable({ lecteur: l, bibliotheque: true }),
-          ...Domaines.mesCours(l),
-        },
-        id,
-      ) as EleveLecture.SourceLue | undefined;
+  const sourceCertifiee = (id: string, l: Lecteur) => lireSourceCertifiee(db, id, l);
   /** La feuille du passage `:n` d'une réponse ou d'une explication `id`, s'il est lisible. */
   const feuilleCitation = (
     c: Context<Env>,
@@ -145,7 +124,6 @@ export function contexteWeb(db: Db, modeles: Modeles, reponses: Reponses) {
     scopeChapitre,
     scope,
     idsScope,
-    THEME_LU,
     sourceCertifiee,
     feuilleCitation,
   };

@@ -1,6 +1,5 @@
-import { transaction } from "../../core/recherche.ts";
 import { filtreModification, parametresModification, type Compte } from "../comptes.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import { nomTheme } from "../domaines.ts";
 import { reindexer } from "./indexation.ts";
 

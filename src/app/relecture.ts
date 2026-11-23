@@ -1,4 +1,4 @@
-import { LISIBLE, parametresLisible } from "../core/recherche.ts";
+import { LISIBLE, parametresLisible } from "./acces.ts";
 import { type Compte, filtreModification, lecteur, parametresModification } from "./comptes.ts";
 import type { Db } from "./db.ts";
 import { MES_COURS, mesCours } from "./domaines.ts";

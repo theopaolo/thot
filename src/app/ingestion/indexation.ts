@@ -1,7 +1,7 @@
 import { type Chunk, decouper } from "../../core/document.ts";
-import { type ChunkIndexe, indexerSource, transaction } from "../../core/recherche.ts";
+import { type ChunkIndexe, indexerSource } from "../../core/recherche.ts";
 import { config } from "../config.ts";
-import type { Db } from "../db.ts";
+import { type Db, transaction } from "../db.ts";
 import { renommer } from "../domaines.ts";
 import { lireDocument, lireSource, type Source } from "./revisions.ts";
 

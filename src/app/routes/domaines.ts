@@ -1,7 +1,8 @@
 import { type Context, Hono } from "hono";
-import { compteSaisi, creerCompte } from "../comptes.ts";
+import { compteSaisi, creerCompte, listerComptes } from "../comptes.ts";
 import { config } from "../config.ts";
 import { libelles, lireInstance } from "../instance.ts";
+import { aDesSources } from "../sources-lecture.ts";
 import { domainesDe } from "../vues/administration.ts";
 import { renommerEntree } from "../ingestion.ts";
 import * as Domaines from "../domaines.ts";
@@ -25,12 +26,10 @@ export function routesDomaines(app: Hono<Env>, w: Web) {
       DomaineVue.gestion(
         cat,
         erreur,
-        !!db.prepare("SELECT 1 FROM sources").get(),
+        aDesSources(db),
         {
           membres: new Map(cat.cours.map((x) => [x.id, Domaines.membres(db, x.id)])),
-          comptes: db
-            .prepare("SELECT id, identifiant, nom, role FROM comptes ORDER BY nom")
-            .all() as DomaineVue.Inscrit[],
+          comptes: listerComptes(db),
           ouvert,
           etape,
           ressources: Domaines.nombreRessources(db),

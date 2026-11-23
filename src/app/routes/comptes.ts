@@ -6,6 +6,7 @@ import {
   compteSaisi,
   consommerProvisoire,
   coursDuLien,
+  fermerSessions,
   IDENTIFIANT_REFUSE,
   inscrireParLien,
   lireCompte,
@@ -19,6 +20,7 @@ import {
   type Reglages,
   TERMES,
 } from "../instance.ts";
+import { aDesSources } from "../sources-lecture.ts";
 import { administration } from "../vues/administration.ts";
 import { connexion as formulaireConnexion, inscription, motDePasse } from "../vues/comptes.ts";
 import * as Domaines from "../domaines.ts";
@@ -67,9 +69,7 @@ export function routesComptes(app: Hono<Env>, w: Web, session: Session) {
   });
   app.post("/deconnexion", (c) => {
     // Invalide aussi les cookies copiés ou restés sur un autre appareil.
-    db.prepare("UPDATE comptes SET session_version = session_version + 1 WHERE id = ?").run(
-      c.get("compte").id,
-    );
+    fermerSessions(db, c.get("compte").id);
     session.fermer(c);
     return c.redirect("/connexion");
   });
@@ -109,7 +109,7 @@ export function routesComptes(app: Hono<Env>, w: Web, session: Session) {
       administration(
         lireInstance(db),
         Domaines.profilInstance(db),
-        !!db.prepare("SELECT 1 FROM sources").get(),
+        aDesSources(db),
         libelles(db),
         etat,
       ),

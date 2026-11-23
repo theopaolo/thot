@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vite-plus/test";
 import { assert, assertEquals, assertThrows } from "@std/assert";
+import { filtreCitable } from "../src/app/acces.ts";
 import { deposerImage } from "../src/app/activites.ts";
 import { config } from "../src/app/config.ts";
 import { connexion } from "../src/app/db.ts";
@@ -20,7 +21,7 @@ test("une sauvegarde restaurée dans un répertoire neuf répond à la même que
   await writeFile(join(dir, "content", ".original.pdf.partiel"), "moitié");
   const question = "Pourquoi Gaudí refuse-t-il la ligne droite sur la façade ?";
   const perimetre = { lecteur: null };
-  const avant = chercherFts(db, question, perimetre);
+  const avant = chercherFts(db, question, filtreCitable(db, perimetre));
   assert(avant.length > 0);
 
   const racine = await mkdtemp(join(tmpdir(), "thot-sauvegarde-"));
@@ -42,7 +43,7 @@ test("une sauvegarde restaurée dans un répertoire neuf répond à la même que
   );
   assert(!(await readdir(join(sauvegarde, "content"))).includes(".original.pdf.partiel"));
   const restauree = connexion(join(sauvegarde, "state.sqlite3"));
-  const apres = chercherFts(restauree, question, perimetre);
+  const apres = chercherFts(restauree, question, filtreCitable(restauree, perimetre));
   restauree.close();
   assertEquals(
     apres.map((c) => [c.id, c.source_id, c.texte]),

@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import type { Hono } from "hono";
-import { LISIBLE, parametresLisible } from "../../core/recherche.ts";
 import { validerInformations } from "../../core/profils.ts";
 import { type Compte, lecteur, peutModifier } from "../comptes.ts";
 import { contenu } from "../config.ts";
@@ -17,10 +16,17 @@ import {
   modifierSource,
   relireLegende,
   revisionEnAttente,
+  sourceDeLImage,
   statuer,
   supprimerSource,
 } from "../ingestion.ts";
 import { libelles } from "../instance.ts";
+import {
+  affiliationsSource,
+  imagesSource,
+  sourceLisible,
+  travailSource,
+} from "../sources-lecture.ts";
 import * as ProfLegendes from "../vues/prof-legendes.ts";
 import * as ProfSource from "../vues/prof-source.ts";
 import type { Env, Web } from "./web.ts";
@@ -31,19 +37,9 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
   const { db, rendre } = w;
 
   const detail = (id: string, compte: Compte): ProfSource.Detail | undefined => {
-    const source = db
-      .prepare(`SELECT * FROM sources s WHERE s.id = ? AND ${LISIBLE}`)
-      .get(parametresLisible(lecteur(compte)), id) as
-      | (ProfSource.Detail["source"] & {
-          metadonnees: string;
-          revision: number;
-          proprietaire_id: string | null;
-        })
-      | undefined;
+    const source = sourceLisible(db, id, lecteur(compte));
     if (!source) return undefined;
-    const job = db
-      .prepare("SELECT etat, erreur, avertissements FROM ingestion_jobs WHERE source_id = ?")
-      .get(id) as { etat: string; erreur: string | null; avertissements: string } | undefined;
+    const job = travailSource(db, id);
     let blocs: ProfSource.Detail["blocs"] = [];
     try {
       blocs = lireDocument(id, source.revision).blocs;
@@ -63,16 +59,12 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
       // Supprimer efface l'original : les enseignants de ses cours ne le font pas.
       supprimable: compte.administrateur === 1 || source.proprietaire_id === compte.id,
       catalogue: Domaines.catalogueDe(db, compte),
-      affiliations: db
-        .prepare("SELECT cours_id, theme_id FROM source_cours WHERE source_id = ?")
-        .all(id) as Domaines.Affiliation[],
+      affiliations: affiliationsSource(db, id),
       meta: JSON.parse(source.metadonnees),
       informations: Domaines.champsMatiere(db, source.matiere_id, source.profil ?? "general"),
       libelles: libelles(db),
       job: job && { ...job, avertissements: JSON.parse(job.avertissements) },
-      images: db
-        .prepare("SELECT * FROM images WHERE source_id = ? ORDER BY position")
-        .all(id) as unknown as ProfSource.ImageVue[],
+      images: imagesSource(db, id),
       blocs,
     };
   };
@@ -244,8 +236,7 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
   );
   app.post("/prof/legendes/:action{(?:certified|rejected)}", async (c) => {
     const b = await c.req.parseBody();
-    const source = db.prepare("SELECT source_id FROM images WHERE id = ?").get(String(b.image))
-      ?.source_id as string | undefined;
+    const source = sourceDeLImage(db, String(b.image));
     if (!source || !peutModifier(db, c.get("compte"), source)) {
       return c.text(modificationRefusee(), 403);
     }

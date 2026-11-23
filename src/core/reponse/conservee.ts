@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { type ChunkIndexe, lireChunk, type Perimetre, revisionCitable } from "../recherche.ts";
+import { type ChunkIndexe, type FiltreSql, lireChunkFiltre, revisionFiltre } from "../recherche.ts";
 import type { Affirmation, Journal, Resultat } from "./resultat.ts";
 import { verifier } from "./verification.ts";
 
@@ -12,16 +12,16 @@ import { verifier } from "./verification.ts";
 export function actualiserResultat(
   db: DatabaseSync,
   resultat: Resultat,
-  p: Perimetre,
+  filtre: FiltreSql,
   ancienne: (sourceId: string, revision: number) => ChunkIndexe[],
 ): Resultat {
   if (resultat.etat !== "answered") return resultat;
   const affirmations: Affirmation[] = [];
   for (const a of resultat.affirmations) {
     const n = a.revision ?? 1;
-    let c = lireChunk(db, a.source_id, a.chunk_id, p);
+    let c = lireChunkFiltre(db, a.source_id, a.chunk_id, filtre);
     if (c?.revision !== n) {
-      const servie = c?.revision ?? revisionCitable(db, a.source_id, p);
+      const servie = c?.revision ?? revisionFiltre(db, a.source_id, filtre);
       c =
         servie !== undefined && n < servie
           ? ancienne(a.source_id, n).find((x) => x.id === a.chunk_id)

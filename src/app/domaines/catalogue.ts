@@ -1,7 +1,7 @@
 import { type Profil, PROFILS } from "../../core/profils.ts";
-import { FILTRE_ACCES, type Lecteur, parametresAcces, transaction } from "../../core/recherche.ts";
 import { majuscule, minuscule } from "../../core/accords.ts";
-import type { Db } from "../db.ts";
+import { FILTRE_ACCES, type Lecteur, parametresAcces } from "../acces.ts";
+import { type Db, transaction } from "../db.ts";
 import { libelles, profilInstance } from "../termes.ts";
 import { nomChamp, ressourcesAvec, texte } from "./champs.ts";
 import { coursDuCompte, type Membre, MES_COURS, mesCours } from "./membres.ts";

@@ -1,7 +1,6 @@
-import { transaction } from "../../core/recherche.ts";
 import { sansAccents, texte } from "../../core/texte.ts";
 import type { Compte } from "../comptes.ts";
-import { type Db, maintenant } from "../db.ts";
+import { type Db, maintenant, transaction } from "../db.ts";
 import { libelles } from "../termes.ts";
 import { catalogueDe } from "../domaines.ts";
 import { type Activite, LUE } from "./acces.ts";

@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { backup, DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
+import { filtreCitable } from "../src/app/acces.ts";
 import { config } from "../src/app/config.ts";
 import { openrouter } from "../src/core/modeles.ts";
 import { demander } from "../src/core/reponse.ts";
@@ -137,7 +138,7 @@ const models = openrouter({
   soutienMistral: variant.judge ?? config.modeles.soutienMistral,
 });
 const rows: Record<string, unknown>[] = [];
-const scope = { lecteur: null };
+const scope = filtreCitable(db, { lecteur: null });
 if (mode === "generation") {
   const game = JSON.parse(await readFile("evaluation/queries_generation.json", "utf8"));
   const qs = [

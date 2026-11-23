@@ -1,5 +1,6 @@
 import { test } from "vite-plus/test";
 import { assert, assertEquals } from "@std/assert";
+import { filtreCitable } from "../src/app/acces.ts";
 import { formules } from "../src/core/notation.ts";
 import type { ChunkIndexe } from "../src/core/recherche.ts";
 import { ancrer } from "../src/core/activite.ts";
@@ -98,7 +99,7 @@ test("une réponse relue affiche le passage du document, pas la copie du modèle
   const { db } = await environnement();
   try {
     await publier(db, "Casa Batlló");
-    const p = { lecteur: null };
+    const p = filtreCitable(db, { lecteur: null });
     const sortie = JSON.stringify({
       affirmations: [
         {

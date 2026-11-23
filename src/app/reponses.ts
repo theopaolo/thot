@@ -1,12 +1,12 @@
 import { EventEmitter } from "node:events";
 import type { Modeles } from "../core/modeles.ts";
 import { demander, journalSans } from "../core/reponse.ts";
-import { transaction } from "../core/recherche.ts";
+import { filtreCitable } from "./acces.ts";
 import { lecteur, lireCompte } from "./comptes.ts";
 import { idsMatieres, type Scope } from "./domaines.ts";
 import { config } from "./config.ts";
 import { memePerimetre, resultatActuel } from "./conversations.ts";
-import { type Db, maintenant } from "./db.ts";
+import { type Db, maintenant, transaction } from "./db.ts";
 
 /** Un serveur tué pendant une réponse la laisse reprendre une fois ce verrou expiré. */
 export const VERROU_MS = 60_000;
@@ -117,7 +117,7 @@ export function boucleReponses(db: Db, modeles: Modeles) {
         db,
         modeles,
         t.question,
-        p,
+        filtreCitable(db, p),
         config.seuil,
         (etape) => {
           db.prepare(`UPDATE messages SET etape = ? ${proprietaire}`).run(

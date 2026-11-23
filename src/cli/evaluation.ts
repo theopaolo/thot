@@ -5,6 +5,7 @@ import type { Profil } from "../core/profils.ts";
 import { candidatsFts, chercher, documentsProches } from "../core/recherche.ts";
 import { demander, profilSources, SEUIL_SOUTIEN } from "../core/reponse.ts";
 import { contexte } from "../core/texte.ts";
+import { filtreCitable } from "../app/acces.ts";
 import { config, RACINE } from "../app/config.ts";
 import type { Db } from "../app/db.ts";
 import { nomSur } from "../app/depot.ts";
@@ -154,7 +155,7 @@ async function evalRecherche(db: Db, modeles: Modeles, argv: string[]) {
     attendus.some(
       (a) => a.source === c.source_id && (!a.rubrique || c.titre.endsWith(`: ${a.rubrique}`)),
     );
-  const p = { lecteur: null };
+  const p = filtreCitable(db, { lecteur: null });
   const lignes: Record<string, unknown>[] = [];
   const ratios = args["sans-reclasseur"] ? [] : (args.ratios?.split(",") ?? []).map(Number);
   for (const r of requetes) {
@@ -253,7 +254,7 @@ async function evalGeneration(db: Db, modeles: Modeles, argv: string[]) {
   const sources = new Map(
     sourcesDuCorpus(db).map((s) => [s.id, plier(`${s.sequence} ${s.fichier}`)]),
   );
-  const p = { lecteur: null };
+  const p = filtreCitable(db, { lecteur: null });
   const paires: Paire[] = [];
   const lignes: {
     qid: string;
@@ -434,12 +435,12 @@ export const evaluation: Record<string, Commande> = {
         "cours-id": texte,
         "theme-id": texte,
       });
-      const p = {
+      const p = filtreCitable(db, {
         lecteur: null,
         matiereId: args["matiere-id"],
         coursId: args["cours-id"],
         themeId: args["theme-id"],
-      };
+      });
       const { resultat, journal } = await demander(
         db,
         modeles,

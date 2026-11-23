@@ -1,4 +1,4 @@
-import type { Lecteur } from "../../core/recherche.ts";
+import type { Lecteur } from "../acces.ts";
 import type { Db } from "../db.ts";
 import { majuscule } from "../../core/accords.ts";
 import { libelles } from "../termes.ts";

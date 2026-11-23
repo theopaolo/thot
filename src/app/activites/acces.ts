@@ -4,7 +4,7 @@ import {
   type Explication,
   sourcesMontrees,
 } from "../../core/activite.ts";
-import { type Perimetre, revisionCitable } from "../../core/recherche.ts";
+import { type Perimetre, revisionCitable } from "../acces.ts";
 import { type Compte, lecteur, lireCompte } from "../comptes.ts";
 import type { Db } from "../db.ts";
 import { libelles } from "../termes.ts";

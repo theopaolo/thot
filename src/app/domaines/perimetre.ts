@@ -1,4 +1,4 @@
-import { FILTRE_DOMAINE, parametresDomaine } from "../../core/recherche.ts";
+import { FILTRE_DOMAINE, parametresDomaine } from "../acces.ts";
 import type { Db } from "../db.ts";
 
 /** `matieres` : les matières d'une comparaison, identifiants triés et séparés par des virgules. */

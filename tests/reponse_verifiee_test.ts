@@ -3,6 +3,7 @@ import { test } from "vite-plus/test";
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import { openrouter, PanneModele } from "../src/core/modeles.ts";
 import { demander, ranger } from "../src/core/reponse.ts";
+import { filtreCitable } from "../src/app/acces.ts";
 import { statuer } from "../src/app/ingestion.ts";
 import { genererSuggestions } from "../src/app/suggestions.ts";
 import { config } from "../src/app/config.ts";
@@ -15,7 +16,7 @@ test("sans reclasseur, la réponse suit l'ordre de FTS5 et le journal le dit", a
   const id = await sourceTraitee(db);
   statuer(db, id, "certifiee", "test");
   const q = "Pourquoi la façade de la Casa Batlló n'a pas de ligne droite ?";
-  const p = { lecteur: null };
+  const p = filtreCitable(db, { lecteur: null });
   const panne = (f: ReturnType<typeof fauxModeles>, erreur: Error) => {
     f.modeles.reclasser = () => Promise.reject(erreur);
     return f.modeles;
@@ -69,7 +70,7 @@ test("trois états de réponse distincts, et une citation fausse ne passe jamais
   const id = await sourceTraitee(db);
   statuer(db, id, "certifiee", "test");
   const q = "Pourquoi la façade de la Casa Batlló n'a pas de ligne droite ?";
-  const p = { lecteur: null };
+  const p = filtreCitable(db, { lecteur: null });
 
   const bonne = JSON.stringify({
     affirmations: [
@@ -367,9 +368,9 @@ test("une sortie vide du reclasseur déclenche le repli, celle du générateur r
       db,
       modeles,
       "ligne droite",
-      {
+      filtreCitable(db, {
         lecteur: null,
-      },
+      }),
       0.023,
     );
     assertEquals(journal.reclasseur_indisponible, "Résultat du reclasseur invalide.");
@@ -406,9 +407,9 @@ test("le délai du juge annule son signal avant de laisser passer la citation", 
       db,
       fake.modeles,
       "ligne droite",
-      {
+      filtreCitable(db, {
         lecteur: null,
-      },
+      }),
       0.023,
     );
     assertEquals(r.resultat.etat, "answered");
@@ -435,7 +436,7 @@ test("une réponse interrompue pendant le juge ne passe pas pour vérifiée", as
       db,
       fake.modeles,
       "ligne droite",
-      { lecteur: null },
+      filtreCitable(db, { lecteur: null }),
       0.023,
       undefined,
       undefined,

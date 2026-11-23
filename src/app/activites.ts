@@ -47,6 +47,7 @@ export {
   sourcesCitables,
 } from "./activites/redaction.ts";
 export {
+  aDesTentatives,
   aReprendre,
   type Avancement,
   avecAvancement,
