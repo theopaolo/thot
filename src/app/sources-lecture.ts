@@ -1,5 +1,11 @@
 import type { Profil } from "../core/profils.ts";
-import { CITABLE, type Lecteur, LISIBLE, parametresCitable, parametresLisible } from "./acces.ts";
+import {
+  CITABLE,
+  FILTRE_ACCES,
+  type Lecteur,
+  parametresAcces,
+  parametresCitable,
+} from "./acces.ts";
 import { type Compte, filtreModification, parametresModification } from "./comptes.ts";
 import type { Db } from "./db.ts";
 import type { Audience } from "./depot.ts";
@@ -170,8 +176,8 @@ export const rattachementsVisibles = (db: Db, l: Lecteur) =>
 /** Nombre de sources lisibles en attente de relecture pour un enseignant. */
 export const nombreARelire = (db: Db, l: Lecteur) =>
   db
-    .prepare(`SELECT count(*) n FROM sources s WHERE ${LISIBLE} AND s.statut = 'a_relire'`)
-    .get(parametresLisible(l))!.n as number;
+    .prepare(`SELECT count(*) n FROM sources s WHERE ${FILTRE_ACCES} AND s.statut = 'a_relire'`)
+    .get(parametresAcces(l))!.n as number;
 
 /** Les sources d'un thème, ou sans `themeId` celles qui n'ont de thème dans aucun cours du lecteur. */
 export const sourcesDuTheme = (db: Db, l: Lecteur, themeId: string) =>
@@ -257,12 +263,12 @@ export const lignesSources = (
        (SELECT id FROM images WHERE source_id = s.id ORDER BY position LIMIT 1) AS image_id,
        json_extract(s.metadonnees, '$.ordre') AS ordre
      FROM sources s JOIN ingestion_jobs j ON j.source_id = s.id
-     WHERE ${LISIBLE} AND (? = '' OR s.statut = ?)
+     WHERE ${FILTRE_ACCES} AND (? = '' OR s.statut = ?)
        AND (? = '' OR theme = ?) AND (? = '' OR s.lot_id = ?)
      ORDER BY theme, s.titre`,
     )
     .all(
-      { ...parametresModification(compte), ...parametresLisible(l) },
+      { ...parametresModification(compte), ...parametresAcces(l) },
       statut,
       statut,
       theme,
@@ -291,8 +297,8 @@ export const liensDesSources = (db: Db, l: Lecteur) =>
 /** Une source lisible par le compte (y compris en attente de relecture pour un enseignant). */
 export const sourceLisible = (db: Db, id: string, l: Lecteur) =>
   db
-    .prepare(`SELECT * FROM sources s WHERE s.id = ? AND ${LISIBLE}`)
-    .get(parametresLisible(l), id) as SourceDetail | undefined;
+    .prepare(`SELECT * FROM sources s WHERE s.id = ? AND ${FILTRE_ACCES}`)
+    .get(parametresAcces(l), id) as SourceDetail | undefined;
 
 export const travailSource = (db: Db, id: string) =>
   db

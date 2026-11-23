@@ -426,11 +426,10 @@ worker prolonge ce verrou jusqu'à la fin du travail.
 
 Le texte de la source quitte aussi le fichier de la base : `secure_delete` sur chaque connexion,
 l'option `secure-delete` de l'index plein texte (migration 0017), puis un point de contrôle qui
-vide le WAL. Chaque légende mise en cache porte `source_id` (migration 0033) et part à la
-suppression de la source, y compris si le modèle de légende a changé ou si une réextraction a
-remplacé l'image. Les entrées plus anciennes ou partagées par octets identiques se retrouvent aussi
-par l'empreinte de leur requête. Les sauvegardes et les rapports d'évaluation de `data/evaluation/`
-ne sont pas touchés ([exploitation](exploitation.md#données-personnelles)).
+vide le WAL. Chaque légende mise en cache porte `source_id` (migration 0033, qui vide les entrées
+antérieures) et part à la suppression de la source, y compris si le modèle de légende a changé ou
+si une réextraction a remplacé l'image. Les sauvegardes et les rapports d'évaluation de
+`data/evaluation/` ne sont pas touchés ([exploitation](exploitation.md#données-personnelles)).
 
 ## Activités sourcées
 

@@ -1,13 +1,12 @@
-import { readFile, rm } from "node:fs/promises";
-import { cleLegende } from "../../core/modeles.ts";
+import { rm } from "node:fs/promises";
 import { retirerSource } from "../../core/recherche.ts";
 import { journalSans, type Resultat, resultatSans } from "../../core/reponse.ts";
 import { oublierSource, revoirActivites } from "../activites.ts";
-import { config, contenu } from "../config.ts";
+import { contenu } from "../config.ts";
 import { type Db, maintenant, transaction } from "../db.ts";
 import type { Audience } from "../depot.ts";
 import { type Affiliation, affiliations } from "../domaines.ts";
-import { cheminImage, lireInventaire, retirer, servirImages } from "./images.ts";
+import { lireInventaire, retirer, servirImages } from "./images.ts";
 import { reindexer, viderCacheRevisions } from "./indexation.ts";
 import { lireSource, revisionEnAttente } from "./revisions.ts";
 
@@ -155,16 +154,6 @@ export function inclureDiapositivesMasquees(db: Db, sourceId: string, inclure: b
 export async function supprimerSource(db: Db, sourceId: string) {
   const s = lireSource(db, sourceId);
   if (!s) throw new Error("Source introuvable.");
-  const images = db
-    .prepare("SELECT revision, fichier, mime FROM images WHERE source_id = ?")
-    .all(sourceId) as { revision: number; fichier: string; mime: string }[];
-  // Les légendes récentes portent `source_id`. Calculer aussi les clés couvre les entrées créées
-  // avant la migration 0033 ou partagées avec une autre source ayant les mêmes octets d'image.
-  const cles: string[] = [];
-  for (const i of images) {
-    const octets = await readFile(cheminImage(sourceId, i)).catch(() => undefined);
-    if (octets) cles.push(await cleLegende(config.modeles.legende, octets, i.mime, s.profil));
-  }
   transaction(db, () => {
     const job = db
       .prepare("SELECT etat, verrou_expire_le FROM ingestion_jobs WHERE source_id = ?")
@@ -178,14 +167,11 @@ export async function supprimerSource(db: Db, sourceId: string) {
     }
     retirerSource(db, sourceId);
     oublierSource(db, sourceId);
-    for (const table of ["images", "suggestions", "ingestion_jobs"]) {
+    for (const table of ["images", "suggestions", "ingestion_jobs", "cache_modeles"]) {
       db.prepare(`DELETE FROM ${table} WHERE source_id = ?`).run(sourceId);
     }
     // Les révisions et les rattachements suivent par ON DELETE CASCADE.
     db.prepare("DELETE FROM sources WHERE id = ?").run(sourceId);
-    db.prepare(
-      "DELETE FROM cache_modeles WHERE source_id = ? OR cle IN (SELECT value FROM json_each(?))",
-    ).run(sourceId, JSON.stringify(cles));
     const messages = db
       .prepare(
         "SELECT id, etat, resultat, journal FROM messages WHERE instr(resultat, ?) OR instr(journal, ?)",

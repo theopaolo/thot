@@ -40,15 +40,19 @@ const principaux: ChildProcess[] = [serveur];
 if (dev)
   principaux.push(lancer([join(RACINE, "node_modules/vite-plus/bin/vp"), "build", "--watch"]));
 
-const DELAIS_WORKER_MS = [1_000, 2_000, 5_000];
+const DELAIS_WORKER_MS = [500, 1_000, 2_000, 5_000];
 const STABLE_MS = 30_000;
+/** Nombre d'arrêts rapides consécutifs avant d'arrêter l'instance en erreur. */
+const MAX_ECHECS_WORKER = 5;
 let worker: ChildProcess | undefined;
 let finWorker: Promise<void> = Promise.resolve();
 let relance: ReturnType<typeof setTimeout> | undefined;
 let echecsWorker = 0;
 let arretEnCours = false;
+let echecFatal = false;
 
-// Un arrêt imprévu du worker ne coupe pas le serveur : il redémarre avec un délai croissant.
+// Un arrêt imprévu du worker ne coupe pas le serveur : il redémarre avec un délai croissant,
+// jusqu'à MAX_ECHECS_WORKER arrêts rapides consécutifs qui arrêtent l'instance en erreur.
 function lancerWorker() {
   if (arretEnCours) return;
   const demarreLe = Date.now();
@@ -63,8 +67,16 @@ function lancerWorker() {
       fin();
       if (arretEnCours) return;
       if (Date.now() - demarreLe >= STABLE_MS) echecsWorker = 0;
-      const delai = DELAIS_WORKER_MS[Math.min(echecsWorker, DELAIS_WORKER_MS.length - 1)];
       echecsWorker++;
+      if (echecsWorker >= MAX_ECHECS_WORKER) {
+        console.error(
+          `worker arrêté ${echecsWorker} fois de suite (${raison}), arrêt de l'instance`,
+        );
+        echecFatal = true;
+        arreter();
+        return;
+      }
+      const delai = DELAIS_WORKER_MS[Math.min(echecsWorker - 1, DELAIS_WORKER_MS.length - 1)];
       console.error(`worker arrêté (${raison}), relance dans ${delai / 1000} s`);
       relance = setTimeout(() => {
         relance = undefined;
@@ -100,4 +112,4 @@ const fins = principaux.map((p) => once(p, "exit"));
 const [code] = await Promise.race(fins);
 arreter();
 await Promise.allSettled([...fins, finWorker]);
-process.exit(demande || code === 0 ? 0 : 1);
+process.exit(!echecFatal && (demande || code === 0) ? 0 : 1);

@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Extraction } from "./document.ts";
 import { BORNES } from "./ooxml.ts";
@@ -19,23 +19,22 @@ export type OptionsOfficeIsole = {
   script?: string;
 };
 
-/** Chemins à autoriser en lecture sous `--permission` (chemin résolu et cible réelle si lien). */
-function lectures(chemin: string): string[] {
+/** Chemin réel si la cible existe (résout les liens comme `/var` -> `/private/var`), sinon absolu. */
+function cheminReel(chemin: string): string {
   const absolu = resolve(chemin);
-  const liste = [absolu];
   try {
-    const reel = realpathSync(absolu);
-    if (reel !== absolu) liste.push(reel);
+    return realpathSync(absolu);
   } catch {
     /* Fichier absent : l'enfant renverra l'erreur ENOENT. */
+    return absolu;
   }
-  return liste;
 }
 
 /**
  * Extrait un document Word ou PowerPoint dans un processus Node borné en mémoire, en temps et en
- * droits (lecture seule du code et du fichier, sans réseau ni écriture). Un dépassement de délai
- * ou un arrêt interrompt le processus par SIGKILL.
+ * droits (lecture seule de `src/`, `node_modules/`, `package.json` et du fichier déposé, sans
+ * accès à `data/`, sans réseau ni écriture). Un dépassement de délai ou un arrêt interrompt le
+ * processus par SIGKILL.
  */
 export async function extraireOfficeIsole(
   requete: RequeteOffice,
@@ -44,16 +43,21 @@ export async function extraireOfficeIsole(
   const { signal, delaiMs = BORNES.delaiMs, memoireMo = MEMOIRE_MO, script = ENFANT } = options;
   signal?.throwIfAborted();
   const etiquette = requete.format === "docx" ? "DOCX" : "PPTX";
-  const chemin = resolve(requete.chemin);
-  const autorises = new Set<string>([...lectures(RACINE), ...lectures(chemin)]);
-  if (script !== ENFANT) {
-    for (const p of lectures(script)) autorises.add(p);
-  }
+  const chemin = cheminReel(requete.chemin);
+  const scriptReel = cheminReel(script);
+  // N'autorise jamais la racine entière : en conteneur, `data/` vit sous `/app/data`.
+  const autorises = new Set<string>([
+    cheminReel(join(RACINE, "src")),
+    cheminReel(join(RACINE, "node_modules")),
+    cheminReel(join(RACINE, "package.json")),
+    chemin,
+  ]);
+  if (script !== ENFANT) autorises.add(scriptReel);
   const args = [
     `--max-old-space-size=${memoireMo}`,
     "--permission",
     ...[...autorises].map((p) => `--allow-fs-read=${p}`),
-    script,
+    scriptReel,
   ];
   const processus = spawn(process.execPath, args, {
     cwd: RACINE,

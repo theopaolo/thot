@@ -1,4 +1,4 @@
-import { LISIBLE, parametresLisible } from "./acces.ts";
+import { FILTRE_ACCES, parametresAcces } from "./acces.ts";
 import { type Compte, filtreModification, lecteur, parametresModification } from "./comptes.ts";
 import type { Db } from "./db.ts";
 import { MES_COURS, mesCours } from "./domaines.ts";
@@ -31,13 +31,13 @@ export function aRelire(db: Db, compte: Compte): Attente[] {
          EXISTS (SELECT 1 FROM revisions r WHERE r.source_id = s.id AND r.n > s.revision)
            AS revision_en_attente
        FROM sources s
-       WHERE ${LISIBLE} AND coalesce(${filtreModification()}, 0)
+       WHERE ${FILTRE_ACCES} AND coalesce(${filtreModification()}, 0)
          AND (s.statut = 'a_relire'
            OR EXISTS (SELECT 1 FROM revisions r WHERE r.source_id = s.id AND r.n > s.revision))`,
     )
     .all({
       ...parametresModification(compte),
-      ...parametresLisible(lecteur(compte)),
+      ...parametresAcces(lecteur(compte)),
       ...mesCours(lecteur(compte)),
     }) as unknown as (Omit<Attente, "cours" | "revision_en_attente"> & {
     cours: string | null;

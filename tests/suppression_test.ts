@@ -5,11 +5,8 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { join } from "node:path";
 import { filtreCitable } from "../src/app/acces.ts";
 import { cacheModeles, maintenant } from "../src/app/db.ts";
-import { config } from "../src/app/config.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
-import { cleLegende } from "../src/core/modeles.ts";
-import type { Profil } from "../src/core/profils.ts";
 import { cours, matiere } from "../src/app/domaines.ts";
 import { environnement, fauxModeles } from "./outils.ts";
 import { commeEleve, compte, envoyer, type Qui, source, statut, texteDe } from "./acces_outils.ts";
@@ -82,18 +79,10 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
       seule.journal,
       3,
     );
-    const img = db
-      .prepare(
-        "SELECT i.fichier, i.mime, s.profil FROM images i JOIN sources s ON s.id = i.source_id WHERE s.id = ?",
-      )
-      .get(cible) as { fichier: string; mime: string; profil: Profil };
-    const octets = readFileSync(join(dir, "content", cible, "assets", img.fichier));
-    const cle = await cleLegende(config.modeles.legende, octets, img.mime, img.profil);
-    db.prepare(
-      "INSERT INTO cache_modeles (cle, valeur, cree_le) VALUES (?, 'Une affiche du Bauhaus.', ?), ('autre', 'Une façade.', ?)",
-    ).run(cle, t, t);
-    // Une légende mise en cache sous un ancien modèle ou une ancienne consigne porte `source_id`.
+    // Chaque légende en cache porte `source_id`, y compris sous un ancien modèle ou une ancienne consigne.
+    cacheModeles(db).ecrire("modele-actuel", "Une affiche du Bauhaus.", cible);
     cacheModeles(db).ecrire("ancien-modele", "Une légende Bauhaus d'un ancien modèle.", cible);
+    cacheModeles(db).ecrire("autre", "Une façade.", autre);
     db.prepare(
       "INSERT INTO suggestions VALUES ('sg', ?, 'Que réunit le Bauhaus ?', 'faux', ?)",
     ).run(cible, t);

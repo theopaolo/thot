@@ -77,10 +77,6 @@ export const parametresCitable = (p: Perimetre) => ({
   ...parametresDomaine(p),
 });
 
-/** Une source que le lecteur peut lire, sans statut imposé à l'enseignant: bibliothèque, images. */
-export const LISIBLE = FILTRE_ACCES;
-export const parametresLisible = (l: Lecteur | null) => parametresAcces(l);
-
 /** Traduit un périmètre applicatif en filtre générique pour la recherche et la vérification. */
 export function filtreCitable(db: Db, p: Perimetre): FiltreRecherche {
   const base = { sql: CITABLE, params: parametresCitable(p) };

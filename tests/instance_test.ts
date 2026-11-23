@@ -86,7 +86,8 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
     assertEquals(instance.mode, "shared");
     assertEquals((await authentifier(db, "pilote", mdp))?.administrateur, 0);
     assertEquals(await authentifier(db, "pilote", "mauvais"), null);
-    assertEquals(cacheModeles(db).lire("commun"), "pilote");
+    // La migration 0033 vide les entrées de cache antérieures dépourvues de `source_id`.
+    assertEquals(cacheModeles(db).lire("commun"), undefined);
     assertEquals(db.prepare("SELECT question FROM messages").get()!.question, "Question du pilote");
     assertEquals(db.prepare("SELECT titre FROM sources").get()!.titre, "Document");
     for (const table of ["sources", "chunks", "instance"]) {
@@ -589,3 +590,40 @@ test("un worker tué redémarre sans couper le serveur et reprend les extraction
     await rm(dir, { recursive: true });
   }
 });
+
+test(
+  "un worker en boucle d'échec au démarrage arrête l'instance en erreur sans écrire de battement",
+  { timeout: 20_000 },
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), "thot-crashloop-"));
+    const reservation = createServer().listen(0, "127.0.0.1");
+    await once(reservation, "listening");
+    const { port } = reservation.address() as { port: number };
+    reservation.close();
+    const main = spawn(process.execPath, ["src/main.ts"], {
+      cwd: RACINE,
+      env: {
+        ...process.env,
+        THOT_DATA_DIR: dir,
+        THOT_HOST: "127.0.0.1",
+        THOT_PORT: String(port),
+        THOT_ORIGIN: `http://127.0.0.1:${port}`,
+        THOT_RETENTION_JOURS: "0",
+        THOT_DEV: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    try {
+      const [code] = (await once(main, "exit")) as [number | null];
+      assertEquals(code, 1);
+      await assertRejects(() => stat(join(dir, "worker.heartbeat")));
+    } finally {
+      if (main.exitCode === null) {
+        const fin = once(main, "exit");
+        main.kill("SIGTERM");
+        await fin;
+      }
+      await rm(dir, { recursive: true });
+    }
+  },
+);

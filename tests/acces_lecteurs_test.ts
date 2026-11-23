@@ -8,7 +8,7 @@ import { connexion, migrer } from "../src/app/db.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { configurerInstance } from "../src/app/instance.ts";
 import { reextraire, statuer } from "../src/app/ingestion.ts";
-import { filtreCitable, LISIBLE, type Lecteur, parametresLisible } from "../src/app/acces.ts";
+import { FILTRE_ACCES, filtreCitable, type Lecteur, parametresAcces } from "../src/app/acces.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { demander } from "../src/core/reponse.ts";
 import { resultatActuel } from "../src/app/conversations.ts";
@@ -354,8 +354,8 @@ test("lecture : un élève ne lit pas une source publiée qui n'est pas certifi�
     db.prepare("UPDATE sources SET statut = 'a_relire' WHERE id = ?").run(eleves);
     const lisible = (compte: { id: string }) =>
       db
-        .prepare(`SELECT 1 FROM sources s WHERE s.id = ? AND ${LISIBLE}`)
-        .get(parametresLisible(lecteur(lireCompte(db, compte.id)!)), eleves) !== undefined;
+        .prepare(`SELECT 1 FROM sources s WHERE s.id = ? AND ${FILTRE_ACCES}`)
+        .get(parametresAcces(lecteur(lireCompte(db, compte.id)!)), eleves) !== undefined;
     assertEquals(lisible(eleve), false);
     assertEquals(lisible(a), true);
   } finally {

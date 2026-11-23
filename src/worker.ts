@@ -28,9 +28,7 @@ const battre = () => {
     console.error(`battement du worker: ${(e as Error).message}`);
   }
 };
-battre();
-const battement = setInterval(battre, INTERVALLE_BATTEMENT_MS);
-battement.unref();
+let battement: ReturnType<typeof setInterval> | undefined;
 // Un arrêt demandé, par un déploiement ou `docker stop` : coupe le convertisseur enfant éventuel
 // (`pdftotext` ou l'extracteur Office), remet le travail en cours en file pour le prochain worker,
 // puis ferme la base. Attendre la fin d'une extraction dépasserait le délai de `docker stop`, et
@@ -48,10 +46,14 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 console.log("worker: en attente de travaux");
 
 while (true) {
-  battre();
   if (Date.now() >= prochainePurge) {
     purgerMessages(db, config.retentionJours);
     prochainePurge = Date.now() + 3_600_000;
+  }
+  battre();
+  if (!battement) {
+    battement = setInterval(battre, INTERVALLE_BATTEMENT_MS);
+    battement.unref();
   }
   enCours = revendiquer(db);
   if (enCours) {

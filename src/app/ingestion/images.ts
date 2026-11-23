@@ -1,5 +1,5 @@
 import { readFileSync, rmSync } from "node:fs";
-import { type Lecteur, LISIBLE, parametresLisible } from "../acces.ts";
+import { FILTRE_ACCES, type Lecteur, parametresAcces } from "../acces.ts";
 import type { Db } from "../db.ts";
 import { dossierRevision, revisionEnAttente } from "./revisions.ts";
 
@@ -9,9 +9,9 @@ export const imageLisible = (db: Db, id: string, l: Lecteur) =>
     .prepare(
       `SELECT i.fichier, i.revision, i.mime, i.source_id, i.checksum
        FROM images i JOIN sources s ON s.id = i.source_id
-       WHERE i.id = ? AND ${LISIBLE}`,
+       WHERE i.id = ? AND ${FILTRE_ACCES}`,
     )
-    .get(parametresLisible(l), id) as
+    .get(parametresAcces(l), id) as
     | { fichier: string; revision: number; mime: string; source_id: string; checksum: string }
     | undefined;
 

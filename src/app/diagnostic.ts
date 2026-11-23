@@ -86,7 +86,7 @@ export function etatWorker(donnees = config.donnees, maintenantMs = Date.now()):
     }
     return { etat: "inactif", actif: false, vu_le: null, age_ms: null };
   }
-  const horodatage = /^\d+$/.test(brut) ? Number(brut) : Date.parse(brut);
+  const horodatage = Date.parse(brut);
   if (!Number.isFinite(horodatage)) {
     return { etat: "inactif", actif: false, vu_le: null, age_ms: null };
   }
@@ -150,16 +150,11 @@ export function diagnostic(
   const degradations = db
     .prepare(
       `SELECT
-         count(*) FILTER (WHERE CASE WHEN json_valid(journal)
-           THEN json_extract(journal, '$.juge_indisponible') END IS NOT NULL) AS juge_indisponible,
-         count(*) FILTER (WHERE CASE WHEN json_valid(journal)
-           THEN json_extract(journal, '$.reclasseur_indisponible') END IS NOT NULL) AS reclasseur_indisponible,
-         count(*) FILTER (WHERE CASE WHEN json_valid(journal)
-           THEN json_extract(journal, '$.reformulation_indisponible') END IS NOT NULL) AS reformulation_indisponible,
-         count(*) FILTER (WHERE CASE WHEN json_valid(journal)
-           THEN json_extract(journal, '$.traduction_indisponible') END IS NOT NULL) AS traduction_indisponible,
-         count(*) FILTER (WHERE CASE WHEN json_valid(journal)
-           THEN json_extract(journal, '$.revendications') END > 1) AS reprises
+         count(*) FILTER (WHERE json_extract(journal, '$.juge_indisponible') IS NOT NULL) AS juge_indisponible,
+         count(*) FILTER (WHERE json_extract(journal, '$.reclasseur_indisponible') IS NOT NULL) AS reclasseur_indisponible,
+         count(*) FILTER (WHERE json_extract(journal, '$.reformulation_indisponible') IS NOT NULL) AS reformulation_indisponible,
+         count(*) FILTER (WHERE json_extract(journal, '$.traduction_indisponible') IS NOT NULL) AS traduction_indisponible,
+         count(*) FILTER (WHERE json_extract(journal, '$.revendications') > 1) AS reprises
        FROM messages
        WHERE cree_le >= ? AND journal IS NOT NULL`,
     )
@@ -168,8 +163,8 @@ export function diagnostic(
   const latences = db
     .prepare(
       `SELECT
-         CASE WHEN json_valid(journal) THEN json_extract(journal, '$.attente_ms') END AS attente_ms,
-         CASE WHEN json_valid(journal) THEN json_extract(journal, '$.traitement_ms') END AS traitement_ms
+         json_extract(journal, '$.attente_ms') AS attente_ms,
+         json_extract(journal, '$.traitement_ms') AS traitement_ms
        FROM messages
        WHERE cree_le >= ? AND journal IS NOT NULL`,
     )
