@@ -5,7 +5,9 @@ import { longueur } from "./texte.ts";
  * diapositive d'une présentation. `code` marque un bloc de code, rendu dans un `<pre>`, et
  * `langage` le langage que nomme sa clôture Markdown. `codes` et `gras` donnent les plages de
  * code en ligne et de gras, en points de code du texte. `niveau` est celui d'un titre Markdown,
- * de 1 à 6. Les extractions antérieures n'en ont pas.
+ * de 1 à 6. `liste` marque une liste à puces ou numérotée, une entrée par ligne, et `depart` son
+ * premier numéro lorsqu'une liste numérotée ne commence pas à 1. Les extractions antérieures n'en
+ * ont pas.
  */
 export type Partie = {
   texte: string;
@@ -16,6 +18,8 @@ export type Partie = {
   codes?: [number, number][];
   gras?: [number, number][];
   niveau?: number;
+  liste?: "ul" | "ol";
+  depart?: number;
 };
 
 export type Bloc = Partie & { id: string; debut: number; fin: number };

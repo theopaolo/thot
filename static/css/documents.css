@@ -1,12 +1,32 @@
 /* ------------------------------------------------------------ documents */
 
 .document {
+  --lecture: 1.125rem;
   counter-reset: figure;
+}
+.document .document-tete {
+  font-size: var(--lecture);
+  max-width: var(--measure);
 }
 .document p {
   max-width: var(--measure);
-  font-size: 1.125rem;
+  font-size: var(--lecture);
   line-height: 1.65;
+}
+.document > :is(ul, ol) {
+  max-width: var(--measure);
+  margin: 0 0 var(--s4);
+  padding-left: 1.5em;
+  font-size: var(--lecture);
+  line-height: 1.65;
+}
+.document > :is(ul, ol) li + li {
+  margin-top: var(--s2);
+}
+/* Une liste aérée (lignes vides entre entrées) garde le même écart qu'une liste serrée. */
+.document > ul + ul,
+.document > ol + ol {
+  margin-top: calc(-1 * var(--s2));
 }
 /* Une liste extraite garde une entrée par ligne. */
 .document p.lignes {
@@ -167,17 +187,22 @@
     display: block;
   }
 }
-/* Les ressources du thème passent à gauche du texte quand trois colonnes tiennent. */
-@media (min-width: 85rem) {
+/* Les ressources du thème passent à gauche du texte dès 1280 px (80 rem). */
+@media (min-width: 80rem) {
   main:has(.ressources-theme) {
     max-width: 88rem;
   }
   .lecture-colonnes:has(> .ressources-theme) {
-    grid-template-columns: minmax(11rem, 14rem) minmax(0, 52rem) minmax(11rem, 14rem);
-    gap: var(--s6);
+    grid-template-columns: minmax(11.5rem, 14rem) minmax(0, 52rem) minmax(11.5rem, 14rem);
+    gap: var(--s5);
   }
   .ressources-theme {
     display: block;
+  }
+}
+@media (min-width: 88rem) {
+  .lecture-colonnes:has(> .ressources-theme) {
+    gap: var(--s6);
   }
 }
 :is(.sommaire, .ressources-theme) h2 {
@@ -216,9 +241,24 @@
   color: var(--ink);
   text-decoration: underline;
 }
-.ressources-theme a[aria-current="page"] {
+.ressources-theme a[aria-current="page"],
+.sommaire a[aria-current="location"] {
+  margin-left: calc(-1 * var(--s3) - 1px);
+  padding-left: var(--s3);
   color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+/* Le sommaire ne passe pas en gras au défilement : un titre qui passe à deux lignes ferait sauter la liste. */
+.ressources-theme a[aria-current="page"] {
   font-weight: 700;
+}
+.sommaire li[data-niveau="3"] a[aria-current="location"] {
+  margin-left: calc(-2 * var(--s3) - 1px);
+  padding-left: calc(2 * var(--s3));
+}
+.sommaire li[data-niveau="4"] a[aria-current="location"] {
+  margin-left: calc(-1 * (var(--s3) + var(--s5)) - 1px);
+  padding-left: calc(var(--s3) + var(--s5));
 }
 .suite-lecture {
   display: flex;

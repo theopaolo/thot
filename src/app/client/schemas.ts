@@ -22,14 +22,18 @@ mermaid.initialize({
     "suppressErrorRendering",
     "htmlLabels",
     "flowchart",
+    "look",
     "theme",
     "themeVariables",
     "themeCSS",
     "fontFamily",
   ],
+  look: "classic",
   theme: "base",
-  // Mermaid pose le fond d'une étiquette à 50 % d'opacité : le trait se lirait à travers le mot.
-  themeCSS: ".edgeLabel rect { opacity: 1; }",
+  // Mermaid pose le fond d'une étiquette à 50 % d'opacité et une ombre sur certains nœuds :
+  // Thot reste à plat et garde les étiquettes lisibles.
+  themeCSS:
+    ".edgeLabel rect { opacity: 1; } .node rect, .node polygon, .node circle, .node path, .cluster rect { filter: none !important; }",
   fontFamily: '"Atkinson Hyperlegible", system-ui, sans-serif',
   themeVariables: {
     fontFamily: '"Atkinson Hyperlegible", system-ui, sans-serif',

@@ -160,6 +160,9 @@ export function extraireMarkdown(md: string, titreParDefaut: string): Extraction
   const images: string[] = [];
   let section = titre;
   let bloc = VIDE();
+  // `null` : bloc déjà ouvert par autre chose (paragraphe, tableau ou autre sorte de liste).
+  let liste: "ul" | "ol" | null | undefined;
+  let depart: number | undefined;
   // La longueur du bloc en points de code, tenue à jour : la mesurer à chaque ligne ajoutée
   // relirait tout le bloc.
   let taille = 0;
@@ -170,9 +173,13 @@ export function extraireMarkdown(md: string, titreParDefaut: string): Extraction
         section,
         ...(bloc.codes.length && { codes: bloc.codes }),
         ...(bloc.gras.length && { gras: bloc.gras }),
+        ...(liste && { liste }),
+        ...(liste === "ol" && depart !== undefined && { depart }),
       });
     }
     bloc = VIDE();
+    liste = undefined;
+    depart = undefined;
     taille = 0;
   };
   // Une ligne de plus dans le bloc courant, ou la suite de la dernière quand `nouvelle` est faux.
@@ -218,6 +225,8 @@ export function extraireMarkdown(md: string, titreParDefaut: string): Extraction
     else if (/^[\s|:-]+$/.test(t) && t.includes("|") && t.includes("-")) continue;
     else if (/^ {0,3}\[[^\]]+\]:\s*\S/.test(ligne)) continue;
     else if (t.startsWith("|")) {
+      liste = null;
+      depart = undefined;
       const cellules = t.replace(/^\||\|$/g, "").split("|");
       ajouter(
         joindre(
@@ -229,9 +238,26 @@ export function extraireMarkdown(md: string, titreParDefaut: string): Extraction
     } else {
       // Le motif n'a pas de `$`, qui ferait relire une ligne coupée par U+2028 à chaque blanc
       // rendu. La longueur lue le remplace.
-      const puce = ligne.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)/);
+      const puce = ligne.match(/^\s*(?:[-*+]|(\d+)[.)])\s+(.*)/);
       const item = puce?.[0].length === ligne.length ? puce : null;
-      ajouter(lisible(item ? item[1] : ligne.replace(/^\s{0,3}(?:>\s?)+/, ""), images), !!item);
+      const rendu = lisible(item ? item[2] : ligne.replace(/^\s{0,3}(?:>\s?)+/, ""), images);
+      if (rendu.texte) {
+        if (item) {
+          const sorte = item[1] !== undefined ? "ol" : "ul";
+          if (!bloc.texte) {
+            liste = sorte;
+            const n = item[1] !== undefined ? Number(item[1]) : 1;
+            depart = sorte === "ol" && Number.isSafeInteger(n) && n !== 1 ? n : undefined;
+          } else if (liste !== sorte) {
+            liste = null;
+            depart = undefined;
+          }
+        } else if (!bloc.texte) {
+          liste = null;
+          depart = undefined;
+        }
+      }
+      ajouter(rendu, !!item);
     }
   }
   fermer();

@@ -111,11 +111,14 @@ légende. Un dessin qui échoue laisse le code déplié. Le lecteur colore le co
 Shiki connaît, sans changer le texte du bloc. Le front matter fournit le titre et l'ordre de
 lecture (`order`), ses autres clés sont ignorées. Les images liées ne sont pas jointes, un avertissement les nomme.
 
-Le lecteur garde les lignes d'un bloc : une liste extraite garde une entrée par ligne. Un bloc
+Le lecteur garde les lignes d'un bloc : une liste extraite garde une entrée par ligne. En Markdown,
+sa sorte (`ul` ou `ol`) et le premier numéro d'une liste numérotée qui ne commence pas à 1 (`depart`)
+sont notés hors du texte pour que le lecteur la rende en liste HTML (`<ol start="…">`), sans
+changer le texte du bloc ni ses offsets. Un bloc
 dont toutes les lignes ont le même nombre de cellules séparées par « | » s'affiche en tableau,
 sa première ligne en en-tête. Le texte du bloc et ses offsets ne changent pas. La feuille d'un
-passage cité rend les blocs qui le portent comme le lecteur, si bien qu'une ligne de tableau citée
-reste dans son tableau.
+passage cité rend les blocs qui le portent comme le lecteur, si bien qu'une ligne de tableau ou
+d'une liste citée reste dans son tableau ou sa liste.
 
 Une page HTML se lit comme le navigateur l'affiche, et seul son `<main>` compte quand elle en a
 un. Scripts, styles, menus `<nav>`, boutons, listes de choix, zones de saisie et figures SVG

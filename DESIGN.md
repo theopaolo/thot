@@ -373,7 +373,7 @@ téléphone et `gouttiere-large` à partir de 900px. Une section s'ouvre par un 
 cadre autour.
 
 Côté élève, la page est centrée et limitée à 76rem. Un document tient dans 52rem et ses paragraphes
-dans la mesure. À partir de 75rem, le sommaire du texte se colle à droite. À partir de 85rem, les
+dans la mesure. À partir de 75rem, le sommaire du texte se colle à droite. À partir de 80rem, les
 ressources du thème prennent une troisième colonne à gauche.
 
 Le chat garde une colonne de 48rem au plus. À partir de 1180px, la source citée s'ouvre dans une
@@ -493,7 +493,9 @@ déconnexion.
 
 Le fil d'Ariane de la vue Dossiers sépare ses éléments par une barre oblique graphite et met
 l'élément courant en gras. Le sommaire du lecteur aligne des liens graphite contre un filet
-vertical. La page d'une série reprend ce sommaire comme index de ses questions, collé à droite à
+vertical ; la section en cours de lecture passe à l'encre avec un liseré de 3px (sans passer en
+gras pour éviter qu'un titre ne passe à deux lignes au défilement), et la ressource courante du
+thème porte ce même liseré en gras. La page d'une série reprend ce sommaire comme index de ses questions, collé à droite à
 partir de 75rem : chaque lien donne le numéro et le type de la question, puis « À revoir » ou « À
 vérifier » quand elle demande d'agir. Dans le sommaire d'un cours, un chapitre lu montre son numéro dans une pastille d'encre,
 et le chapitre ouvert porte un liseré de 3px. Les liens précédent et suivant ferment le texte sous

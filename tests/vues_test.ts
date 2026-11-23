@@ -185,6 +185,52 @@ test("un bloc tableau se rend en tableau, un passage à cheval sur deux cellules
   assertStringIncludes(String(await liste), '<p id="b2" class="lignes">un | deux\ntrois');
 });
 
+test("un bloc liste se rend en ul ou ol, avec gras, code et passage à cheval sur deux entrées", async () => {
+  const texte = "le modèle propose\nle harness orchestre";
+  const aGras = texte.indexOf("modèle");
+  const aCode = texte.indexOf("harness");
+  const [ul, ol, suite] = texteDocument(
+    [
+      {
+        id: "b1",
+        texte,
+        section: "S",
+        debut: 10,
+        fin: 10 + texte.length,
+        liste: "ul",
+        gras: [[aGras, aGras + 6]],
+        codes: [[aCode, aCode + 7]],
+      },
+      {
+        id: "b2",
+        texte: "premier\nsecond",
+        section: "S",
+        debut: 60,
+        fin: 74,
+        liste: "ol",
+      },
+      {
+        id: "b3",
+        texte: "troisième",
+        section: "S",
+        debut: 76,
+        fin: 85,
+        liste: "ol",
+        depart: 3,
+      },
+    ],
+    [10 + texte.indexOf("propose"), 10 + texte.indexOf("harness") + 7],
+    2,
+    "S",
+  );
+  assertStringIncludes(
+    String(await ul),
+    '<ul id="b1"><li>le <strong>modèle</strong> <mark id="passage">propose</mark></li><li><mark>le </mark><code><mark>harness</mark></code> orchestre</li></ul>',
+  );
+  assertStringIncludes(String(await ol), '<ol id="b2"><li>premier</li><li>second</li></ol>');
+  assertStringIncludes(String(await suite), '<ol id="b3" start="3"><li>troisième</li></ol>');
+});
+
 test("le code en ligne se rend en code, un passage qui le traverse s'y coupe sans le scinder", async () => {
   const texte = "Garde tool_calls en mémoire.";
   const a = texte.indexOf("tool_calls");

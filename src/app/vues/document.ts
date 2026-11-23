@@ -63,6 +63,17 @@ function cellules(texte: string) {
   );
 }
 
+/** Les entrées d'un bloc liste, en offsets du bloc. */
+function elementsListe(texte: string) {
+  let p = 0;
+  return texte.split("\n").map((ligne) => {
+    const debut = p;
+    const fin = debut + longueur(ligne);
+    p = fin + 1;
+    return [debut, fin] as const;
+  });
+}
+
 type FormuleBloc = { debut: number; fin: number; tex: string; bloc: boolean };
 
 /**
@@ -230,6 +241,18 @@ export const texteDocument = (
               )}</tr>`,
           )}</tbody>
         </table></div>
+      `;
+    }
+    if (b.liste) {
+      const balise = b.liste === "ol" ? "ol" : "ul";
+      const depart =
+        balise === "ol" && Number.isInteger(b.depart) && b.depart !== 1
+          ? ` start="${b.depart}"`
+          : "";
+      return html`
+        ${titre}${raw(`<${balise} id="${b.id}"${depart}>`)}${elementsListe(b.texte).map(
+          ([a, z]) => html`<li>${marquer(b.texte, a, z, m, b.codes, f, b.gras)}</li>`,
+        )}${raw(`</${balise}>`)}
       `;
     }
     // Une liste extraite garde une entrée par ligne : les lignes restent des lignes à l'écran.

@@ -566,9 +566,58 @@ snake_case et 2 * 3 * 4 ne sont pas des emphases, ni a < b. Un **gras ouvert pui
     ],
   );
   assertEquals(ext.parties[3].codes, [[0, 19]]);
+  assertEquals(ext.parties[3].liste, "ol");
   assertEquals(ext.avertissements, [
     "Images liées, non jointes à la source : img/branches, img/logo.svg.",
   ]);
+});
+
+test("Markdown: une liste note sa sorte hors du texte, sans bouger les offsets", () => {
+  const md = [
+    "# T",
+    "",
+    "- le **modèle** propose",
+    "  une suite",
+    "- le `harness` orchestre",
+    "",
+    "1. premier",
+    "2) second",
+    "",
+    "1. aéré un",
+    "",
+    "2. aéré deux",
+    "",
+    "0. zéro",
+    "",
+    "Intro sans ligne vide :",
+    "- pas une liste seule",
+    "",
+    "- puce",
+    "1. puis chiffre",
+  ].join("\n");
+  const ext = extraireMarkdown(md, "T");
+  const blocs = assembler(ext.parties).blocs.slice(1);
+  assertEquals(
+    blocs.map((b) => [b.liste, b.depart, b.texte]),
+    [
+      ["ul", undefined, "le modèle propose une suite\nle harness orchestre"],
+      ["ol", undefined, "premier\nsecond"],
+      ["ol", undefined, "aéré un"],
+      ["ol", 2, "aéré deux"],
+      ["ol", 0, "zéro"],
+      [undefined, undefined, "Intro sans ligne vide :\npas une liste seule"],
+      [undefined, undefined, "puce\npuis chiffre"],
+    ],
+  );
+  assertEquals(
+    blocs[0].gras?.map(([a, z]) => tranche(blocs[0].texte, a, z)),
+    ["modèle"],
+  );
+  assertEquals(
+    blocs[0].codes?.map(([a, z]) => tranche(blocs[0].texte, a, z)),
+    ["harness"],
+  );
+  assert(coherent(assembler(ext.parties)));
 });
 
 test("Markdown: un front matter qui ne se ferme pas dans le début du fichier n'en est pas un", () => {

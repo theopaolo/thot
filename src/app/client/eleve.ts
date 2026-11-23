@@ -147,6 +147,39 @@ function renommer(form: HTMLFormElement, ouvrir: boolean) {
   }
 }
 
+let rafSommaire = 0;
+
+/** Marque dans le sommaire collé la section en cours de lecture (`aria-current="location"`). */
+function suivreSommaire() {
+  const sommaire = document.querySelector<HTMLElement>(".sommaire");
+  if (!sommaire || !sommaire.offsetParent) return;
+  const liens = [...sommaire.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+  const sections = liens
+    .map((lien) => ({ lien, cible: document.getElementById(lien.getAttribute("href")!.slice(1)) }))
+    .filter((s): s is { lien: HTMLAnchorElement; cible: HTMLElement } => s.cible !== null);
+  if (!sections.length) return;
+  const enBas = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  let actif = enBas ? sections.at(-1)!.lien : sections[0].lien;
+  if (!enBas) {
+    for (const s of sections) {
+      if (s.cible.getBoundingClientRect().top <= 120) actif = s.lien;
+      else break;
+    }
+  }
+  for (const { lien } of sections) {
+    if (lien === actif) {
+      if (lien.getAttribute("aria-current") !== "location") {
+        lien.setAttribute("aria-current", "location");
+        if (sommaire.scrollHeight > sommaire.clientHeight) {
+          lien.scrollIntoView({ block: "nearest" });
+        }
+      }
+    } else if (lien.hasAttribute("aria-current")) {
+      lien.removeAttribute("aria-current");
+    }
+  }
+}
+
 export function installerEleve() {
   // Le statut « Conversation archivée » vient de l'adresse : il ne revient pas à l'actualisation.
   const adresse = new URL(location.href);
@@ -193,11 +226,21 @@ export function installerEleve() {
     () => {
       const aller = document.querySelector<HTMLElement>("[data-aller-reponse]");
       if (aller && presDeLaFin()) aller.hidden = true;
+      const sommaire = document.querySelector<HTMLElement>(".sommaire");
+      if (!rafSommaire && sommaire?.offsetParent) {
+        rafSommaire = requestAnimationFrame(() => {
+          rafSommaire = 0;
+          suivreSommaire();
+        });
+      }
     },
     { passive: true },
   );
   document.addEventListener("htmx:load", (event) => {
-    if (event.target instanceof Element) ouvrirConversation(event.target);
+    if (event.target instanceof Element) {
+      ouvrirConversation(event.target);
+      suivreSommaire();
+    }
   });
   // La fin du texte d'une ressource, une fois à l'écran, la marque lue. Un envoi perdu se refait
   // à la prochaine ouverture.
