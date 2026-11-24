@@ -129,14 +129,34 @@ const lienNav = (href: string, libelle: unknown, nom: Icone, actuel: boolean, bo
       hx-boost="${boost ? "true" : "false"}">${icone(nom)}<span>${libelle}</span></a>
   `;
 
-const compteMenu = (c: Compte) =>
+const compteMenu = (c: Compte, chemin = "", personnel = false) =>
   html`
     <details class="compte">
       <summary>${c.nom}</summary>
-      <form method="post" action="/deconnexion">
-        ${c.renouveler_mdp ? "" : html`<p><a href="/mot-de-passe">Mot de passe</a></p>`}
-        <button class="lien">${icone("sign-out")}Se déconnecter</button>
-      </form>
+      <div class="compte-menu">
+        ${
+          !c.renouveler_mdp && c.role === "enseignant"
+            ? html`<a href="/prof" hx-boost="false">${icone("arrow-left")}${
+                personnel ? "Gérer mes documents" : "Espace enseignant"
+              }</a>`
+            : ""
+        }
+        ${
+          !c.renouveler_mdp && c.administrateur
+            ? html`<a href="/administration" hx-boost="false" aria-current="${
+                chemin === "/administration" ? "page" : "false"
+              }">${icone("sidebar-simple")}Administration</a>`
+            : ""
+        }
+        ${
+          c.renouveler_mdp
+            ? ""
+            : html`<a href="/mot-de-passe" hx-boost="false">${icone("pencil-simple")}Mot de passe</a>`
+        }
+        <form method="post" action="/deconnexion">
+          <button class="lien">${icone("sign-out")}Se déconnecter</button>
+        </form>
+      </div>
     </details>
   `;
 
@@ -168,29 +188,7 @@ const navEleve = (c: Compte, chemin: string, personnel: boolean) =>
         "chat-circle",
         chemin.startsWith("/eleve/chat") || chemin.startsWith("/eleve/conversations"),
       )}
-      ${
-        c.role === "enseignant"
-          ? lienNav(
-              "/prof",
-              personnel ? "Gérer mes documents" : "Espace enseignant",
-              "arrow-left",
-              false,
-              false,
-            )
-          : ""
-      }
-      ${
-        c.administrateur
-          ? lienNav(
-              "/administration",
-              "Administration",
-              "sidebar-simple",
-              chemin === "/administration",
-              false,
-            )
-          : ""
-      }
-      ${compteMenu(c)}
+      ${compteMenu(c, chemin, personnel)}
     </nav>
   `;
 

@@ -98,10 +98,27 @@ export const chat = (f: Fil) => {
       )}</div></nav>
       <section class="chat-principal" aria-labelledby="titre-chat">
         <div class="tete-conversation">
-          <p class="liens-conversations">
-            <a href="/eleve/conversations">Conversations</a>
-            <a href="/eleve/chat/nouvelle">Nouvelle</a>
-          </p>
+          <div class="barre-conversation">
+            <div class="liens-conversations">
+              <a href="/eleve/conversations">${icone("list")}Conversations</a>
+              <a href="/eleve/chat/nouvelle">${icone("plus")}Nouvelle</a>
+            </div>
+            ${
+              conv && !conv.archivee
+                ? html`
+                <button type="button" class="actions-conversation" popovertarget="menu-conversation"
+                  aria-label="Actions de la conversation" title="Actions de la conversation"
+                  style="anchor-name: --menu-conversation">${icone("dots-three")}</button>
+                <div id="menu-conversation" popover class="menu-actions droite" style="position-anchor: --menu-conversation">
+                  <button type="button" data-renommer>${icone("pencil-simple")}Renommer</button>
+                  <form method="post" action="/eleve/chat/${conv.id}/archiver">
+                    <button>${icone("tray")}Archiver</button>
+                  </form>
+                </div>
+              `
+                : ""
+            }
+          </div>
           ${f.statut ? html`<p role="status">${f.statut}</p>` : ""}
           <h1 id="titre-chat" tabindex="-1" ${
             titreRepete ? html`class="visuellement-cache"` : ""
@@ -110,7 +127,7 @@ export const chat = (f: Fil) => {
             conv && !conv.archivee
               ? html`
               <form class="renommer" method="post" action="/eleve/chat/${conv.id}/renommer" hidden
-                data-focus="[data-renommer]">
+                data-focus=".actions-conversation">
                 <label for="titre-conversation">Titre de la conversation</label>
                 <div class="saisie">
                   <input type="text" id="titre-conversation" name="titre" value="${conv.titre}"
@@ -119,12 +136,6 @@ export const chat = (f: Fil) => {
                   <button type="button" data-annuler-renommer>Annuler</button>
                 </div>
               </form>
-              <div class="actions-conversation">
-                <button type="button" class="lien" data-renommer>Renommer</button>
-                <form method="post" action="/eleve/chat/${conv.id}/archiver">
-                  <button class="lien">Archiver</button>
-                </form>
-              </div>
             `
               : ""
           }

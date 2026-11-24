@@ -168,8 +168,12 @@ export function routesChat(app: Hono<Env>, w: Web) {
     const cat = Domaines.catalogueVisible(db, lu(c));
     const termes = libelles(db);
     // Une nouvelle conversation part du périmètre choisi, sinon de celui de la dernière.
+    const q = c.req.query();
     const p: Perimetre = conv ??
-      (Object.hasOwn(c.req.query(), "matiere_id") || Object.hasOwn(c.req.query(), "matieres")
+      (Object.hasOwn(q, "matiere_id") ||
+      Object.hasOwn(q, "cours_id") ||
+      Object.hasOwn(q, "theme_id") ||
+      Object.hasOwn(q, "matieres")
         ? scope(c)
         : Conversations.dernierPerimetre(db, compte)) ?? {
         matiere_id: "",

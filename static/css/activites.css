@@ -218,44 +218,9 @@ details.reglages-activite {
 .question-prof > :is(p, ol, ul) {
   max-width: var(--measure);
 }
-/* Sous une question : « Modifier », puis un menu pour les autres actions. */
+/* Sous une question : « Modifier », puis le menu d'actions partagé élargi pour le déplacement. */
 .menu-question {
   min-width: 18rem;
-  padding: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 2px 8px rgb(28 24 21 / 0.08);
-}
-.menu-question:popover-open {
-  display: grid;
-}
-@supports (position-area: bottom) {
-  .menu-question {
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block;
-    inset: auto;
-    margin: var(--s1) 0;
-  }
-}
-.menu-question button {
-  justify-content: flex-start;
-  border-color: transparent;
-  background: none;
-}
-.menu-question button:hover {
-  border-color: transparent;
-  background: var(--surface-tinted);
-}
-.menu-question button.danger:hover {
-  background: var(--rose-surface);
-}
-.menu-question .filet,
-.menu-question .filet:hover {
-  margin-top: var(--s1);
-  border-top-color: var(--line);
-  border-radius: 0;
 }
 .deplacer {
   display: flex;

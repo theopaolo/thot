@@ -1,7 +1,48 @@
 /* Sommaire du cours et progression de lecture */
 .sommaire-cours,
-.liste-cours {
+.liste-cours,
+.eleve-entete,
+.eleve-outils {
   max-width: 44rem;
+}
+.eleve-entete.grille,
+.eleve-outils.grille {
+  max-width: none;
+}
+.eleve-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  margin-bottom: var(--s3);
+}
+.eleve-entete h1 {
+  margin: 0;
+}
+.eleve-entete .biblio-outils {
+  margin: 0;
+}
+.eleve-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+@media (max-width: 640px) {
+  .eleve-outils {
+    flex-wrap: nowrap;
+    gap: var(--s2);
+  }
+  .eleve-outils .champ-cours {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .eleve-outils .choix-cours {
+    min-width: 0;
+    width: 100%;
+    gap: var(--s2);
+  }
 }
 .sommaire-cours > h2 {
   margin-bottom: var(--s1);

@@ -22,6 +22,7 @@ import * as EleveLecture from "../vues/eleve-lecture.ts";
 import * as EleveRessources from "../vues/eleve-ressources.ts";
 import * as Domaines from "../domaines.ts";
 import * as Perimetre from "../vues/perimetre.ts";
+import { icone } from "../icones.ts";
 import * as Activites from "../activites.ts";
 import * as PratiqueVue from "../vues/pratique.ts";
 import * as Lectures from "../lectures.ts";
@@ -76,16 +77,18 @@ export function routesEleve(app: Hono<Env>, w: Web) {
     );
     const prenom = c.get("compte").nom.split(" ")[0];
     const cat = Domaines.catalogueVisible(db, lu(c));
-    const filtresDomaines = Perimetre.filtre(cat, scope(c), "/eleve", libelles(db), {
-      vue: c.req.query("vue") ?? "",
-    });
+    const p = scope(c);
+    const vue = c.req.query("vue") ?? "";
+    const enGrille = vue === "grille";
+    const dansPerimetre = Boolean(p.cours_id || p.theme_id || p.matiere_id);
+    const termes = libelles(db);
     const generique =
-      visibles.every((r) => r.profil === "general") || Object.values(scope(c)).some(Boolean);
+      visibles.every((r) => r.profil === "general") || Object.values(p).some(Boolean);
     const mention = mentionLecteurs(c);
     const activites = Activites.avecAvancement(
       db,
       c.get("compte"),
-      Activites.activitesEleve(db, c.get("compte"), scope(c).cours_id, scope(c).matiere_id),
+      Activites.activitesEleve(db, c.get("compte"), p.cours_id, p.matiere_id),
     );
     // La liste rangée par cours met les activités sous leur cours. L'accueil par chapitres, sans
     // titre de cours, les liste après ses chapitres.
@@ -94,35 +97,71 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       // Un enseignant qui ne trouve rien à lire ici a souvent des ressources à relire avant.
       const aRelire =
         !visibles.length && c.get("compte").role === "enseignant" ? nombreARelire(db, lu(c)) : 0;
-      const titre = personnel ? "Mes documents" : "Ressources";
+      const coursChoisi = cat.cours.find((x) => x.id === p.cours_id);
+      const themeChoisi = cat.themes.find((x) => x.id === p.theme_id);
+      const matiereChoisie = cat.matieres.find((m) => m.id === p.matiere_id);
+      const titreBase = personnel ? "Mes documents" : "Ressources";
+      const titre = p.theme_id
+        ? (themeChoisi?.nom ?? titreBase)
+        : p.cours_id
+          ? (coursChoisi?.nom ?? titreBase)
+          : p.matiere_id
+            ? (matiereChoisie?.nom ?? titreBase)
+            : titreBase;
+      const montrerSelect = (!enGrille && dansPerimetre) || cat.matieres.length > 1;
+      const filtresEleve = Perimetre.filtre(
+        cat,
+        p,
+        "/eleve",
+        termes,
+        { vue },
+        {
+          select: montrerSelect,
+          classe: enGrille ? "eleve-outils grille" : "eleve-outils",
+        },
+      );
+      const lienQuestion = new URLSearchParams(Object.entries(p).filter(([, v]) => v)).toString();
+      const boutonQuestion = dansPerimetre
+        ? html`<a class="bouton" href="/eleve/chat/nouvelle?${lienQuestion}">${icone(
+            "chat-circle",
+          )}Poser une question dessus</a>`
+        : "";
       return c.html(
         rendre(
           c,
           titre,
-          html`<h1>${titre}</h1>
-          <p class="sous-titre">${
-            personnel
-              ? "Tes ressources certifiées. Thot répond à tes questions en citant uniquement ces ressources."
-              : "Les ressources publiées par tes enseignants. Thot répond à tes questions en citant uniquement ces ressources."
-          }</p>${filtresDomaines}
-          <form method="post" action="/eleve/questions" class="question-rapide">
-            ${Perimetre.champsScope(scope(c))}${EleveCommun.cleEnvoi()}
-            <label for="texte">Une question sur ces ressources ?</label>
-            <div class="saisie"><input type="text" id="texte" name="texte" required maxlength="1000"><button>Demander</button></div>
-            ${mention ? html`<small>${mention}</small>` : ""}
-          </form>
+          html`${
+            montrerSelect
+              ? html`<div class="eleve-entete${enGrille ? " grille" : ""}">
+                  <h1>${titre}</h1>
+                  ${boutonQuestion}
+                </div>${filtresEleve}`
+              : html`<div class="eleve-entete${enGrille ? " grille" : ""}">
+                  <h1>${titre}</h1>
+                  <div class="eleve-actions">${boutonQuestion}${filtresEleve}</div>
+                </div>${
+                  dansPerimetre
+                    ? ""
+                    : html`<p class="sous-titre">${
+                        personnel
+                          ? "Tes ressources certifiées. Thot répond à tes questions en citant uniquement ces ressources."
+                          : "Les ressources publiées par tes enseignants. Thot répond à tes questions en citant uniquement ces ressources."
+                      }</p>`
+                }`
+          }
           ${
-            c.req.query("vue") === "grille"
-              ? EleveRessources.bureauEleve(chapitres, activites, scope(c))
+            enGrille
+              ? EleveRessources.bureauEleve(chapitres, activites, p)
               : EleveRessources.sommaireEleve(
                   chapitres,
                   activites,
-                  scope(c),
+                  p,
                   Lectures.lues(
                     db,
                     c.get("compte").id,
                     visibles.map((r) => r.id),
                   ),
+                  false,
                 )
           }
           ${
@@ -132,13 +171,14 @@ export function routesEleve(app: Hono<Env>, w: Web) {
                 ? html`<p>${aRelire} ressource${aRelire > 1 ? "s attendent leur" : " attend sa"} relecture.
                   <a href="/prof?statut=a_relire">Relire et certifier</a> : Thot ne cite que les
                   ressources certifiées.</p>`
-                : Object.values(scope(c)).some(Boolean)
-                  ? html`<p>Aucune ressource dans ${libelles(db).formes.cours.ce} pour l'instant.</p>`
+                : Object.values(p).some(Boolean)
+                  ? html`<p>Aucune ressource dans ${termes.formes.cours.ce} pour l'instant.</p>`
                   : html`<p>Aucune ressource publiée pour l'instant.</p>`
           }`,
         ),
       );
     }
+    const filtresDomaines = Perimetre.filtre(cat, p, "/eleve", termes, { vue });
     for (const ch of chapitres) {
       ch.questions = suggestionsDuPerimetre(db, lu(c), new Set(ch.sources.map((s) => s.id)));
     }

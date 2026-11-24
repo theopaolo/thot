@@ -32,6 +32,7 @@ export const sommaireEleve = (
   activites: ActiviteCitante[],
   p: Scope,
   lues: Set<string>,
+  avecTitre = true,
 ) => {
   if (p.cours_id || p.theme_id) {
     const choisis = chapitres.filter((ch) =>
@@ -42,6 +43,7 @@ export const sommaireEleve = (
       activites.filter((a) => a.cours_id === choisis[0]?.coursId),
       Boolean(p.theme_id),
       lues,
+      avecTitre,
     );
   }
   const matieres = p.matieres ? idsMatieres(p.matieres) : p.matiere_id ? [p.matiere_id] : [];
@@ -99,6 +101,7 @@ const sommaireCours = (
   activites: ActiviteCitante[],
   dansTheme: boolean,
   lues: Set<string>,
+  avecTitre = true,
 ) => {
   // Un thème qui porte le nom de son cours, souvent celui d'un dossier importé, reste à plat.
   const enGroupe = (ch: ChapitreVue) => !dansTheme && ch.themeId && ch.nom !== ch.cours;
@@ -150,8 +153,8 @@ const sommaireCours = (
   const total = rangs.length;
   const lus = rangs.filter(lu).length;
   const ch = chapitres[0];
-  return html`<section class="sommaire-cours" aria-labelledby="sommaire-cours">
-    <h2 id="sommaire-cours">${dansTheme ? ch.nom : ch.cours}</h2>
+  return html`<section class="sommaire-cours" ${avecTitre ? html`aria-labelledby="sommaire-cours"` : html`aria-label="Sommaire"`}>
+    ${avecTitre ? html`<h2 id="sommaire-cours">${dansTheme ? ch.nom : ch.cours}</h2>` : ""}
     ${dansTheme ? html`<p class="discret"><a href="/eleve?cours_id=${ch.coursId}">${ch.cours}</a></p>` : ""}
     <p class="discret"><span class="chiffres">${total}</span> ${accord(total, "chapitre")}</p>
     ${

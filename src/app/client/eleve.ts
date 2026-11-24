@@ -138,12 +138,14 @@ function ouvrirConversation(racine: Element) {
 function renommer(form: HTMLFormElement, ouvrir: boolean) {
   const tete = form.parentElement!;
   tete.querySelector<HTMLElement>("#titre-chat")!.hidden = ouvrir;
-  tete.querySelector<HTMLElement>(".actions-conversation")!.hidden = ouvrir;
+  const bouton = tete.querySelector<HTMLElement>(".actions-conversation");
+  if (ouvrir) tete.querySelector<HTMLElement>("#menu-conversation")?.hidePopover();
+  if (bouton) bouton.hidden = ouvrir;
   form.hidden = !ouvrir;
   if (ouvrir) form.querySelector("input")?.select();
   else {
     form.reset();
-    tete.querySelector<HTMLElement>("[data-renommer]")?.focus();
+    bouton?.focus();
   }
 }
 

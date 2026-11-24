@@ -8,7 +8,7 @@ import { creerCompte, lireCompte } from "../src/app/comptes.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import * as Conversations from "../src/app/conversations.ts";
 import { connexion, type Db, migrer, purgerMessages } from "../src/app/db.ts";
-import { cours, desinscrire, inscrire, matiere } from "../src/app/domaines.ts";
+import { affiliations, cours, desinscrire, inscrire, matiere, theme } from "../src/app/domaines.ts";
 import { DELAI_PROCHES_MS } from "../src/core/suggestions.ts";
 import { quand } from "../src/app/vues/eleve-conversations.ts";
 import { BONNE, environnement, fauxModeles, publier, session } from "./outils.ts";
@@ -597,6 +597,29 @@ test("quota : la question de trop reçoit 429 et l'attente, une heure plus tard 
     );
     assert(typeof Conversations.poser(db, compte, question) !== "string");
     assertEquals(Conversations.poser(db, compte, question), "quota");
+  } finally {
+    db.close();
+    await rm(dir, { recursive: true });
+  }
+});
+
+test("nouvelle conversation : cours_id et theme_id fixent le périmètre sans matiere_id", async () => {
+  const { db, dir } = await environnement();
+  try {
+    const m = matiere(db, "Informatique");
+    const c = cours(db, m, "Docker");
+    const t = theme(db, c, "Réseaux");
+    const s = await publier(db, "Les conteneurs", c);
+    affiliations(db, s, [{ cours_id: c, theme_id: t }]);
+    const eleve = await session(db, fauxModeles().modeles, "eleve");
+
+    const parCours = await texteDe(eleve, `/eleve/chat/nouvelle?cours_id=${c}`);
+    assertStringIncludes(parCours, "Dans : Informatique / Docker");
+    assertStringIncludes(parCours, `name="cours_id" value="${c}"`);
+
+    const parTheme = await texteDe(eleve, `/eleve/chat/nouvelle?cours_id=${c}&theme_id=${t}`);
+    assertStringIncludes(parTheme, "Dans : Informatique / Docker / Réseaux");
+    assertStringIncludes(parTheme, `name="theme_id" value="${t}"`);
   } finally {
     db.close();
     await rm(dir, { recursive: true });

@@ -61,6 +61,7 @@ document.addEventListener("keydown", (event) => {
     }
   }
   if (event.key === "Escape") {
+    if (document.querySelector(":popover-open")) return;
     const menu = document.querySelector<HTMLDetailsElement>("details.compte[open]");
     if (menu) {
       menu.open = false;

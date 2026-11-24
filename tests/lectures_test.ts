@@ -103,6 +103,9 @@ test("le sommaire d'un cours numérote ses ressources et place ses activités", 
   const sommaire = async () => (await eleve.requete(`/eleve?cours_id=${c}`)).text();
 
   let page = await sommaire();
+  assertStringIncludes(page, "<h1>Docker</h1>");
+  assert(!page.includes('<h2 id="sommaire-cours">'));
+  assertStringIncludes(page, `/eleve/chat/nouvelle?cours_id=${c}`);
   const positions = [
     `/eleve/sources/${intro}"`,
     `/eleve/sources/${images}"`,

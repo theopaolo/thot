@@ -25,10 +25,10 @@ main.page-chat #erreur-reseau {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 48rem;
+  max-width: 42rem;
   min-height: calc(100dvh - 4rem);
   margin: 0 auto;
-  padding: var(--s5) var(--gouttiere) 0;
+  padding: var(--s4) var(--gouttiere) 0;
 }
 #conversation {
   display: flex;
@@ -44,11 +44,22 @@ main.page-chat #erreur-reseau {
   font-weight: 700;
 }
 .reponse {
-  max-width: var(--measure);
+  max-width: none;
 }
 .reponse-note {
   color: var(--ink-muted);
   font-size: 0.875rem;
+}
+.reponse-note.verifiee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.reponse-note.verifiee .icone {
+  color: var(--certified);
 }
 .texte-reponse {
   margin: 0 0 var(--s3);
@@ -162,9 +173,13 @@ main.page-chat #erreur-reseau {
 .idees-reponse {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--s2);
   margin-top: var(--s4);
+}
+.idees-reponse button.idee {
+  width: 100%;
+  justify-content: flex-start;
 }
 /* Hors cours et panne restent calmes: pas de couleur de statut côté élève. */
 .reponse.hors-corpus,
@@ -260,9 +275,29 @@ form.question-form textarea {
 .liste-conversations {
   display: none;
 }
+.barre-conversation {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
 .liens-conversations {
   display: flex;
-  gap: var(--s4);
+  align-items: center;
+  gap: var(--s2);
+}
+.liens-conversations a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.liens-conversations a:hover {
+  background: var(--surface-tinted);
 }
 @media (min-width: 1400px) {
   .chat {
@@ -325,7 +360,7 @@ form.question-form textarea {
   max-width: 44rem;
 }
 .tete-conversation {
-  margin-bottom: var(--s5);
+  margin-bottom: var(--s3);
 }
 /* Le titre reprend souvent la première question : il reste court pour laisser voir la réponse. */
 #titre-chat:not(.visuellement-cache) {
@@ -340,15 +375,22 @@ form.question-form textarea {
 #titre-chat:focus {
   outline: none;
 }
-.actions-conversation {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s4);
+button.actions-conversation {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-muted);
 }
-.actions-conversation form,
+button.actions-conversation:hover {
+  border-color: transparent;
+  background: var(--surface-tinted);
+  color: var(--ink);
+}
 .renommer {
-  margin: 0;
+  margin: var(--s2) 0 0;
 }
 .changement-perimetre {
   margin: 0;
@@ -363,7 +405,7 @@ form.question-form textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--s3);
-  margin-bottom: var(--s2);
+  margin-bottom: var(--s1);
   font-size: 0.875rem;
 }
 #perimetre {
@@ -371,13 +413,52 @@ form.question-form textarea {
   overflow-wrap: anywhere;
 }
 .perimetre summary {
-  min-height: 32px;
+  min-height: 44px;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 .perimetre details[open] {
   flex-basis: 100%;
+}
+@media (max-width: 640px) {
+  .chat-principal {
+    min-height: calc(100dvh - 3.25rem);
+    padding-top: var(--s1);
+  }
+  .tete-conversation {
+    margin-bottom: var(--s2);
+  }
+  #conversation {
+    gap: var(--s3);
+  }
+  .question {
+    padding: var(--s2) var(--s3);
+  }
+  .composeur:has(*:not([hidden])) {
+    padding: var(--s1) 0 var(--s2);
+  }
+  .perimetre {
+    margin-bottom: 0;
+  }
+  form.question-form label,
+  form.question-form button.principal span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  form.question-form textarea {
+    min-height: 44px;
+    padding-block: var(--s2);
+  }
+  form.question-form button.principal {
+    width: 44px;
+    padding: 0;
+  }
 }
 .perimetre form {
   display: grid;

@@ -142,9 +142,11 @@ export const reponse = (
     };
     return html`
       <article class="reponse" id="reponse-${id}">
-        ${(notes.length ? notes : [`Réponse vérifiée dans les ${fc.noms} validé${fc.e}s`]).map(
-          (note) => html`<p class="reponse-note">${note}</p>`,
-        )}
+        ${
+          notes.length
+            ? notes.map((note) => html`<p class="reponse-note">${note}</p>`)
+            : html`<p class="reponse-note verifiee">${icone("check")}Réponse vérifiée dans les ${fc.noms} validé${fc.e}s</p>`
+        }
         <div class="texte-reponse">${(
           r.blocs ?? [{ type: "paragraphe", affirmations: r.affirmations.map((_, n) => n) }]
         ).map(bloc)}</div>

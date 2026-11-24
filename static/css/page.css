@@ -380,3 +380,50 @@ kbd {
   font-weight: 700;
   text-align: center;
 }
+
+/* Menu d'actions dans un popover ancré sous son bouton. Sans ancrage CSS, il s'ouvre au centre. */
+.menu-actions {
+  min-width: 12rem;
+  padding: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgb(28 24 21 / 0.08);
+}
+.menu-actions:popover-open {
+  display: grid;
+}
+@supports (position-area: bottom) {
+  .menu-actions {
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+    margin: var(--s1) 0;
+  }
+  .menu-actions.droite {
+    position-area: bottom span-left;
+  }
+}
+.menu-actions form {
+  margin: 0;
+}
+.menu-actions button {
+  width: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: none;
+}
+.menu-actions button:hover {
+  border-color: transparent;
+  background: var(--surface-tinted);
+}
+.menu-actions button.danger:hover {
+  background: var(--rose-surface);
+}
+.menu-actions .filet,
+.menu-actions .filet:hover {
+  margin-top: var(--s1);
+  border-top-color: var(--line);
+  border-radius: 0;
+}

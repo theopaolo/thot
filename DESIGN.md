@@ -376,7 +376,7 @@ Côté élève, la page est centrée et limitée à 76rem. Un document tient dan
 dans la mesure. À partir de 75rem, le sommaire du texte se colle à droite. À partir de 80rem, les
 ressources du thème prennent une troisième colonne à gauche.
 
-Le chat garde une colonne de 48rem au plus. À partir de 1180px, la source citée s'ouvre dans une
+Le chat garde une colonne de 42rem au plus. À partir de 1180px, la source citée s'ouvre dans une
 colonne à droite (40 % de la largeur, 26rem au moins). À partir de 1400px, la liste des
 conversations prend 16rem à gauche. Sous 1180px, la source et le lecteur s'ouvrent dans une feuille
 basse, si bien que la phrase qui cite reste visible au-dessus de son passage. La page chapitre
@@ -477,14 +477,18 @@ teintés à l'encre. Dans une ligne de liste, un libellé autour de la case lui 
 vignette, que le cadre rognerait sinon.
 
 Le composeur du chat reste collé en bas de l'écran, et sa zone de texte grandit avec son contenu
-jusqu'à 8rem. Une zone de dépôt passe à l'encre sur fond passe-partout quand un fichier survole la
-page.
+jusqu'à 8rem. Sous 640px, son libellé et le texte du bouton d'envoi restent lus par les lecteurs
+d'écran tandis que l'invite du champ et la flèche d'envoi gagnent de la hauteur pour la réponse.
+Une zone de dépôt passe à l'encre sur fond passe-partout quand un fichier survole la page.
 
 ### Navigation
 
-L'en-tête élève place la marque à gauche, puis la recherche et des liens cernés de 44px. Le lien de
-la page courante est rempli d'encre. Sous 640px, les liens perdent leur cadre et leur icône et
-prennent un libellé court, et la recherche passe sur sa propre ligne.
+L'en-tête élève place la marque à gauche, puis la recherche et les deux liens de l'espace
+(Ressources et Poser une question) en boutons cernés de 44px, suivis du menu du compte qui
+regroupe le changement d'espace (Espace enseignant, Administration), le mot de passe et la
+déconnexion. Le lien de la page courante est rempli d'encre. Sous 640px, les liens perdent leur
+cadre et leur icône et prennent un libellé court, et la recherche passe sur sa propre ligne (et
+s'efface sur la page du chat pour laisser la place à la réponse).
 
 Le rail enseignant aligne des liens de 44px avec icône et libellé. Un long nom d'instance passe à
 la ligne et le bouton qui replie le rail reste dans sa colonne. Un lien prend le fond feuille au
@@ -503,7 +507,9 @@ un filet.
 
 ### Citation
 
-La citation relie une phrase de Thot au passage qui la prouve. C'est un petit bouton cerné glissé
+Au-dessus d'une réponse citée, une ligne en gras précédée de la coche verte confirme qu'elle a été
+vérifiée dans les ressources du cours. La citation relie ensuite chaque phrase de Thot au passage
+qui la prouve. C'est un petit bouton cerné glissé
 dans la ligne, avec l'icône guillemets et le numéro en chiffres tabulaires, et sa zone de clic
 atteint 44px. Ouverte, elle prend le fond surlignage pâle et un filet jaune, et le passage s'ouvre
 dans la colonne source ou dans la feuille basse. La feuille rend les blocs qui portent le passage
@@ -549,11 +555,12 @@ passe en blanc sur encre.
 
 ### Menu d'actions
 
-Sous une question d'activité, « Modifier » reste visible et « Autres actions », icône trois points,
-ouvre les autres actions dans un popover ancré sous son bouton, ou au centre sans ancrage CSS. Le
-menu est une feuille cernée avec l'ombre menu. Ses boutons gardent icône et libellé et une cible de
-44px, sans cadre, avec le passe-partout au survol et un filet entre les groupes. L'action qui
-efface reste rouge, avec le rose pâle au survol.
+Sous une question d'activité (« Autres actions ») ou en tête d'une conversation (icône trois points
+à droite de la barre « Conversations » / « Nouvelle »), les actions secondaires s'ouvrent dans un
+popover ancré sous son bouton, ou au centre sans ancrage CSS. Le menu est une feuille cernée avec
+l'ombre menu. Ses boutons gardent icône et libellé et une cible de 44px, sans cadre, avec le
+passe-partout au survol et un filet entre les groupes. L'action qui efface reste rouge, avec le rose
+pâle au survol.
 
 ### Avancement d'une série
 

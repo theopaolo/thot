@@ -226,15 +226,13 @@ test("l'élève apprend qui lit ses questions, sauf en mode personnel", async ()
     cours(db, matiere(db, "Physique"), "Optique");
     const inscrit = await session(db, fauxModeles().modeles, "eleve");
     const libre = await session(db, fauxModeles().modeles, "eleve", false);
-    for (const chemin of ["/eleve", "/eleve/chat"]) {
-      assertStringIncludes(
-        await (await inscrit.requete(chemin)).text(),
-        "Les enseignants de tes cours lisent tes questions.",
-      );
-      const sans = await (await libre.requete(chemin)).text();
-      assertStringIncludes(sans, "Les enseignants lisent tes questions.");
-      assert(!sans.includes("de tes cours"));
-    }
+    assertStringIncludes(
+      await (await inscrit.requete("/eleve/chat")).text(),
+      "Les enseignants de tes cours lisent tes questions.",
+    );
+    const sans = await (await libre.requete("/eleve/chat")).text();
+    assertStringIncludes(sans, "Les enseignants lisent tes questions.");
+    assert(!sans.includes("de tes cours"));
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -243,11 +241,9 @@ test("l'élève apprend qui lit ses questions, sauf en mode personnel", async ()
   try {
     configurerInstance(perso.db, "Mon étude", "personal");
     const moi = await session(perso.db, fauxModeles().modeles, "enseignant");
-    for (const chemin of ["/eleve", "/eleve/chat"]) {
-      const r = await moi.requete(chemin);
-      assertEquals(r.status, 200);
-      assert(!(await r.text()).includes("lisent tes questions"));
-    }
+    const r = await moi.requete("/eleve/chat");
+    assertEquals(r.status, 200);
+    assert(!(await r.text()).includes("lisent tes questions"));
   } finally {
     perso.db.close();
     await rm(perso.dir, { recursive: true });

@@ -51,7 +51,7 @@ export const filtre = (
   action: string,
   l: Libelles,
   garder: Record<string, string> = {},
-  { tout = TOUT, themes = true } = {},
+  { tout = TOUT, themes = true, select = true, classe = "" } = {},
 ) => {
   const lien = (champs: Record<string, string>) => {
     const q = new URLSearchParams(Object.entries(garder).filter(([, v]) => v));
@@ -74,9 +74,9 @@ export const filtre = (
   const vue = garder.vue ?? "";
   const portee = Object.fromEntries(Object.entries(p).filter(([, v]) => v));
   return html`
-    <div class="biblio-outils">
+    <div class="biblio-outils${classe ? ` ${classe}` : ""}">
       ${
-        cat.cours.length || choisi !== tout
+        select && (cat.cours.length || choisi !== tout)
           ? html`
         <div class="champ-cours">
           <span class="etiquette" id="etiquette-cours">${l.cours}</span>

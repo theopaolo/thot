@@ -114,7 +114,7 @@ const actions = (d: DetailProf, n: number, q: Question, i: number) => {
     <input type="hidden" name="revision" value="${a.revision}">
     <a class="bouton" href="/prof/activites/${a.id}?modifier=${id}#q-${id}">${icone("pencil-simple")}Modifier</a>
     <button type="button" popovertarget="menu-${q.id}" style="anchor-name: --menu-${i}">${icone("dots-three")}Autres actions</button>
-    <div id="menu-${q.id}" popover class="menu-question" style="position-anchor: --menu-${i}">
+    <div id="menu-${q.id}" popover class="menu-actions menu-question" style="position-anchor: --menu-${i}">
       <button formaction="${base}/dupliquer">${icone("copy")}Dupliquer</button>
       <button formaction="${base}/regenerer">${icone("arrows-clockwise")}Proposer une autre question</button>
       <button formaction="${base}/monter" class="filet" ${i === 0 ? "disabled" : ""}>${icone("arrow-up")}Monter</button>
