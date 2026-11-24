@@ -30,6 +30,11 @@
 body.prof .avancement {
   background: var(--bg-office);
 }
+/* Quand l'avancement précède la série, son filet remplace celui de la première question. */
+.avancement + .serie > .question-serie:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
 /* Une question visée par son ancre ne passe pas sous l'avancement. */
 .question-serie {
   scroll-margin-top: 3rem;

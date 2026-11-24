@@ -235,6 +235,58 @@ button.rail-bascule:hover {
   color: var(--ink);
 }
 
+.rail > .discret {
+  margin: 0 0 var(--s4);
+}
+.rail nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.rail nav a,
+.rail-pied > a,
+.rail-pied button.lien {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.rail nav a:hover,
+.rail-pied > a:hover,
+.rail-pied button.lien:hover {
+  background: var(--surface);
+}
+/* Le liseré d'encre marque la page courante sans la couleur, le jaune pâle la double. */
+.rail nav a[aria-current="page"] {
+  background: var(--yellow-surface);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.rail-pied {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-top: auto;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.rail-pied strong {
+  padding: var(--s2) var(--s3) var(--s1);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+.rail-pied form {
+  margin: 0;
+}
+
 /* Rail replié: des icônes seules, le libellé apparaît en bulle au survol et reste lu par les lecteurs d'écran. */
 @media (min-width: 901px) {
   body.prof.rail-replie {
@@ -261,7 +313,7 @@ button.rail-bascule:hover {
   }
   .rail-replie .rail nav a,
   .rail-replie .rail-pied > a,
-  .rail-replie .rail-pied button {
+  .rail-replie .rail-pied button.lien {
     position: relative;
     justify-content: center;
     width: 44px;
@@ -293,46 +345,6 @@ button.rail-bascule:hover {
   .rail-replie .rail-pied {
     align-items: center;
   }
-}
-.rail > .discret {
-  margin: 0 0 var(--s4);
-}
-.rail nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-}
-.rail nav a,
-.rail-pied > a {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  min-height: 44px;
-  padding: 0 var(--s3);
-  border-radius: var(--radius);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.rail nav a:hover,
-.rail-pied > a:hover {
-  background: var(--surface);
-}
-/* Le liseré d'encre marque la page courante sans la couleur, le jaune pâle la double. */
-.rail nav a[aria-current="page"] {
-  background: var(--yellow-surface);
-  box-shadow: inset 3px 0 0 var(--ink);
-}
-.rail-pied {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  margin-top: auto;
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line);
-}
-.rail-pied form {
-  margin: 0;
 }
 body.prof main {
   max-width: 90rem;
@@ -367,7 +379,10 @@ body.prof main {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .rail nav a {
+  .rail nav a,
+  .rail-pied > a,
+  .rail-pied button.lien {
+    width: auto;
     gap: var(--s2);
     padding: 0 var(--s2);
   }

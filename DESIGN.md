@@ -492,8 +492,8 @@ s'efface sur la page du chat pour laisser la place à la réponse).
 
 Le rail enseignant aligne des liens de 44px avec icône et libellé. Un long nom d'instance passe à
 la ligne et le bouton qui replie le rail reste dans sa colonne. Un lien prend le fond feuille au
-survol et le fond surlignage pâle sur la page courante. Le pied du rail tient la vue élève et la
-déconnexion.
+survol et le fond surlignage pâle sur la page courante. Le pied du rail tient la vue élève, le nom
+du compte, le mot de passe et la déconnexion sur le même alignement et la même hauteur de 44px.
 
 Le fil d'Ariane de la vue Dossiers sépare ses éléments par une barre oblique graphite et met
 l'élément courant en gras. Le sommaire du lecteur aligne des liens graphite contre un filet
@@ -510,7 +510,7 @@ un filet.
 Au-dessus d'une réponse citée, une ligne en gras précédée de la coche verte confirme qu'elle a été
 vérifiée dans les ressources du cours. La citation relie ensuite chaque phrase de Thot au passage
 qui la prouve. C'est un petit bouton cerné glissé
-dans la ligne, avec l'icône guillemets et le numéro en chiffres tabulaires, et sa zone de clic
+dans la ligne, portant son numéro en chiffres tabulaires, et sa zone de clic
 atteint 44px. Ouverte, elle prend le fond surlignage pâle et un filet jaune, et le passage s'ouvre
 dans la colonne source ou dans la feuille basse. La feuille rend les blocs qui portent le passage
 avec le gabarit du lecteur : une ligne de tableau citée reste dans son tableau, un code en ligne

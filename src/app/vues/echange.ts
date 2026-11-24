@@ -95,7 +95,7 @@ export const reponse = (
         hx-swap="outerHTML"
         hx-sync="#source:replace"
         data-ouvrir-feuille
-      >${icone("quotes")}${n + 1}</button></span>${
+      >${n + 1}</button></span>${
         r.affirmations[n].matiere
           ? html` <span class="discret">${r.affirmations[n].matiere}</span>`
           : ""

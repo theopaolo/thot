@@ -83,9 +83,25 @@ main.page-chat #erreur-reseau {
 .schema {
   overflow-x: auto;
 }
+/* Un léger fondu sur le bord signale qu'un tableau comparatif défile encore en largeur. */
+.tableau-reponse .cadre-tableau {
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 2.5rem 100%,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 2.5rem 100%,
+    linear-gradient(to right, rgb(28 24 21 / 0.14), transparent) left / 0.75rem 100%,
+    linear-gradient(to left, rgb(28 24 21 / 0.14), transparent) right / 0.75rem 100%;
+  background-color: var(--surface);
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
 .tableau-reponse table {
+  background: transparent;
   font-size: 1rem;
   line-height: 1.5;
+}
+.tableau-reponse tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
 }
 :is(.tableau-reponse, .schema-reponse) figcaption {
   max-width: none;
@@ -116,22 +132,18 @@ main.page-chat #erreur-reseau {
 /* Marque de citation dans la phrase: petite à l'œil, 44 px au toucher. */
 .citation {
   position: relative;
-  gap: 0.2em;
+  min-width: 1.6em;
   min-height: 0;
-  padding: 0.05em 0.4em;
+  padding: 0.05em 0.45em;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   vertical-align: 0.1em;
 }
-.citation .icone {
-  width: 1em;
-  height: 1em;
-}
 .citation::after {
   content: "";
   position: absolute;
-  inset: -11px -4px;
+  inset: -11px;
 }
 /* Le trait d'encre dit la citation ouverte sans la couleur. */
 .citation[aria-pressed="true"] {

@@ -11,7 +11,7 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
   const { db, rendre } = w;
   const refusCours = () =>
     `Inscription refusée : cochez un ou plusieurs de vos ${libelles(db).formes.cours.noms}.`;
-  const pageCours = (c: Context<Env>, erreur?: string) => {
+  const pageCours = (c: Context<Env>, erreur?: string, ouvert?: string) => {
     const moi = c.get("compte");
     const cat = Domaines.catalogueDe(db, moi);
     return rendre(
@@ -29,6 +29,7 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
         moi.id,
         libelles(db),
         erreur,
+        ouvert,
       ),
     );
   };
@@ -83,7 +84,7 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
         }
         case "collegue": {
           const cours = coursCoches(c, b);
-          if (!cours) return c.html(pageCours(c, refusCours()), 400);
+          if (!cours) return c.html(pageCours(c, refusCours(), "collegue"), 400);
           const collegue = champ("compte_id");
           if (!estEnseignant(db, collegue)) {
             throw new Error(
@@ -106,7 +107,10 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
           return c.notFound();
       }
     } catch (e) {
-      return c.html(pageCours(c, (e as Error).message), 400);
+      const action = c.req.param("action");
+      // Une erreur dans un pli rouvre ce pli, sinon la section de création ou d'ajout.
+      const ouvert = action === "creer" || action === "collegue" ? action : ancre;
+      return c.html(pageCours(c, (e as Error).message, ouvert), 400);
     }
     return c.redirect(ancre ? `/prof/cours#cours-${ancre}` : "/prof/cours", 303);
   });

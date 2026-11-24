@@ -106,6 +106,16 @@ export function installerProf() {
     if (event.key === "Escape" && coche) cocherTout(coche.form, false);
   });
 
+  // Une ancre qui vise un pli (ex. /prof/cours#cours-…) l'ouvre à l'arrivée.
+  const ouvrirAncre = () => {
+    if (!location.hash) return;
+    const cible = document.getElementById(location.hash.slice(1));
+    if (cible instanceof HTMLDetailsElement) cible.open = true;
+  };
+  ouvrirAncre();
+  addEventListener("hashchange", ouvrirAncre);
+  document.addEventListener("htmx:load", ouvrirAncre);
+
   installerRaccourcisLegendes();
 }
 

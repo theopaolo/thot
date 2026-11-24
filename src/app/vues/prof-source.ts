@@ -114,9 +114,9 @@ export const detailSource = (d: Detail) => {
   return html`
     <p><a href="/prof">Bibliothèque</a></p>
     <h1>${d.source.titre}</h1>
-    <p class="discret">${d.meta.sequence ?? ""} ${d.meta.seance ? `· ${d.meta.seance}` : ""} · ${
-      d.source.format
-    } · ${d.source.fichier}</p>
+    <p class="discret">${[d.meta.sequence, d.meta.seance, d.source.format, d.source.fichier]
+      .filter(Boolean)
+      .join(", ")}</p>
     <p class="discret">Déposé par ${d.source.enseignant} le ${jour(
       d.source.cree_le,
     )}. Lecteurs : ${AUDIENCES.find((a) => a.value === d.source.audience)?.label.toLowerCase()}${

@@ -104,7 +104,7 @@ export const accueilEleve = (
           ? html`<aside class="saviez-vous" aria-labelledby="saviez-vous">
           <h2 id="saviez-vous">Le saviez-vous ?</h2>
           <a class="passe-partout" href="/eleve/sources/${oeuvre.id}"><img src="/media/${oeuvre.image_id}" alt="${oeuvre.titre}" loading="lazy"></a>
-          <p><strong>${oeuvre.titre}</strong>${oeuvre.date ? ` · ${oeuvre.date}` : ""}</p>
+          <p><strong>${oeuvre.titre}</strong>${oeuvre.date ? `, ${oeuvre.date}` : ""}</p>
           ${idee(
             `Qu'est-ce que tu sais de cette œuvre : ${oeuvre.titre} ?`,
             false,

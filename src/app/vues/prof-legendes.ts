@@ -61,7 +61,10 @@ export const legende = (i: ALegender | undefined, file: { id: string; titre: str
       </div>
     `
     : html`
-      <p id="legende">Les légendes que Thot propose pour les images de vos ressources s'affichent ici, et aucune n'attend votre relecture.</p>
+      <div id="legende" class="vide">
+        <p><strong>Aucune légende à relire.</strong></p>
+        <p>Les légendes que Thot propose pour les images de vos ressources s'affichent ici. <a href="/prof/depot">Déposer une ressource</a></p>
+      </div>
     `;
 
 export const pageLegendes = (i: ALegender | undefined, file: { id: string; titre: string }[]) =>

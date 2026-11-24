@@ -115,7 +115,10 @@ export const questionsProf = (messages: QuestionProf[], l: Libelles, plus = fals
     ${
       messages.length
         ? ""
-        : html`<p>Les questions que les élèves de vos ${fc.noms} posent à Thot s'affichent ici, et aucun n'en a encore posé.</p>`
+        : html`<div class="vide">
+            <p><strong>Aucune question d'élève pour l'instant.</strong></p>
+            <p>Les questions que les élèves de vos ${fc.noms} posent à Thot s'affichent ici. <a href="/prof/eleves">Gérer les élèves</a></p>
+          </div>`
     }
     ${
       refus.length

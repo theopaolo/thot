@@ -54,13 +54,7 @@ table.eleves button.retirer:hover {
   color: var(--danger);
 }
 .liste-eleves .vide {
-  padding: var(--s6) var(--s5);
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-}
-.liste-eleves .vide p:last-child {
-  margin: 0;
-  color: var(--ink-muted);
+  max-width: none;
 }
 
 .ajout h2 {

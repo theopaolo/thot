@@ -346,7 +346,7 @@ export const feuilleIdentifiants = (
     <div class="feuilles">${liste.map(
       (c) =>
         html`
-        <section class="identifiants"><strong>Thot · ${c.nom}</strong>
+        <section class="identifiants"><strong>Thot — ${c.nom}</strong>
           <p>Adresse : <span>${adresse}</span></p><p>Identifiant : <strong>${
             c.identifiant
           }</strong></p>

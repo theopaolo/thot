@@ -286,6 +286,42 @@ table.eleves .barre {
 table.eleves button {
   white-space: nowrap;
 }
+.vide {
+  max-width: 44rem;
+  padding: var(--s6) var(--s5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.vide p:last-child {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.actions-cours {
+  margin: 0 0 var(--s4);
+}
+.actions-cours details {
+  border-top: 1px solid var(--line);
+}
+.actions-cours details:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.actions-cours details > summary {
+  color: var(--ink);
+  font-weight: 700;
+}
+.actions-cours details > :not(summary):last-child {
+  margin-bottom: var(--s4);
+}
+.actions-cours > p.discret {
+  margin: var(--s2) 0 0;
+}
+.pli-corps h3 {
+  margin-top: var(--s4);
+}
+.pli-corps table:last-child,
+.pli-corps .barre:last-child {
+  margin-bottom: 0;
+}
 /* Sur téléphone, les actions s'empilent, chacune sur une ligne. Le choix du cours remplace la
    colonne des cours. */
 @media (max-width: 640px) {

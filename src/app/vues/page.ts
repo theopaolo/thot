@@ -73,7 +73,7 @@ export const page = (
         <meta charset="utf-8">
         <meta name="htmx-config" content='{"globalViewTransitions":true}'>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${titre} · ${instance.nom}</title>
+        <title>${titre} — ${instance.nom}</title>
         ${liensStyles()}
         <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
         <script src="/static/vendor/htmx.min.js" defer></script>
@@ -145,7 +145,7 @@ const compteMenu = (c: Compte, chemin = "", personnel = false) =>
           !c.renouveler_mdp && c.administrateur
             ? html`<a href="/administration" hx-boost="false" aria-current="${
                 chemin === "/administration" ? "page" : "false"
-              }">${icone("sidebar-simple")}Administration</a>`
+              }">${icone("sliders-horizontal")}Administration</a>`
             : ""
         }
         ${
@@ -250,7 +250,7 @@ const rail = (
             ? lienNav(
                 "/administration",
                 "Administration",
-                "sidebar-simple",
+                "sliders-horizontal",
                 chemin.startsWith("/administration"),
               )
             : ""

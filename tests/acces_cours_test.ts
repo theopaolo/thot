@@ -653,7 +653,10 @@ test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup e
     // Il crée et renomme les thèmes de ses cours, et renomme ses cours.
     const nouveau = { cours_id: c3, nom: "Caractères" };
     assertEquals(await statut(envoyer(profB, "/prof/cours/theme", nouveau)), 303);
-    assertEquals(await statut(envoyer(profB, "/prof/cours/theme", nouveau)), 400);
+    // Un refus rend la page avec le pli du cours ouvert.
+    const doublon = await envoyer(profB, "/prof/cours/theme", nouveau);
+    assertEquals(doublon.status, 400);
+    assertStringIncludes(await doublon.text(), `id="cours-${c3}" open`);
     const t3 = db.prepare("SELECT id FROM themes WHERE cours_id = ?").get(c3)!.id as string;
     const renommer = (qui: Qui, genre: string, id: string, n: string) =>
       statut(envoyer(qui, "/prof/cours/renommer", { genre, id, nom: n }));
