@@ -148,7 +148,7 @@ export const pageChapitre = (
         <input type="text" id="texte" name="texte" required maxlength="1000"
           placeholder="Pose ta question">
         <input type="hidden" name="theme_id" value="${themeId ?? ""}">
-        <button class="principal">${icone("arrow-up")}Demander</button>
+        <button class="principal">Demander</button>
       </div>
       ${quiLit}
     </form>

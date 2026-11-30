@@ -269,7 +269,7 @@ main.page-chat #erreur-reseau {
   margin: var(--s4) 0 var(--s4);
 }
 form.question-form label {
-  margin-bottom: 0;
+  margin-bottom: var(--s2);
 }
 form.question-form textarea {
   max-height: 8rem;

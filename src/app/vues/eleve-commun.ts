@@ -55,13 +55,11 @@ export const idee = (
         hx-include="[name=conversation]"
         hx-target="#conversation"
         hx-swap="beforeend"
-      >${icone("arrow-right")}${libelle}</button>
+      >${libelle}</button>
     `
     : html`
       <form method="post" action="/eleve/questions" class="idee-form">
-        ${champsScope({ ...scope, theme_id: themeId || scope.theme_id || "", texte: q })}${cleEnvoi()}<button class="idee">${icone(
-          "arrow-right",
-        )}${libelle}</button>
+        ${champsScope({ ...scope, theme_id: themeId || scope.theme_id || "", texte: q })}${cleEnvoi()}<button class="idee">${libelle}</button>
       </form>
     `;
 

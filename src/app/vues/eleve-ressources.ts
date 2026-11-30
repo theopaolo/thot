@@ -6,6 +6,7 @@ import { idsMatieres, type Scope } from "../domaines.ts";
 import { type Activite, type Avancement, couvre } from "../activites.ts";
 import { champsScope } from "./perimetre.ts";
 import { type Etape, dossier, fichier, fil } from "./bureau.ts";
+import { type FaitVue, saviezVous } from "./eleve-accueil.ts";
 import {
   type ChapitreVue,
   idee,
@@ -23,9 +24,26 @@ const statutActivite = (a: ActiviteListee) =>
 const avancee = (lus: number, total: number) =>
   html`<progress max="${total}" value="${lus}" aria-hidden="true"></progress>`;
 
+/** Colonne compagnon de l'espace élève : « Le saviez-vous ? » et idées de questions vérifiées. */
+export const compagnonEleve = (fait: FaitVue | undefined, questions: string[], p: Scope) =>
+  fait || questions.length
+    ? html`<div class="accueil-compagnon">
+      ${saviezVous(fait)}
+      ${
+        questions.length
+          ? html`<section class="idees-panneau" aria-labelledby="idees-questions">
+          <h2 id="idees-questions">Idées de questions</h2>
+          <div class="idees">${questions.map((q) => idee(q, false, q, p.theme_id, p))}</div>
+        </section>`
+          : ""
+      }
+    </div>`
+    : "";
+
 /**
- * Les ressources de l'élève dans la vue liste. À la racine, ses cours, chacun avec sa progression,
- * puis les ressources hors cours. Dans un cours ou un thème, son sommaire.
+ * Les ressources de l'élève dans la vue liste. À la racine, ses cours en cours de lecture puis
+ * la grille de ses cours, chacun avec sa progression et ses chapitres. Dans un cours ou un thème,
+ * son sommaire.
  */
 export const sommaireEleve = (
   chapitres: ChapitreVue[],
@@ -33,6 +51,7 @@ export const sommaireEleve = (
   p: Scope,
   lues: Set<string>,
   avecTitre = true,
+  titreSection = "",
 ) => {
   if (p.cours_id || p.theme_id) {
     const choisis = chapitres.filter((ch) =>
@@ -54,34 +73,88 @@ export const sommaireEleve = (
       ),
       (ch) => ch.coursId,
     ).values(),
-  ];
+  ].map((liste) => {
+    const sources = [...new Map(liste.flatMap((ch) => ch.sources).map((s) => [s.id, s])).values()];
+    const total = sources.length;
+    const lus = sources.filter((s) => lues.has(s.id)).length;
+    const premierLu = sources.findIndex((s) => lues.has(s.id));
+    const prochainIdx =
+      premierLu < 0
+        ? 0
+        : [
+            sources.findIndex((s, i) => i > premierLu && !lues.has(s.id)),
+            sources.findIndex((s) => !lues.has(s.id)),
+          ].find((i) => i >= 0);
+    const aFaire = activites.filter(
+      (a) => a.cours_id === liste[0].coursId && a.avancement === "a_faire",
+    ).length;
+    const nom = liste[0].cours ?? "";
+    const apercu = sources
+      .filter((s) => s.titre.toLowerCase() !== nom.toLowerCase())
+      .slice(0, 2)
+      .map((s) => s.titre);
+    return {
+      id: liste[0].coursId ?? "",
+      nom,
+      total,
+      lus,
+      prochain: prochainIdx !== undefined ? sources[prochainIdx] : undefined,
+      aFaire,
+      apercu,
+    };
+  });
+  const enCours = cours.filter((c) => c.lus > 0 && c.lus < c.total && c.prochain);
   const autres = chapitres.filter((ch) => !ch.coursId).flatMap((ch) => ch.sources);
   return html`${
+    enCours.length
+      ? html`<section class="reprendre" aria-labelledby="reprendre-titre">
+        <h2 id="reprendre-titre">Reprendre la lecture</h2>
+        <ul class="reprendre-liste">${enCours.map(
+          (c) => html`<li>
+            <a class="reprendre-carte" href="/eleve/sources/${c.prochain!.id}">
+              <span class="reprendre-cours">${c.nom}</span>
+              <span class="reprendre-chapitre">${c.prochain!.titre}</span>
+              <span class="lus"><span class="chiffres">${c.lus} sur ${c.total}</span>${avancee(
+                c.lus,
+                c.total,
+              )}</span>
+            </a>
+          </li>`,
+        )}</ul>
+      </section>`
+      : ""
+  }${
     cours.length
-      ? html`<ul class="liste-cours">${cours.map((liste) => {
-          const ids = new Set(liste.flatMap((ch) => ch.sources.map((s) => s.id)));
-          const total = ids.size;
-          const lus = [...ids].filter((id) => lues.has(id)).length;
-          const aFaire = activites.filter(
-            (a) => a.cours_id === liste[0].coursId && a.avancement === "a_faire",
-          ).length;
-          return html`<li>
-            <a href="/eleve?cours_id=${liste[0].coursId}">${liste[0].cours}</a>
-            <span class="discret"><span class="chiffres">${total}</span> ${accord(
-              total,
-              "chapitre",
-            )}</span>
-            ${
-              lus
-                ? html`<span class="lus"><span class="chiffres">${lus} sur ${total}</span>${avancee(
-                    lus,
-                    total,
-                  )}</span>`
-                : ""
-            }
-            ${aFaire ? html`<span class="statut nouvelle"><span class="chiffres">${aFaire}</span> à faire</span>` : ""}
-          </li>`;
-        })}</ul>`
+      ? html`<section class="section-cours" ${titreSection ? html`aria-labelledby="titre-cours"` : html`aria-label="Cours"`}>
+        ${titreSection ? html`<h2 id="titre-cours">${titreSection}</h2>` : ""}
+        <ul class="liste-cours">${cours.map(
+          (c) => html`<li>
+            <div class="cours-tete">
+              <a href="/eleve?cours_id=${c.id}">${c.nom}</a>
+              ${
+                c.aFaire
+                  ? html`<span class="statut nouvelle"><span class="chiffres">${c.aFaire}</span> à faire</span>`
+                  : ""
+              }
+            </div>
+            ${c.apercu.length ? html`<p class="cours-apercu">${c.apercu.join(" · ")}</p>` : ""}
+            <div class="cours-pied">
+              <span class="discret"><span class="chiffres">${c.total}</span> ${accord(
+                c.total,
+                "chapitre",
+              )}</span>
+              ${
+                c.lus
+                  ? html`<span class="lus"><span class="chiffres">${c.lus} sur ${c.total}</span>${avancee(
+                      c.lus,
+                      c.total,
+                    )}</span>`
+                  : ""
+              }
+            </div>
+          </li>`,
+        )}</ul>
+      </section>`
       : ""
   }${
     autres.length
@@ -156,15 +229,26 @@ const sommaireCours = (
   return html`<section class="sommaire-cours" ${avecTitre ? html`aria-labelledby="sommaire-cours"` : html`aria-label="Sommaire"`}>
     ${avecTitre ? html`<h2 id="sommaire-cours">${dansTheme ? ch.nom : ch.cours}</h2>` : ""}
     ${dansTheme ? html`<p class="discret"><a href="/eleve?cours_id=${ch.coursId}">${ch.cours}</a></p>` : ""}
-    <p class="discret"><span class="chiffres">${total}</span> ${accord(total, "chapitre")}</p>
-    ${
-      lus
-        ? html`<p class="lus"><span><span class="chiffres">${lus} sur ${total}</span> ${accord(
-            lus,
-            "lu",
-          )}</span>${avancee(lus, total)}</p>`
-        : ""
-    }
+    <div class="sommaire-bilan">
+      <div class="sommaire-etat">
+        <p class="discret"><span class="chiffres">${total}</span> ${accord(total, "chapitre")}</p>
+        ${
+          lus
+            ? html`<p class="lus"><span><span class="chiffres">${lus} sur ${total}</span> ${accord(
+                lus,
+                "lu",
+              )}</span>${avancee(lus, total)}</p>`
+            : ""
+        }
+      </div>
+      ${
+        ici !== undefined
+          ? html`<a class="bouton" href="/eleve/sources/${rangs[ici].id}">${
+              premierLu < 0 ? "Commencer" : "Continuer"
+            }</a>`
+          : ""
+      }
+    </div>
     ${groupes.map(
       (g) => html`${g.nom ? html`<h3>${g.nom}</h3>` : ""}<ol>${g.sources.map(ligne)}</ol>`,
     )}

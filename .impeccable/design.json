@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-14T14:02:11Z",
+  "generatedAt": "2026-11-24T12:15:00Z",
   "title": "Design System: Thot",
   "extensions": {
     "colorMeta": {
@@ -376,7 +376,7 @@
       },
       {
         "name": "lecture-trois-colonnes",
-        "value": "85rem"
+        "value": "80rem"
       }
     ]
   },
@@ -411,7 +411,7 @@
       "refersTo": "input",
       "description": "Libellé en gras au-dessus, aide en graphite dessous.",
       "html": "<div class=\"ds-champ\"><label for=\"ds-q\">Ta question</label><input id=\"ds-q\" type=\"text\" placeholder=\"Pose ta question avec tes mots\"><p class=\"ds-aide\">Thot répond avec les ressources certifiées du cours.</p></div>",
-      "css": ".ds-champ { font: 400 1rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--ink, #1c1815); } .ds-champ label { display: block; margin-bottom: 0.25rem; font-weight: 700; } .ds-champ input { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--line, #c9c2b8); border-radius: var(--radius, 4px); background: var(--surface, #fdfcfa); color: inherit; font: inherit; } .ds-champ input::placeholder { color: var(--ink-muted, #6b6460); } .ds-champ input:focus-visible { border-color: var(--ink, #1c1815); outline: 3px solid var(--rose, #b8455e); outline-offset: 2px; } .ds-aide { margin: 0.15rem 0 0; color: var(--ink-muted, #6b6460); font-size: 0.875rem; }"
+      "css": ".ds-champ { font: 400 1rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--ink, #1c1815); } .ds-champ label { display: block; margin-bottom: 0.25rem; font-weight: 700; } .ds-champ input { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--ink-muted, #6b6460); border-radius: var(--radius, 4px); background: var(--surface, #fdfcfa); color: inherit; font: inherit; } .ds-champ input::placeholder { color: var(--ink-muted, #6b6460); } .ds-champ input:focus-visible { border-color: var(--ink, #1c1815); outline: 3px solid var(--rose, #b8455e); outline-offset: 2px; } .ds-aide { margin: 0.15rem 0 0; color: var(--ink-muted, #6b6460); font-size: 0.875rem; }"
     },
     {
       "name": "Rail enseignant",
@@ -524,7 +524,8 @@
       "Don't ajouter d'interlettrage, de titre en capitales, de police à empattements ou de seconde famille.",
       "Don't reprendre l'allure du chatbot généraliste, avec ses bulles de part et d'autre et son avertissement « l'IA peut se tromper ». Une réponse est un texte à la mesure de lecture, et chaque phrase porte sa citation.",
       "Don't reprendre l'allure de l'ENT gris et institutionnel (Moodle), contre-modèle de `PRODUCT.md`.",
-      "Don't colorer un hors-cours ou une panne côté élève : le texte en dit la cause."
+      "Don't colorer un hors-cours ou une panne côté élève : le texte en dit la cause.",
+      "Don't multiplier les flèches décoratives (`arrow-right`, `arrow-up`) sur les boutons, les suggestions ou les cartes : réserver les flèches à la navigation réelle (retour, précédent/suivant)."
     ]
   }
 }

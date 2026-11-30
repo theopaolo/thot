@@ -91,15 +91,18 @@ export type Fait = {
  * « Le saviez-vous ? »: une phrase recopiée telle quelle d'un passage certifié, avec sa position
  * dans le document. Rien n'est généré.
  */
-export function faitAuHasard(db: Db, l: Lecteur): Fait | undefined {
-  const passages = db
-    .prepare(
-      `SELECT c.source_id, c.titre, c.texte, c.debut FROM chunks c JOIN sources s ON s.id = c.source_id
+export function faitAuHasard(db: Db, l: Lecteur, ids?: Set<string>): Fait | undefined {
+  if (ids && !ids.size) return undefined;
+  const filtreIds = ids ? " AND s.id IN (SELECT value FROM json_each(?))" : "";
+  const req = db.prepare(
+    `SELECT c.source_id, c.titre, c.texte, c.debut FROM chunks c JOIN sources s ON s.id = c.source_id
      WHERE s.statut = 'certifiee' AND length(c.texte) >= 300
-       AND s.audience = 'eleves' AND ${FILTRE_ACCES}
+       AND s.audience = 'eleves' AND ${FILTRE_ACCES}${filtreIds}
      ORDER BY random() LIMIT 10`,
-    )
-    .all(parametresAcces(l)) as {
+  );
+  const passages = (
+    ids ? req.all(parametresAcces(l), JSON.stringify([...ids])) : req.all(parametresAcces(l))
+  ) as {
     source_id: string;
     titre: string;
     texte: string;

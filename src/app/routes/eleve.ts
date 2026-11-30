@@ -126,55 +126,93 @@ export function routesEleve(app: Hono<Env>, w: Web) {
             "chat-circle",
           )}Poser une question dessus</a>`
         : "";
+      const etatVide = visibles.length
+        ? ""
+        : aRelire
+          ? html`<p>${aRelire} ressource${aRelire > 1 ? "s attendent leur" : " attend sa"} relecture.
+              <a href="/prof?statut=a_relire">Relire et certifier</a> : Thot ne cite que les
+              ressources certifiées.</p>`
+          : Object.values(p).some(Boolean)
+            ? html`<p>Aucune ressource dans ${termes.formes.cours.ce} pour l'instant.</p>`
+            : html`<p>Aucune ressource publiée pour l'instant.</p>`;
+      if (enGrille) {
+        return c.html(
+          rendre(
+            c,
+            titre,
+            html`${
+              montrerSelect
+                ? html`<div class="eleve-entete grille">
+                    <h1>${titre}</h1>
+                    ${boutonQuestion}
+                  </div>${filtresEleve}`
+                : html`<div class="eleve-entete grille">
+                    <h1>${titre}</h1>
+                    <div class="eleve-actions">${boutonQuestion}${filtresEleve}</div>
+                  </div>${
+                    dansPerimetre
+                      ? ""
+                      : html`<p class="sous-titre">${
+                          personnel
+                            ? "Tes ressources certifiées. Thot répond à tes questions en citant uniquement ces ressources."
+                            : "Les ressources publiées par tes enseignants. Thot répond à tes questions en citant uniquement ces ressources."
+                        }</p>`
+                  }`
+            }${EleveRessources.bureauEleve(chapitres, activites, p)}${etatVide}`,
+          ),
+        );
+      }
+      const lues = Lectures.lues(
+        db,
+        c.get("compte").id,
+        visibles.map((r) => r.id),
+      );
+      const visibleIds = new Set(visibles.map((r) => r.id));
+      const fait = faitAuHasard(db, lu(c), visibleIds);
+      const questions = suggestionsDuPerimetre(db, lu(c), visibleIds, "", 3);
+      const sectionTitre = personnel ? "Mes documents" : termes.cours_pluriel;
+      const entete = dansPerimetre
+        ? html`<a class="bouton retour" href="/eleve">${icone("arrow-left")}${titreBase}</a>
+            <div class="eleve-entete accueil-entete">
+              <h1>${titre}</h1>
+              ${boutonQuestion}
+            </div>
+            ${filtresEleve}
+            ${EleveAccueil.questionRapide(
+              `Une question sur ${titre} ?`,
+              "Pose ta question sur ces ressources",
+              mention,
+              p,
+            )}`
+        : html`<div class="eleve-entete accueil-entete">
+            <h1>Bonjour ${prenom}</h1>
+            <div class="eleve-actions">${filtresEleve}</div>
+          </div>
+          ${EleveAccueil.questionRapide(
+            "Qu'aimerais-tu comprendre aujourd'hui ?",
+            "Pose ta question sur les ressources",
+            mention,
+          )}`;
       return c.html(
         rendre(
           c,
-          titre,
-          html`${
-            montrerSelect
-              ? html`<div class="eleve-entete${enGrille ? " grille" : ""}">
-                  <h1>${titre}</h1>
-                  ${boutonQuestion}
-                </div>${filtresEleve}`
-              : html`<div class="eleve-entete${enGrille ? " grille" : ""}">
-                  <h1>${titre}</h1>
-                  <div class="eleve-actions">${boutonQuestion}${filtresEleve}</div>
-                </div>${
-                  dansPerimetre
-                    ? ""
-                    : html`<p class="sous-titre">${
-                        personnel
-                          ? "Tes ressources certifiées. Thot répond à tes questions en citant uniquement ces ressources."
-                          : "Les ressources publiées par tes enseignants. Thot répond à tes questions en citant uniquement ces ressources."
-                      }</p>`
-                }`
-          }
-          ${
-            enGrille
-              ? EleveRessources.bureauEleve(chapitres, activites, p)
-              : EleveRessources.sommaireEleve(
-                  chapitres,
-                  activites,
-                  p,
-                  Lectures.lues(
-                    db,
-                    c.get("compte").id,
-                    visibles.map((r) => r.id),
-                  ),
-                  false,
-                )
-          }
-          ${
-            visibles.length
-              ? ""
-              : aRelire
-                ? html`<p>${aRelire} ressource${aRelire > 1 ? "s attendent leur" : " attend sa"} relecture.
-                  <a href="/prof?statut=a_relire">Relire et certifier</a> : Thot ne cite que les
-                  ressources certifiées.</p>`
-                : Object.values(p).some(Boolean)
-                  ? html`<p>Aucune ressource dans ${termes.formes.cours.ce} pour l'instant.</p>`
-                  : html`<p>Aucune ressource publiée pour l'instant.</p>`
-          }`,
+          dansPerimetre ? titre : "Accueil",
+          html`${entete}
+          <div class="accueil-grille">
+            <div class="accueil-principal">
+              ${EleveRessources.sommaireEleve(
+                chapitres,
+                activites,
+                p,
+                lues,
+                false,
+                dansPerimetre ? "" : sectionTitre,
+              )}
+              ${etatVide}
+            </div>
+            ${EleveRessources.compagnonEleve(fait, questions, p)}
+          </div>`,
+          dansPerimetre ? "" : "accueil",
         ),
       );
     }
