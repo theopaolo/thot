@@ -41,14 +41,16 @@ test("PDF: rubriques, lignes recollées, en-têtes répétés retirés, page mue
   );
 });
 
-test("PDF: un mot coupé en deux lignes se recolle si sa forme entière figure ailleurs", () => {
+test("PDF: un mot coupé sur deux ou trois lignes se recolle si sa forme entière figure ailleurs", () => {
   const brut = [
     "Expressionnisme\n\nExpressi\nonnisme\n\nLe courant s'ouvre en Allemagne, l'Expressionnisme\ndéforme le réel.",
     "Il parle pour tous. Le chat est parti pour\ntant de jours. Pourtant le chat\nrevient.",
+    "Néo\nplasticis\nme\n\nLe Néoplasticisme recherche l'équilibre orthogonal.",
   ].join("\f");
   const textes = decouperPdf(brut).parties.map((p) => p.texte);
   assertEquals(textes.filter((t) => t === "Expressionnisme").length, 2, "titre et mot recollé");
   assert(textes.includes("Le courant s'ouvre en Allemagne, l'Expressionnisme déforme le réel."));
+  assert(textes.includes("Néoplasticisme"));
   // « pour » est un mot du texte: « pourtant » ne le remplace pas.
   assert(
     textes.includes(
@@ -74,14 +76,56 @@ test("un PDF de deux pages conserve le texte propre à chaque page", () => {
 test("les répétitions dans le corps d'un PDF restent dans le cours", () => {
   const phrase = "Gaudí refuse la ligne droite dans toute la façade.";
   const brut = [
-    `Fiche ATC\n\nPremier chapitre\n\n${phrase}\n\nAnalyse première.\n\nPied de page`,
-    `Fiche ATC\n\nDeuxième chapitre\n\n${phrase}\n\nAnalyse deuxième.\n\nPied de page`,
-    "Fiche ATC\n\nTroisième chapitre\n\nFiche ATC\n\nAnalyse troisième.\n\nPied de page",
+    `Fiche ATC\nExpressionnisme\n\nPremier chapitre\n\n${phrase}\n\nAnalyse première.\nM. Detienne\n\nPied de page\n1 sur $`,
+    `Fiche ATC\n\nDeuxième chapitre\n\n${phrase}\n\nM. Detienne\n\nExpressionnisme\n\nAnalyse deuxième.\n\nPied de page\n2 sur %`,
+    "Fiche ATC\nExpressionnisme\n\nTroisième chapitre\n\nFiche ATC\n\nAnalyse troisième.\n\nM. Detienne\n\nPied de page\n3 sur #",
   ].join("\f");
   const { parties } = decouperPdf(brut);
   assertEquals(parties.filter((p) => p.texte === phrase).length, 2);
   assertEquals(parties.filter((p) => p.texte === "Fiche ATC").length, 1);
+  assert(!parties.some((p) => p.texte === "Expressionnisme"));
+  assert(!parties.some((p) => p.texte.includes("M. Detienne")));
   assert(!parties.some((p) => p.texte === "Pied de page"));
+  assert(!parties.some((p) => p.texte.includes("sur ")));
+});
+
+test("PDF: l'épluchage des bords préserve phrases répétées, lignes intérieures et rubriques", () => {
+  const phrase = "Gaudí refuse la ligne droite dans toute la façade.";
+  const apresEntete = decouperPdf(
+    [
+      `Fiche ATC\n\n${phrase}\n\nAnalyse 1.\n\nPied`,
+      `Fiche ATC\n\n${phrase}\n\nAnalyse 2.\n\nPied`,
+      "Fiche ATC\n\nAnalyse 3.\n\nPied",
+    ].join("\f"),
+  ).parties;
+  assertEquals(apresEntete.filter((p) => p.texte === phrase).length, 2);
+
+  const interieure = decouperPdf(
+    [
+      "Chapitre 1\n\nRemarque\nTexte 1.",
+      "Chapitre 2\n\nRemarque\nTexte 2.",
+      "Remarque\nTexte 3.",
+      "Chapitre 4\n\nTexte 4.",
+    ].join("\f"),
+  ).parties;
+  assertEquals(interieure.filter((p) => p.texte === "Remarque").length, 3);
+
+  const rubriques = decouperPdf(
+    [
+      "ATC : Fiche\nMouvement\n\nPourquoi ?\nTexte A.",
+      "ATC : Fiche\nMouvement\n\nPourquoi ?\nTexte B.",
+      "ATC : Fiche\nMouvement\n\nComment ?\nTexte C.",
+      "ATC : Fiche\nMouvement\n\nConclusion\nTexte D.",
+    ].join("\f"),
+    "arts-appliques",
+  ).parties;
+  assertEquals(
+    rubriques.filter((p) => p.texte === "Pourquoi ?").length,
+    2,
+    "une rubrique répétée juste après l'en-tête reste dans le cours",
+  );
+  assertEquals(rubriques.find((p) => p.texte === "Texte A.")?.section, "Pourquoi ?");
+  assertEquals(rubriques.find((p) => p.texte === "Texte B.")?.section, "Pourquoi ?");
 });
 
 const corpus = fileURLToPath(new URL("../../corpus/", import.meta.url));

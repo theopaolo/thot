@@ -9,7 +9,7 @@ const SEUIL_PAGE_MUETTE = 200;
 /** Numéro de page, puce isolée, ligne d'un caractère. */
 const execFileP = promisify(execFile);
 
-const bruit = (l: string) => l.length < 2 || /^\d+\s*(sur|\/)\s*[\d!]+$/i.test(l);
+const bruit = (l: string) => l.length < 2 || /^\d+\s*(sur|\/)\s*[\d\p{P}\p{S}]+$/iu.test(l);
 
 export async function extrairePdf(
   chemin: string,
@@ -115,18 +115,81 @@ export function decouperPdf(brut: string, profil: Profil = "general"): Extractio
   const pages = brut.split("\f").map((p) => p.split("\n").map((l) => l.trim()));
   if (pages.length > 1 && pages.at(-1)!.every((l) => !l)) pages.pop();
 
-  // Seules les occurrences aux bords de page peuvent être des en-têtes ou pieds de page.
-  const bords = pages.map((p) => {
-    const indices = p.flatMap((l, i) => (l ? [i] : []));
-    return new Set([indices[0], indices.at(-1)]);
-  });
-  const vues = new Map<string, number>();
+  // Seules les lignes répétées contiguës aux bords de page (hors numéros de page, rubriques et
+  // phrases) sont des en-têtes ou pieds de page. L'épluchage procède couche par couche depuis
+  // chaque bord (au plus 3 lignes par bord) pour qu'une ligne intérieure ne pollue pas le compte.
+  // Une ligne courte présente sur toutes les pages (≥ 3) et exposée au bord d'au moins une page
+  // est aussi retenue, puis retirée une fois sur les pages multi-colonnes où pdftotext l'intercale
+  // entre deux colonnes.
+  const utilesIdx = pages.map((p) => p.flatMap((l, i) => (l && !bruit(l) ? [i] : [])));
+  const candidatBord = (l: string) => !estRubrique(l) && !/[.!?…]$/.test(l);
+  const seuil = Math.max(2, pages.length / 2);
+  const pagesParLigne = new Map<string, number>();
   pages.forEach((p, i) => {
-    for (const l of new Set(p.filter((_, n) => bords[i].has(n)))) {
-      if (l) vues.set(l, (vues.get(l) ?? 0) + 1);
+    for (const l of new Set(utilesIdx[i].map((n) => p[n]))) {
+      if (candidatBord(l)) pagesParLigne.set(l, (pagesParLigne.get(l) ?? 0) + 1);
     }
   });
-  const repetee = (l: string) => (vues.get(l) ?? 0) >= Math.max(2, pages.length / 2);
+  const debut = pages.map(() => 0);
+  const fin = pages.map((_, i) => utilesIdx[i].length - 1);
+  const bords = pages.map(() => new Set<number>());
+  const retireParPage = pages.map(() => new Set<string>());
+  const mobilier = new Set<string>();
+  for (let tour = 0; tour < 6; tour++) {
+    const vues = new Map<string, number>();
+    pages.forEach((p, i) => {
+      const idx = utilesIdx[i];
+      const bord = new Set<string>();
+      if (debut[i] <= fin[i] && debut[i] < 3) bord.add(p[idx[debut[i]]]);
+      if (fin[i] >= debut[i] && idx.length - 1 - fin[i] < 3) bord.add(p[idx[fin[i]]]);
+      for (const l of bord) {
+        if (candidatBord(l) && !retireParPage[i].has(l)) vues.set(l, (vues.get(l) ?? 0) + 1);
+      }
+    });
+    let progres = false;
+    for (const [l, c] of vues) {
+      if (
+        !mobilier.has(l) &&
+        (c >= seuil ||
+          (pages.length >= 3 && l.length <= 60 && pagesParLigne.get(l) === pages.length))
+      ) {
+        mobilier.add(l);
+        progres = true;
+      }
+    }
+    pages.forEach((p, i) => {
+      const idx = utilesIdx[i];
+      if (debut[i] <= fin[i] && debut[i] < 3) {
+        const l = p[idx[debut[i]]];
+        if (mobilier.has(l) && !retireParPage[i].has(l)) {
+          bords[i].add(idx[debut[i]]);
+          retireParPage[i].add(l);
+          debut[i]++;
+          progres = true;
+        }
+      }
+      if (fin[i] >= debut[i] && idx.length - 1 - fin[i] < 3) {
+        const l = p[idx[fin[i]]];
+        if (mobilier.has(l) && !retireParPage[i].has(l)) {
+          bords[i].add(idx[fin[i]]);
+          retireParPage[i].add(l);
+          fin[i]--;
+          progres = true;
+        }
+      }
+    });
+    if (!progres) break;
+  }
+  pages.forEach((p, i) => {
+    for (const l of mobilier) {
+      if (retireParPage[i].has(l)) continue;
+      const pos = utilesIdx[i].filter((n) => p[n] === l);
+      if (pos.length === 1) {
+        bords[i].add(pos[0]);
+        retireParPage[i].add(l);
+      }
+    }
+  });
 
   // Un mot coupé par la mise en page se recolle quand sa forme entière apparaît ailleurs et que
   // son début n'est pas un mot. Les mots aux jonctions de lignes ne comptent pas: ce sont les
@@ -142,10 +205,16 @@ export function decouperPdf(brut: string, profil: Profil = "general"): Extractio
       for (const m of t) mots.add(m.toLowerCase());
     });
   }
-  const jonction = (a: string, b: string) => {
-    const fin = a.match(/\p{L}+$/u)?.[0].toLowerCase();
-    const debut = b.match(/^\p{Ll}\p{L}*/u)?.[0];
-    return fin && debut && mots.has(fin + debut) && !mots.has(fin) ? "" : " ";
+  const jonction = (a: string, b: string, c?: string) => {
+    const finMot = a.match(/\p{L}+$/u)?.[0].toLowerCase();
+    const debutMot = b.match(/^\p{Ll}\p{L}*/u)?.[0];
+    if (!finMot || !debutMot || mots.has(finMot)) return " ";
+    if (mots.has(finMot + debutMot)) return "";
+    if (/^\p{Ll}\p{L}*$/u.test(b) && !mots.has(debutMot) && c) {
+      const suite = c.match(/^\p{Ll}\p{L}*/u)?.[0];
+      if (suite && mots.has(finMot + debutMot + suite)) return "";
+    }
+    return " ";
   };
 
   const parties: Partie[] = [];
@@ -153,8 +222,7 @@ export function decouperPdf(brut: string, profil: Profil = "general"): Extractio
   let section = "Introduction";
   pages.forEach((lignes, i) => {
     const page = i + 1;
-    const entete = (l: string, n: number) => bords[i].has(n) && repetee(l);
-    const utiles = lignes.filter((l, n) => l && !bruit(l) && !entete(l, n));
+    const utiles = lignes.filter((l, n) => l && !bruit(l) && !bords[i].has(n));
     const n = utiles.join("").length;
     if (n < SEUIL_PAGE_MUETTE) {
       avertissements.push(`Page ${page}: ${n} caractères de texte, contenu probablement en image.`);
@@ -169,7 +237,7 @@ export function decouperPdf(brut: string, profil: Profil = "general"): Extractio
         fermer();
         continue;
       }
-      if (bruit(l) || entete(l, n)) continue;
+      if (bruit(l) || bords[i].has(n)) continue;
       if (estRubrique(l)) {
         fermer();
         section = l;
@@ -191,7 +259,11 @@ export function decouperPdf(brut: string, profil: Profil = "general"): Extractio
       }
       // pdftotext coupe les lignes à la largeur de la colonne. Une puce ouvre une ligne.
       if (paragraphe.length && !/^[•·▪◦\-–]/.test(l)) {
-        paragraphe[paragraphe.length - 1] += jonction(paragraphe.at(-1)!, l) + l;
+        const suivante =
+          lignes[n + 1] && !bruit(lignes[n + 1]) && !bords[i].has(n + 1)
+            ? lignes[n + 1]
+            : undefined;
+        paragraphe[paragraphe.length - 1] += jonction(paragraphe.at(-1)!, l, suivante) + l;
       } else paragraphe.push(l);
     }
     fermer();
