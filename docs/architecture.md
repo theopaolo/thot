@@ -195,11 +195,20 @@ après l'autre et liste le sort de chacun. Les champs communs (matière, cours, 
 pour tout le lot. Le titre vient du fichier (front matter pour le Markdown, sinon le nom sans
 extension), le nom saisi au formulaire ne vaut que pour un fichier seul.
 
-Le formulaire avance par étapes : fichiers, cours, lecteurs, puis informations facultatives. Il
-range le lot dans un seul cours, et la source prend la matière de ce cours. D'autres cours
-s'ajoutent sur la page de la ressource. Un administrateur crée le cours, et au besoin sa matière,
-depuis l'étape du cours. Chaque requête du lot porte les mêmes noms : la première crée la matière
-et le cours, les suivantes les retrouvent par leur nom.
+Le formulaire avance par étapes : fichiers, cours, lecteurs, puis vérification et informations
+facultatives. Il range le lot dans un seul cours, et la source prend la matière de ce cours.
+D'autres cours s'ajoutent sur la page de la ressource. Un administrateur crée le cours, et au besoin
+sa matière, depuis l'étape du cours. Chaque requête du lot porte les mêmes noms : la première crée
+la matière et le cours, les suivantes les retrouvent par leur nom.
+
+Par défaut, une ressource déposée par le web est certifiée automatiquement dès la fin de son
+extraction si celle-ci se termine sans avertissement (langue prise en charge et contenu non vide).
+Si l'extraction relève un avertissement (éléments ignorés, diapositives masquées, modifications
+suivies, langue non prise en charge ou document vide), ou si l'enseignant coche « Relire avant de
+certifier », la ressource reste à relire dans la bibliothèque. Une ressource rejetée pendant son
+extraction reste rejetée. L'import en ligne de commande (`thot ingest`) et toute réextraction d'une
+source déjà certifiée continuent d'attendre une certification explicite. Les légendes générées et
+les activités générées restent relues avant d'être montrées aux élèves.
 
 - Un lot (`sources.lot_id`) groupe les fichiers d'un même formulaire. La bibliothèque le filtre
   par `/prof?lot=`. Le serveur refuse le fichier qui ferait dépasser `MAX_LOT` sources au lot, et

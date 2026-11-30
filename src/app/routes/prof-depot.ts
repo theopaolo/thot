@@ -121,6 +121,7 @@ export function routesDepot(app: Hono<Env>, w: Web) {
             : undefined,
         lotId,
         cle,
+        publierAuto: b.relire !== "1",
       });
       return { etat: "recu", nom, id: source_id, titre: v.meta.titre, format };
     } catch (e) {
@@ -191,7 +192,10 @@ export function routesDepot(app: Hono<Env>, w: Web) {
         rendre(
           c,
           "Déposer",
-          ProfDepot.depot({ ...optionsDepot(c, champs), depose: { lot, resultats } }),
+          ProfDepot.depot({
+            ...optionsDepot(c, champs),
+            depose: { lot, resultats, relire: b.relire === "1" },
+          }),
         ),
       );
     },

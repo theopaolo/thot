@@ -54,16 +54,20 @@ export async function sourceTraitee(
   acces?: Acces,
   // Le compte qui dépose possède la source: lui seul (ou un administrateur) peut ensuite la modifier.
   prof?: Awaited<ReturnType<typeof session>>,
+  relire = false,
 ) {
   const { requete } = prof ?? (await session(db, fauxModeles().modeles, "enseignant"));
   await requete("/prof/depot", {
     method: "POST",
-    body: formulaire(CHAMPS, PAGE, "casa.html", acces),
+    body: formulaire(relire ? { ...CHAMPS, relire: "1" } : CHAMPS, PAGE, "casa.html", acces),
   });
   const job = revendiquer(db)!;
   await traiter(db, job, fauxModeles({ legende }).modeles);
   return db.prepare("SELECT id FROM sources").get()!.id as string;
 }
+
+export const sourceARelire = (db: Parameters<typeof traiter>[0], legende?: string) =>
+  sourceTraitee(db, legende, undefined, undefined, true);
 
 export const REPONSE_CITEE = JSON.stringify({
   affirmations: [

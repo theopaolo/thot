@@ -70,6 +70,10 @@ export type Debut = {
   cours: boolean;
   ressource: boolean;
   certifiee: boolean;
+  /** au moins une ressource est encore en extraction */
+  enCours?: boolean;
+  /** au moins une ressource extraite attend sa relecture */
+  aRelire?: boolean;
   administrateur: boolean;
   personnel: boolean;
   /** synthèse des questions des élèves des cours du compte, absente en mode personnel */
@@ -137,13 +141,19 @@ const premiersPas = (d: Debut, l: Libelles) => {
         ${etape(
           d.ressource,
           html`<a href="/prof/depot">Déposer des ressources</a>`,
-          "PDF, Word, PowerPoint, HTML, Markdown ou images. Thot en extrait le texte.",
+          d.ressource && !d.certifiee && d.enCours && !d.aRelire
+            ? "Extraction en cours : les ressources sans avertissement seront certifiées automatiquement."
+            : "PDF, Word, PowerPoint, HTML, Markdown ou images. Thot en extrait le texte et certifie automatiquement les extractions sans avertissement.",
         )}
-        ${etape(
-          d.certifiee,
-          html`<a href="/prof?statut=a_relire">Relire et certifier</a>`,
-          "Ouvrez chaque ressource, vérifiez son texte, puis certifiez-la. Seules les ressources certifiées servent aux réponses.",
-        )}
+        ${
+          d.aRelire
+            ? etape(
+                false,
+                html`<a href="/prof?statut=a_relire">Relire les ressources en attente</a>`,
+                "Une ressource déposée en attente ou avec un avertissement d'extraction demande votre relecture avant de servir aux réponses.",
+              )
+            : ""
+        }
         ${etape(
           false,
           html`<a href="/eleve">${d.personnel ? "Étudier" : "Ouvrir la vue élève"}</a>`,

@@ -129,7 +129,7 @@ export function inclureDiapositivesMasquees(db: Db, sourceId: string, inclure: b
     const { changes } = db
       .prepare(
         `UPDATE ingestion_jobs SET etat = 'received', tentatives = 0, erreur = NULL,
-         verrou_expire_le = NULL, maj_le = ?
+         publier_auto = 0, verrou_expire_le = NULL, maj_le = ?
          WHERE source_id = ? AND etat IN ('awaiting_review', 'failed')`,
       )
       .run(maintenant(), sourceId);

@@ -168,6 +168,8 @@ export function routesProf(app: Hono<Env>, w: Web) {
             cours: cat.cours.length > 0,
             ressource: toutes.length > 0,
             certifiee: toutes.some((s) => s.statut === "certifiee"),
+            enCours: toutes.some((s) => ProfLignes.JOBS_ACTIFS.includes(s.etat)),
+            aRelire: toutes.some(ProfLignes.estARelire),
             administrateur: c.get("compte").administrateur === 1,
             personnel,
             activite:

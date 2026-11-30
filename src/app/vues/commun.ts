@@ -107,6 +107,13 @@ export const lecteurs = (audience = "eleves", reponses = true, titre = true) =>
 
 export const nombre = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
+export const avertissements = (liste: string[]) =>
+  liste.length
+    ? html`<div class="alerte"><strong>Avertissements</strong><ul>${liste.map(
+        (a) => html`<li>${a}</li>`,
+      )}</ul></div>`
+    : "";
+
 const LISTE = new Intl.ListFormat("fr");
 /**
  * « Arts appliqués / STD2A / Bauhaus », en nommant le niveau qui a disparu. Vide : tout. Une

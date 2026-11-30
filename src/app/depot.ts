@@ -226,6 +226,8 @@ export async function deposer(
     /** le lot du dépôt web et la clé qui rend un renvoi inoffensif */
     lotId?: string;
     cle?: string;
+    /** certifie automatiquement la source dès qu'une extraction sans avertissement se termine */
+    publierAuto?: boolean;
   },
 ): Promise<{ source_id: string; job_id: string }> {
   const source_id = crypto.randomUUID();
@@ -304,8 +306,8 @@ export async function deposer(
         );
       } else rangerLegacy(db, source_id, domaine.matiere_id, nomTheme, d.par);
       db.prepare(
-        "INSERT INTO ingestion_jobs (id, source_id, etat, cree_le, maj_le) VALUES (?, ?, 'received', ?, ?)",
-      ).run(job_id, source_id, t, t);
+        "INSERT INTO ingestion_jobs (id, source_id, etat, publier_auto, cree_le, maj_le) VALUES (?, ?, 'received', ?, ?, ?)",
+      ).run(job_id, source_id, d.publierAuto ? 1 : 0, t, t);
     });
   } catch (e) {
     await rm(contenu(source_id), { recursive: true });

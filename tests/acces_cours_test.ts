@@ -251,6 +251,7 @@ test("migration des membres : chaque compte rejoint chaque cours existant", asyn
       "0032_index.sql",
       "0033_cache_source.sql",
       "0034_sans_school_id.sql",
+      "0035_publication_auto.sql",
     ]);
     assertEquals(
       db

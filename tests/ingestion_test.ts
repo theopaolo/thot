@@ -31,6 +31,7 @@ import {
   PAGE,
   poserQuestion,
   REPONSE_CITEE,
+  sourceARelire,
   sourceTraitee,
   suivre,
   variante,
@@ -152,7 +153,10 @@ test("une certification prématurée ne publie rien après le passage du worker"
   const { db, dir } = await environnement();
   try {
     const { requete } = await session(db, fauxModeles().modeles, "enseignant");
-    await requete("/prof/depot", { method: "POST", body: formulaire(CHAMPS, PAGE, "casa.html") });
+    await requete("/prof/depot", {
+      method: "POST",
+      body: formulaire({ ...CHAMPS, relire: "1" }, PAGE, "casa.html"),
+    });
     const id = db.prepare("SELECT id FROM sources").get()!.id as string;
     for (const etat of ["received", "extracting", "enriching", "failed"]) {
       db.prepare("UPDATE ingestion_jobs SET etat = ? WHERE source_id = ?").run(etat, id);
@@ -184,7 +188,7 @@ test("une certification prématurée ne publie rien après le passage du worker"
 test("un échec d'indexation annule aussi la certification", async () => {
   const { db, dir } = await environnement();
   try {
-    const id = await sourceTraitee(db);
+    const id = await sourceARelire(db);
     db.exec(`CREATE TRIGGER index_indisponible BEFORE INSERT ON chunks
       BEGIN SELECT RAISE(ABORT, 'Index indisponible'); END`);
     assertThrows(() => statuer(db, id, "certifiee", "Prof"), Error, "Index indisponible");
@@ -507,7 +511,7 @@ test("le crédit se saisit à la relecture, s'affiche échappé et ne sort ni de
 test("une légende relue ne reste pas sur une autre image à la même place", async () => {
   const { db, dir } = await environnement();
   try {
-    const id = await sourceTraitee(db, "Façade aux balcons en masques.");
+    const id = await sourceARelire(db, "Façade aux balcons en masques.");
     relireLegende(db, `${id}-0`, "certified", "", "Prof");
     await changerOriginal(id, "/9kA", "/9kB");
     db.prepare("UPDATE ingestion_jobs SET etat = 'received' WHERE source_id = ?").run(id);

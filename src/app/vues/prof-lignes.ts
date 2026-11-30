@@ -29,6 +29,7 @@ export type LigneSource = {
   statut: string;
   etat: string;
   erreur: string | null;
+  avertissements?: number;
   images_a_relire: number;
   revision_en_attente: number;
   images: number;
@@ -45,6 +46,12 @@ export type LigneSource = {
 
 export const JOBS_ACTIFS = ["received", "extracting", "enriching"];
 
+/** Vrai quand une ressource extraite (non active, non en échec) attend une relecture. */
+export const estARelire = (l: Pick<LigneSource, "etat" | "statut" | "revision_en_attente">) =>
+  !JOBS_ACTIFS.includes(l.etat) &&
+  l.etat !== "failed" &&
+  (l.statut === "a_relire" || !!l.revision_en_attente);
+
 const statutLigne = (l: LigneSource) =>
   l.etat === "failed"
     ? html`<span class="statut failed">échec du traitement</span>`
@@ -52,7 +59,9 @@ const statutLigne = (l: LigneSource) =>
       ? html`<span class="statut en-cours">${ETATS_JOB[l.etat]}${
           l.etat === "enriching" && l.images ? ` ${l.legendes}/${l.images}` : ""
         }…</span>`
-      : html`<span class="statut ${l.statut}">${STATUTS[l.statut] ?? l.statut}</span>`;
+      : l.statut === "a_relire" && l.avertissements
+        ? html`<span class="statut a_relire">à relire · ${nombre(l.avertissements, "avertissement")}</span>`
+        : html`<span class="statut ${l.statut}">${STATUTS[l.statut] ?? l.statut}</span>`;
 const versionLigne = (l: LigneSource) =>
   l.revision_en_attente ? html`<span class="statut a_relire">Nouvelle version à relire</span>` : "";
 // Seul l'écart à la publication aux élèves est signalé.
@@ -145,12 +154,7 @@ const etatGroupe = (liste: LigneSource[]) => {
   const ecarts = [
     [n((l) => JOBS_ACTIFS.includes(l.etat)), "en-cours", "en cours", "en cours"],
     [n((l) => l.etat === "failed"), "failed", "en échec", "en échec"],
-    [
-      n((l) => traitee(l) && (l.statut === "a_relire" || !!l.revision_en_attente)),
-      "a_relire",
-      "à relire",
-      "à relire",
-    ],
+    [n(estARelire), "a_relire", "à relire", "à relire"],
     [n((l) => traitee(l) && l.statut === "rejetee"), "rejetee", "rejetée", "rejetées"],
     [legendes, "unreviewed", "légende non relue", "légendes non relues"],
   ] as const;

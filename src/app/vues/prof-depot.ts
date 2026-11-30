@@ -14,7 +14,7 @@ export type ResultatDepot = { nom: string } & (
   | { etat: "erreur"; erreurs: Record<string, string> }
 );
 
-const bilanDepot = (d: { lot: string; resultats: ResultatDepot[] }) => {
+const bilanDepot = (d: { lot: string; resultats: ResultatDepot[]; relire?: boolean }) => {
   const n = (etat: string) => d.resultats.filter((r) => r.etat === etat).length;
   const bilan = [
     n("recu") ? nombre(n("recu"), "déposé") : "",
@@ -40,7 +40,11 @@ const bilanDepot = (d: { lot: string; resultats: ResultatDepot[] }) => {
       </ul>
       ${
         n("recu")
-          ? html`<p>Leur extraction a commencé. <a href="/prof?lot=${d.lot}">Suivre ce lot dans la bibliothèque</a>.</p>`
+          ? html`<p>Leur extraction a commencé${
+              d.relire
+                ? " : elles attendront votre relecture dans la bibliothèque"
+                : " : chaque ressource sans avertissement sera certifiée aussitôt"
+            }. <a href="/prof?lot=${d.lot}">Suivre ce lot dans la bibliothèque</a>.</p>`
           : ""
       }
     </section>
@@ -61,7 +65,7 @@ const navigationEtape = (premiere: boolean, fin: unknown = "") =>
 export const depot = (s: {
   champs?: Record<string, string>;
   erreurs?: Record<string, string>;
-  depose?: { lot: string; resultats: ResultatDepot[] };
+  depose?: { lot: string; resultats: ResultatDepot[]; relire?: boolean };
   /** le lot du prochain envoi, généré à chaque affichage */
   lot?: string;
   personnel?: boolean;
@@ -93,8 +97,7 @@ export const depot = (s: {
   let n = 0;
   return html`
     <h1>Déposer des ressources</h1>
-    <p class="sous-titre">Choisissez vos fichiers et leur ${s.libelles.formes.cours.nom}. Thot en extrait le texte, puis vous
-    les relisez et les certifiez dans la bibliothèque avant qu'il s'en serve.</p>
+    <p class="sous-titre">Choisissez vos fichiers et leur ${s.libelles.formes.cours.nom}. Thot en extrait le texte et certifie automatiquement chaque ressource dont l'extraction est sans avertissement.</p>
     ${s.depose ? bilanDepot(s.depose) : ""}
     <form method="post" action="/prof/depot" enctype="multipart/form-data" class="etroit" data-depot>
       ${s.lot ? html`<input type="hidden" name="lot" value="${s.lot}">` : ""}
@@ -158,6 +161,10 @@ export const depot = (s: {
         "Vérifier et déposer",
         html`
           <p data-recap data-accord="${s.libelles.formes.cours.e}" hidden></p>
+          <div class="champ">
+            <label><input type="checkbox" name="relire" value="1" ${c.relire === "1" ? "checked" : ""}> Relire avant de certifier</label>
+            <p class="aide">Sans cette case, chaque ressource extraite sans avertissement est certifiée aussitôt. Cochez-la pour garder le dépôt en attente (lot à trier, document contenant des exercices).</p>
+          </div>
           <details class="ajout" ${["type_document", "classe"].some((k) => e[k]) ? "open" : ""}>
           <summary>Ajouter des informations (facultatif)</summary>
           <p class="aide">Elles valent pour tous les fichiers du dépôt et se complètent ensuite sur

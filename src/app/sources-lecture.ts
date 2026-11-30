@@ -74,6 +74,7 @@ export type LigneSource = {
   modifiable?: number;
   etat: string;
   erreur: string | null;
+  avertissements?: number;
   images_a_relire: number;
   revision_en_attente: number;
   images: number;
@@ -255,7 +256,7 @@ export const lignesSources = (
     .prepare(
       `SELECT s.id, s.titre, s.profil, s.lot_id, ${nomTheme("s")} AS theme, s.format, s.statut,
        s.audience, coalesce(${filtreModification()}, 0) AS modifiable,
-       j.etat, j.erreur,
+       j.etat, j.erreur, json_array_length(j.avertissements) AS avertissements,
        (SELECT count(*) FROM images i WHERE i.source_id = s.id AND i.legende_statut = 'unreviewed') AS images_a_relire,
        EXISTS (SELECT 1 FROM revisions r WHERE r.source_id = s.id AND r.n > s.revision) AS revision_en_attente,
        (SELECT count(*) FROM images i WHERE i.source_id = s.id) AS images,
@@ -302,8 +303,12 @@ export const sourceLisible = (db: Db, id: string, l: Lecteur) =>
 
 export const travailSource = (db: Db, id: string) =>
   db
-    .prepare("SELECT etat, erreur, avertissements FROM ingestion_jobs WHERE source_id = ?")
-    .get(id) as { etat: string; erreur: string | null; avertissements: string } | undefined;
+    .prepare(
+      "SELECT etat, erreur, avertissements, publier_auto FROM ingestion_jobs WHERE source_id = ?",
+    )
+    .get(id) as
+    | { etat: string; erreur: string | null; avertissements: string; publier_auto: number }
+    | undefined;
 
 export const affiliationsSource = (db: Db, id: string) =>
   db

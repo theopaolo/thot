@@ -4,11 +4,11 @@ import type { FiltreRecherche } from "./recherche.ts";
 import { demander, profilSources } from "./reponse.ts";
 import type { Profil } from "./profils.ts";
 
-/** Un support que l'élève n'a pas sous les yeux: l'extrait, ou une image montrée par un démonstratif. */
+/** Un support que l'élève n'a pas sous les yeux: l'extrait, une vidéo, ou une image montrée par un démonstratif. */
 const RENVOI =
-  /\b(extraits?|(selon|dans|d'après|d’après) (le|ce) (texte|document|passage)|(ce|du) (texte|document)|ce passage|(ce|cet|cette|ces) (motifs?|portraits?|tableaux?|photos?|peintures?|affiches?|dessins?|illustrations?|(?:œ|oe)uvres?|images?)|l['’]image)\b/i;
-/** « le motif » seul renvoie à une image, « le motif floral de William Morris » nomme son sujet. */
-const MOTIF = /\b(le|du|au) motif\b/i;
+  /\b(extraits?|(selon|dans|d'après|d’après) (le|ce|la|cette) (texte|document|documentaire|passage|vid[eé]o)|(ce|du) (texte|document|documentaire)|ce passage|(cette|de la) vid[eé]o|(ce|cet|cette|ces) (motifs?|portraits?|tableaux?|photos?|peintures?|affiches?|dessins?|illustrations?|(?:œ|oe)uvres?|images?)|l['’]image)\b/i;
+/** « le motif » ou « du plafond » seul renvoie à une image absente, « le motif floral de William Morris » nomme son sujet. */
+const MOTIF = /\b((le|du|au) (motif|plafond|portrait|tableau|dessin)|de la photo|l['’]affiche)\b/i;
 
 /** Une question qui renvoie à un support que l'élève n'a pas sous les yeux. */
 export const renvoie = (q: string) =>

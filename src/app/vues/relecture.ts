@@ -2,7 +2,7 @@ import { html } from "hono/html";
 import type { Bloc } from "../../core/document.ts";
 import type { Attente } from "../relecture.ts";
 import { texteDocument } from "./document.ts";
-import { jour } from "./commun.ts";
+import { avertissements, jour, nombre } from "./commun.ts";
 
 /** Un titre de groupe par cours : une ressource de plusieurs cours se range sous le premier. */
 const groupes = (liste: Attente[], sans: string) =>
@@ -21,7 +21,7 @@ export const pageRelecture = (
   !choisie
     ? html`
         <h1>Relecture</h1>
-        <p>Les ressources déposées et les nouvelles versions à certifier s'affichent ici une par une, et aucune n'attend votre relecture.</p>
+        <p>Les ressources en attente de relecture (avertissement d'extraction, dépôt en attente ou nouvelle version) s'affichent ici une par une, et aucune n'attend votre relecture.</p>
         <p><a href="/prof">Retour à la bibliothèque</a></p>
       `
     : html`
@@ -42,6 +42,10 @@ export const pageRelecture = (
                           <span class="discret"><span class="chiffres">${a.format}</span>,
                             ${jour(a.cree_le)}${
                               a.statut === "a_relire" ? "" : html`, nouvelle version`
+                            }${
+                              a.statut === "a_relire" && a.avertissements?.length
+                                ? html`, ${nombre(a.avertissements.length, "avertissement")}`
+                                : ""
                             }</span>
                         </a>
                       </li>
@@ -77,6 +81,7 @@ export const pageRelecture = (
                     </p>
                   `
             }
+            ${choisie.statut === "a_relire" ? avertissements(choisie.avertissements ?? []) : ""}
             <div class="document">${texteDocument(blocs)}</div>
           </article>
         </div>

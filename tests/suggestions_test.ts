@@ -17,13 +17,15 @@ import {
   suggestionsDuPerimetre,
 } from "../src/app/suggestions.ts";
 import { environnement, fauxModeles, session } from "./outils.ts";
-import { ELEVE, PAGE, sourceTraitee } from "./source_outils.ts";
+import { ELEVE, PAGE, sourceARelire, sourceTraitee } from "./source_outils.ts";
 
 test("une suggestion qui renvoie à une image absente est écartée, une question qui la nomme passe", () => {
   for (const q of [
     "Quel est le sujet du motif de la tapisserie ?",
     "Quel principe du fauvisme se retrouve dans ce portrait ?",
     "Pourquoi les couleurs vert et bleu sont-elles alternées dans le motif ?",
+    "Quelles influences esthétiques se retrouvent dans les couleurs alternées vert et bleu du plafond ?",
+    "Quelles œuvres de Gaudí sont présentées dans le documentaire ?",
     "Que montre cette œuvre ?",
     "Que dit l'extrait sur le Bauhaus ?",
   ]) {
@@ -31,6 +33,7 @@ test("une suggestion qui renvoie à une image absente est écartée, une questio
   }
   for (const q of [
     "Que représente le motif floral de William Morris ?",
+    "Pourquoi William Morris a-t-il choisi la tempera pour la décoration du plafond de la Red House ?",
     "Quel portrait Matisse a-t-il fait de sa femme ?",
     "Pourquoi les Arts and Crafts aiment-ils les motifs végétaux ?",
     "Pourquoi Gaudí refuse-t-il la ligne droite ?",
@@ -151,7 +154,7 @@ test("certifier une nouvelle version retire les questions vérifiées sur l'anci
 
 test("le saviez-vous recopie une phrase certifiée et pointe sa position exacte", async () => {
   const { db } = await environnement();
-  const id = await sourceTraitee(db);
+  const id = await sourceARelire(db);
   assertEquals(faitAuHasard(db, ELEVE), undefined, "rien tant que la source n'est pas certifiée");
   statuer(db, id, "certifiee", "test");
   const fait = faitAuHasard(db, ELEVE)!;

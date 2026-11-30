@@ -81,6 +81,7 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
       "0032_index.sql",
       "0033_cache_source.sql",
       "0034_sans_school_id.sql",
+      "0035_publication_auto.sql",
     ]);
     const instance = lireInstance(db);
     assertEquals(instance.mode, "shared");

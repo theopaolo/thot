@@ -32,7 +32,7 @@ export const MAX_LEGENDES = 50;
 
 const horodatage = (ms: number) => new Date(ms).toISOString().slice(0, 19) + "Z";
 
-export type Job = { id: string; source_id: string; tentatives: number };
+export type Job = { id: string; source_id: string; tentatives: number; publier_auto: number };
 
 /**
  * Revendique le plus ancien travail en attente, ou un travail dont le verrou a expiré parce que
@@ -53,7 +53,7 @@ export function revendiquer(db: Db, maintenantMs = Date.now()): Job | undefined 
                  WHERE etat = 'received'
                     OR (etat IN ('extracting', 'enriching') AND verrou_expire_le < ?)
                  ORDER BY cree_le LIMIT 1)
-     RETURNING id, source_id, tentatives`,
+     RETURNING id, source_id, tentatives, publier_auto`,
     )
     .get(horodatage(maintenantMs + VERROU_MS), t, t) as Job | undefined;
 }
@@ -170,10 +170,16 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
     const ext = await extraire(s, signalTravail);
     const doc = assembler(ext.parties);
     const avertissements = [...ext.avertissements];
-    if (s.langue !== "fr" && !estAnglais(s.langue)) {
+    const languePriseEnCharge = s.langue === "fr" || estAnglais(s.langue);
+    if (!languePriseEnCharge) {
       avertissements.push("Langue non prise en charge pour la recherche : " + s.langue);
     }
-    if (!doc.texte && !ext.images.length) avertissements.push("Aucun texte ni image extrait.");
+    const vide = !doc.texte && !ext.images.length;
+    if (vide) avertissements.push("Aucun texte ni image extrait.");
+    // Les erreurs de légende ou le plafond MAX_LEGENDES restent des avertissements sur la fiche :
+    // une légende non relue n'est jamais citée ni montrée aux élèves, donc elle ne bloque pas la
+    // certification d'un document dont l'extraction elle-même est propre.
+    const extractionPropre = ext.avertissements.length === 0 && languePriseEnCharge && !vide;
 
     const servies = new Set(
       db
@@ -273,11 +279,20 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
     // Les images d'une révision en attente restent dans son dossier, avec leur légende proposée :
     // `statuer` les sert quand un enseignant la certifie, `ecarterRevision` les efface avec elle.
     if (attente) ecrireAtomique(`${dossier}/images.jsonl`, jsonl(images));
-    // Une source déjà certifiée qu'on réingère se réindexe avec ses sections et légendes. Un
-    // échec de l'index annule la fin du travail, qui passe alors en échec.
+    // Un dépôt web sans avertissement d'extraction se certifie aussitôt dans la même transaction.
+    // Une source rejetée entre-temps reste rejetée, et une révision en attente attend sa relecture.
+    // Un échec de l'index annule aussi la certification et passe le travail en échec.
     transaction(db, () => {
       etat(db, job, "awaiting_review", avertissements, true);
-      if (s.statut === "certifiee") reindexer(db, s.id);
+      const statut = lireSource(db, s.id).statut;
+      if (job.publier_auto === 1 && !attente && extractionPropre && statut === "a_relire") {
+        db.prepare(
+          "UPDATE sources SET statut = 'certifiee', statut_par = ?, statut_le = ? WHERE id = ?",
+        ).run(s.enseignant, maintenant(), s.id);
+        reindexer(db, s.id);
+      } else if (statut === "certifiee") {
+        reindexer(db, s.id);
+      }
     });
   } catch (e) {
     const { changes } = db

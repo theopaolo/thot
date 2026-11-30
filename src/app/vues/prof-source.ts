@@ -7,7 +7,7 @@ import type { Champ, Profil } from "../../core/profils.ts";
 import type { Libelles } from "../instance.ts";
 import * as Champs from "./champs-source.ts";
 import { texteDocument } from "./document.ts";
-import { champ, jour, lecteurs } from "./commun.ts";
+import { avertissements, champ, jour, lecteurs } from "./commun.ts";
 import { ETATS_JOB, JOBS_ACTIFS, STATUTS } from "./prof-lignes.ts";
 
 export type Detail = {
@@ -35,7 +35,9 @@ export type Detail = {
   /** les champs du dépôt de sa matière */
   informations: Champ[];
   libelles: Libelles;
-  job: { etat: string; erreur: string | null; avertissements: string[] } | undefined;
+  job:
+    | { etat: string; erreur: string | null; avertissements: string[]; publier_auto?: number }
+    | undefined;
   images: ImageVue[];
   /** blocs de la révision servie */
   blocs: Bloc[];
@@ -183,16 +185,7 @@ export const detailSource = (d: Detail) => {
           hx-select="#traitement-source" hx-swap="outerHTML"`
         : ""
     }>
-    ${statutSource(d.source, d.modifiable)} ${
-      d.modifiable
-        ? html`
-        <p class="discret">
-          Certifier la source la rend disponible à ses lecteurs. Les légendes d'images se relisent
-          à part : une légende non relue n'est jamais citée.
-        </p>
-      `
-        : ""
-    }
+    ${statutSource(d.source, d.modifiable)} ${aideStatut(d)}
     ${
       d.job?.etat === "failed"
         ? html`
@@ -291,12 +284,31 @@ export const detailSource = (d: Detail) => {
   `;
 };
 
-const avertissements = (liste: string[]) =>
-  liste.length
-    ? html`<div class="alerte"><strong>Avertissements</strong><ul>${liste.map(
-        (a) => html`<li>${a}</li>`,
-      )}</ul></div>`
+const aideStatut = (d: Detail) => {
+  if (!d.modifiable) return "";
+  const imagesNonRelues = d.images.some((i) => i.legende_statut === "unreviewed");
+  const noteLegendes = imagesNonRelues
+    ? "Les légendes d'images se relisent à part : une légende non relue n'est jamais citée."
     : "";
+  let message = "";
+  if (d.source.statut === "a_relire" && d.job?.etat !== "failed") {
+    if (d.job && JOBS_ACTIFS.includes(d.job.etat)) {
+      message = d.job.publier_auto
+        ? "La source sera certifiée automatiquement dès la fin de l'extraction si aucun avertissement n'est relevé."
+        : "La source attendra votre relecture à la fin de l'extraction.";
+    } else if (d.job?.avertissements.length) {
+      message =
+        "Cette source attend votre relecture suite aux avertissements ci-dessous. Certifier la source la rend disponible à ses lecteurs.";
+    } else {
+      message = "Certifier la source la rend disponible à ses lecteurs.";
+    }
+  } else if (d.source.statut === "rejetee") {
+    message =
+      "Cette source est retirée des élèves et de Thot. Certifier la source la rend de nouveau disponible.";
+  }
+  const texte = [message, noteLegendes].filter(Boolean).join(" ");
+  return texte ? html`<p class="discret">${texte}</p>` : "";
+};
 
 /**
  * Les images que la version à relire ajoute, et le nom de celles qu'elle retire. Une image ajoutée

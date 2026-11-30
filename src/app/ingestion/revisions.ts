@@ -12,6 +12,7 @@ export type Source = {
   metadonnees: string;
   fichier: string;
   format: string;
+  enseignant: string;
   statut: string;
   profil: Profil;
   langue: string;

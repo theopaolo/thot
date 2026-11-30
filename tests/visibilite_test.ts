@@ -14,6 +14,7 @@ import {
   ELEVE,
   formulaire,
   PAGE,
+  sourceARelire,
   sourceTraitee,
   suivre,
   variante,
@@ -34,7 +35,7 @@ test("une session élève reçoit 403 sur chaque route enseignant", async () => 
 
 test("une source non certifiée n'apparaît sur aucune route élève ni dans l'index", async () => {
   const { db } = await environnement();
-  const id = await sourceTraitee(db);
+  const id = await sourceARelire(db);
   const { requete } = await session(db, fauxModeles().modeles, "eleve");
   assert(!(await (await requete("/eleve")).text()).includes("Art nouveau, panorama"));
   assertEquals((await requete(`/eleve/sources/${id}`)).status, 404);

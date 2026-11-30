@@ -70,12 +70,20 @@ function bilan(liste: HTMLElement) {
     .map(([k, un, plusieurs]) => `${k} ${k === 1 ? un : plusieurs}`);
   const sortie = liste.querySelector<HTMLElement>("[data-lot-bilan]")!;
   sortie.replaceChildren(parties.join(", "));
-  const lot = liste.closest("form")?.querySelector<HTMLInputElement>("[name=lot]")?.value;
+  const form = liste.closest("form");
+  const lot = form?.querySelector<HTMLInputElement>("[name=lot]")?.value;
   if (lot && n("recu")) {
+    const relire = form?.querySelector<HTMLInputElement>("input[name=relire]")?.checked;
     const a = document.createElement("a");
     a.href = `/prof?lot=${encodeURIComponent(lot)}`;
     a.textContent = "Suivre ce lot dans la bibliothèque";
-    sortie.append(". ", a, ".");
+    sortie.append(
+      relire
+        ? " : en attente de relecture après extraction. "
+        : " : certifié dès l'extraction terminée (sauf avertissement). ",
+      a,
+      ".",
+    );
   }
 }
 
@@ -175,7 +183,7 @@ async function deposer(form: HTMLFormElement, l: Ligne) {
 
 async function envoyer(form: HTMLFormElement) {
   const aFaire = lignes.filter((l) => l.etat === "attente" || l.etat === "erreur");
-  const envoi = form.querySelector<HTMLButtonElement>("button.principal")!;
+  const envoi = form.querySelector<HTMLButtonElement>("button.principal:not([data-suivant])")!;
   envoi.disabled = true;
   let suivant = 0;
   const travailleur = async () => {
@@ -258,11 +266,16 @@ function recapituler(form: HTMLFormElement) {
         ? matiere.selectedOptions[0]?.text
         : "";
   const lecteurs = form.querySelector<HTMLInputElement>("input[name=audience]:checked");
+  const relire = form.querySelector<HTMLInputElement>("input[name=relire]")?.checked;
   recap.textContent = `${
     choix.value === "nouveau"
       ? `Dans : ${nomMatiere} / ${valeur("nouveau_cours")?.value.trim()}, créé${recap.dataset.accord ?? ""} avec le dépôt.`
       : `Dans : ${choix.dataset.chemin}.`
-  }${lecteurs ? ` Lecteurs : ${lecteurs.closest("label")?.textContent?.trim().toLowerCase()}.` : ""}`;
+  }${lecteurs ? ` Lecteurs : ${lecteurs.closest("label")?.textContent?.trim().toLowerCase()}.` : ""} ${
+    relire
+      ? "À relire après l'extraction."
+      : "Certifié dès l'extraction terminée (sauf avertissement)."
+  }`;
   recap.hidden = false;
 }
 
@@ -276,9 +289,9 @@ export function installerDepot() {
   document.addEventListener("change", (event) => {
     const champ = event.target;
     const form = champ instanceof HTMLInputElement && champ.form;
-    if (form && form.matches("[data-depot]") && champ.type === "file") {
-      void remplir(form, [...(champ.files ?? [])]);
-    }
+    if (!form || !form.matches("[data-depot]")) return;
+    if (champ.type === "file") void remplir(form, [...(champ.files ?? [])]);
+    else if (champ.name === "relire") recapituler(form);
   });
 
   // Des fichiers glissés n'importe où sur la page de dépôt remplissent le champ, comme un choix.

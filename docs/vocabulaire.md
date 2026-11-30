@@ -274,9 +274,10 @@ citaient les réponses. Seuls son propriétaire et les administrateurs la suppri
 qui ne citait qu'elle devient « Une source citée a été supprimée. ».
 
 **Lot**
-Les fichiers d'un même dépôt web. Chaque fichier devient sa propre ressource, relue et certifiée
-séparément. La bibliothèque affiche un lot par son lien (« Suivre ce lot »), avec l'état
-d'extraction de chaque fichier.
+Les fichiers d'un même dépôt web. Chaque fichier devient sa propre ressource, extraite et certifiée
+séparément (automatiquement si l'extraction est sans avertissement, sinon à relire). La
+bibliothèque affiche un lot par son lien (« Suivre ce lot »), avec l'état d'extraction de chaque
+fichier.
 
 **Reçu, doublon, erreur**
 Le sort d'un fichier au dépôt. « Reçu » : la ressource existe et son extraction commence.
