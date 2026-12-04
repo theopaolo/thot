@@ -255,7 +255,6 @@ export const eleves = (o: {
           l,
           {},
           {
-            tout: `${l.formes.cours.selon("Tous", "Toutes")} les ${l.formes.cours.noms}`,
             themes: false,
           },
         )

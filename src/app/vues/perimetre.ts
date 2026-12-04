@@ -38,12 +38,10 @@ export const selectsPerimetre = (cat: Catalogue, p: Scope, l: Libelles) =>
       }
   `;
 
-/** Le choix sans cours ni matière, quel que soit le terme réglé. */
-const TOUT = "Toutes les ressources";
 /**
  * Le choix du cours : un bouton ouvre la grille des cours, rangés par matière, chaque thème sous
  * son cours. Un lien applique le choix. `garder` : les paramètres de la page que le choix garde.
- * `tout` nomme le choix sans cours, `themes: false` ne propose que les cours.
+ * `tout` nomme le choix sans cours, « Tous les cours » par défaut, `themes: false` ne propose que les cours.
  */
 export const filtre = (
   cat: Catalogue,
@@ -51,7 +49,12 @@ export const filtre = (
   action: string,
   l: Libelles,
   garder: Record<string, string> = {},
-  { tout = TOUT, themes = true, select = true, classe = "" } = {},
+  {
+    tout = `${l.formes.cours.selon("Tous", "Toutes")} les ${l.formes.cours.noms}`,
+    themes = true,
+    select = true,
+    classe = "",
+  } = {},
 ) => {
   const lien = (champs: Record<string, string>) => {
     const q = new URLSearchParams(Object.entries(garder).filter(([, v]) => v));
