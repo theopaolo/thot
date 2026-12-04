@@ -23,9 +23,8 @@ export function routesProfEleves(app: Hono<Env>, w: Web) {
   // Derrière un proxy TLS, la requête arrive en HTTP : l'origine configurée donne la bonne adresse.
   const adresse = (c: Context<Env>) => config.origine || new URL(c.req.url).origin;
   /**
-   * Les élèves d'un cours, ou de tous les cours de l'enseignant. Le cours vient de l'adresse, ou du
-   * périmètre retenu quand un formulaire refusé rend la page. Un enseignant d'un seul cours y est
-   * d'office. Ceux sans cours ne se montrent qu'aux administrateurs, seuls à les gérer.
+   * Les élèves d'un cours, ou de tous les cours. Le cours vient de l'adresse, ou du périmètre
+   * retenu quand un formulaire refusé rend la page. Avec un seul cours, il est choisi d'office.
    */
   const pageEleves = (c: Context<Env>, erreur?: string) => {
     const compte = c.get("compte");
@@ -62,16 +61,10 @@ export function routesProfEleves(app: Hono<Env>, w: Web) {
       }),
     );
   };
-  /**
-   * Les cours cochés, ou `undefined` si un enseignant n'en coche aucun ou coche un cours qui n'est
-   * pas le sien. Un élève sans cours échappe à l'enseignant qui l'a créé.
-   */
-  const coursCoches = (c: Context<Env>, b: Record<string, unknown>) => {
-    const cours = [...new Set([b.cours ?? []].flat().map(String))];
-    if (c.get("compte").administrateur) return cours;
-    const siens = Domaines.coursDuCompte(db, c.get("compte").id);
-    return cours.length && cours.every((id) => siens.has(id)) ? cours : undefined;
-  };
+  /** Les cours cochés dans le formulaire. */
+  const coursCoches = (_c: Context<Env>, b: Record<string, unknown>) => [
+    ...new Set([b.cours ?? []].flat().map(String)),
+  ];
   const refusCours = () =>
     `Inscription refusée : cochez un ou plusieurs de vos ${libelles(db).formes.cours.noms}.`;
   /** Crée les élèves et montre une seule fois leurs identifiants à remettre. */

@@ -124,19 +124,16 @@ export async function creerEleves(
   return resultats.map(({ identifiant, nom, motDePasse }) => ({ identifiant, nom, motDePasse }));
 }
 
-// Réinitialiser ouvre le compte : seuls les administrateurs gèrent les élèves sans cours.
-const ELEVES_GERES = `role = 'eleve' AND ($administrateur OR EXISTS (SELECT 1 FROM membres_cours lui
-      JOIN membres_cours moi ON moi.cours_id = lui.cours_id
-      WHERE lui.compte_id = comptes.id AND moi.compte_id = $lecteur))`;
+// Les enseignants gèrent tous les élèves de l'instance.
+const ELEVES_GERES = `role = 'eleve' AND $enseignant`;
 
 export const parametresGeres = (c: Compte) => ({
-  administrateur: c.administrateur === 1 ? 1 : 0,
-  lecteur: c.id,
+  enseignant: c.role === "enseignant" ? 1 : 0,
 });
 
-/** Les élèves sans cours, que seuls les administrateurs gèrent. `undefined` pour un enseignant. */
+/** Les élèves sans cours. `undefined` pour un compte qui n'est pas enseignant. */
 export function elevesSansCours(db: Db, compte: Compte) {
-  if (compte.administrateur !== 1) return undefined;
+  if (compte.role !== "enseignant") return undefined;
   return db
     .prepare(
       `SELECT id, identifiant, nom FROM comptes WHERE role = 'eleve'

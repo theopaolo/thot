@@ -41,13 +41,13 @@ export type Activite = {
 };
 
 /**
- * Un exercice privé ne s'ouvre qu'à son auteur. Celui d'un cours s'ouvre aux membres de ses cours
- * et aux administrateurs : ses enseignants le préparent, ses élèves le pratiquent une fois publié.
+ * Un exercice privé ne s'ouvre qu'à son auteur. Celui d'un cours s'ouvre aux enseignants et aux
+ * élèves de ses cours : les enseignants le préparent, ses élèves le pratiquent une fois publié.
  */
 const ACCES = `CASE a.audience WHEN 'prive' THEN a.auteur_id = ? ELSE (? OR EXISTS (
   SELECT 1 FROM activite_cours ac JOIN membres_cours m ON m.cours_id = ac.cours_id
   WHERE ac.activite_id = a.id AND m.compte_id = ?)) END`;
-const acces = (c: Compte) => [c.id, c.administrateur, c.id];
+const acces = (c: Compte) => [c.id, c.role === "enseignant" ? 1 : 0, c.id];
 const SELECT = `SELECT a.id, a.cours_id, a.objectif_id, a.auteur_id, a.audience, a.etat, a.type,
   a.revision, a.contenu, a.rejets, a.modele, a.archivee_le, a.a_rendre_le, a.cree_le, a.maj_le,
   coalesce(nullif(a.titre, ''), o.intitule) AS titre, o.intitule, o.reference, co.nom AS cours,
@@ -195,8 +195,8 @@ export const activiteProf = (db: Db, c: Compte, id: string) =>
 
 /**
  * Le cours où l'élève reçoit l'activité : un cours de l'activité dont il est membre, où ses preuves
- * tiennent. L'auteur d'une activité privée la reçoit dans son cours d'origine. Un administrateur
- * hors des cours la reçoit dans le premier où elle tient.
+ * tiennent. L'auteur d'une activité privée la reçoit dans son cours d'origine. Un enseignant hors
+ * des cours la reçoit dans le premier où elle tient.
  */
 function coursServi(db: Db, c: Compte, a: Activite, coursId = "", matiereId = "") {
   const candidats = (
@@ -208,7 +208,7 @@ function coursServi(db: Db, c: Compte, a: Activite, coursId = "", matiereId = ""
              WHERE ac.activite_id = ? AND (? OR EXISTS (SELECT 1 FROM membres_cours m
                WHERE m.cours_id = co.id AND m.compte_id = ?)) ORDER BY co.nom`,
           )
-          .all(a.id, c.administrateur, c.id)
+          .all(a.id, c.role === "enseignant" ? 1 : 0, c.id)
   ) as { id: string; nom: string; matiere_id: string }[];
   return candidats.find(
     (x) =>

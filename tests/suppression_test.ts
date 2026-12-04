@@ -88,13 +88,9 @@ test("supprimer : le propriétaire efface la source, ses fichiers et ses citatio
     ).run(cible, t);
 
     const supprimer = (qui: Qui) => statut(envoyer(qui, `/prof/sources/${cible}/supprimer`));
-    assert(
-      !(await texteDe(collegue, `/prof/sources/${cible}`)).includes("Supprimer définitivement"),
-    );
-    assertEquals(
-      await supprimer(collegue),
-      403,
-      "un enseignant du cours modifie, il ne supprime pas",
+    assertStringIncludes(
+      await texteDe(collegue, `/prof/sources/${cible}`),
+      "Supprimer définitivement",
     );
     assertStringIncludes(
       await texteDe(proprio, `/prof/sources/${cible}`),

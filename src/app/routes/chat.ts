@@ -144,7 +144,7 @@ export function routesChat(app: Hono<Env>, w: Web) {
       const coursId = p.cours_id || (Domaines.coursDuTheme(db, p.theme_id) ?? "");
       if (
         (p.cours_id || p.theme_id) &&
-        !lu(c).administrateur &&
+        !lu(c).enseignant &&
         !Domaines.coursDuCompte(db, lu(c).id).has(coursId)
       )
         return "Périmètre indisponible.";

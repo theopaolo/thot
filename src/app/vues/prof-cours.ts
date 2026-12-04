@@ -2,13 +2,14 @@ import { html } from "hono/html";
 import type { Catalogue } from "../domaines.ts";
 import type { Libelles } from "../instance.ts";
 import { majuscule } from "../../core/accords.ts";
+import { icone } from "../icones.ts";
 import { nombre } from "./commun.ts";
 import * as Domaines from "./domaines.ts";
 import { type Eleve, tableEleves } from "./prof-eleves.ts";
 
 /**
- * Les cours de l'enseignant, tous pour un administrateur, rangés en plis avec leurs thèmes et
- * leurs enseignants. Un collègue rejoint d'un coup les cours cochés, aucun n'est coché d'office.
+ * Les cours de l'instance, rangés en plis avec leurs thèmes et leurs enseignants. Un collègue
+ * rejoint d'un coup les cours cochés, aucun n'est coché d'office.
  */
 export const mesCours = (
   cat: Catalogue,
@@ -28,7 +29,7 @@ export const mesCours = (
   return html`
     <h1>Mes ${l.formes.cours.noms}</h1>
     ${erreur ? html`<p role="alert">${erreur}</p>` : ""}
-    <p class="sous-titre">Les enseignants d'${l.formes.cours.un} lisent et modifient ses ressources qui ne sont pas privées, lisent les questions de ses élèves, gèrent ses élèves et ses liens d'inscription. Un administrateur crée les ${l.formes.matiere.noms} et supprime les ${l.formes.cours.noms}.</p>
+    <p class="sous-titre">${majuscule(l.formes.cours.un)} regroupe vos ressources. Rangez-les par ${l.regroupement.toLowerCase()} et invitez vos collègues à y déposer les leurs.</p>
     <div class="actions-cours">
       <details ${!cat.cours.length || ouvert === "creer" ? "open" : ""}>
         <summary>Créer ${l.formes.cours.un}</summary>
@@ -39,7 +40,7 @@ export const mesCours = (
                 l,
                 "/prof/cours/creer",
               )}`
-            : html`<p class="discret">${majuscule(l.formes.matiere.aucun)}. Un administrateur crée les ${l.formes.matiere.noms}.</p>`
+            : html`<p class="discret"><a href="/prof/depot">Déposez vos premiers fichiers</a> : le dépôt crée ${l.formes.cours.le} en même temps.</p>`
         }
       </details>
       ${
@@ -69,8 +70,13 @@ export const mesCours = (
               </form>
             </details>
           `
-            : html`<p class="discret">Aucun autre compte enseignant. Un administrateur crée les comptes enseignants.</p>`
+            : ""
       }
+      <details>
+        <summary>Créer un compte enseignant</summary>
+        <p class="discret">L'identifiant prend des minuscules, des chiffres, le point, le tiret ou le tiret bas. Le mot de passe du nouveau compte s'affiche une seule fois.</p>
+        <form method="post" action="/administration/domaines/enseignant" class="etroit"><label>Identifiant <input type="text" name="identifiant" required minlength="3" maxlength="40" pattern="[a-z0-9._\\-]+" autocomplete="off" spellcheck="false"></label><label>Nom <input type="text" name="nom" required maxlength="100" autocomplete="off"></label><button>Créer et afficher le mot de passe</button></form>
+      </details>
     </div>
     ${
       !cat.cours.length
@@ -99,6 +105,10 @@ export const mesCours = (
                       ? html`<p class="discret">${[cours.public, cours.objectif].filter(Boolean).join(" : ")}</p>`
                       : ""
                   }
+                  <p class="barre">
+                    <a class="bouton" href="/prof/depot?cours=${cours.id}">${icone("upload-simple")}Déposer dans ${l.formes.cours.ce}</a>
+                    <a href="/prof?cours_id=${cours.id}">Voir ses ressources</a>
+                  </p>
                   ${Domaines.ligne("cours", cours.id, cours.nom, "", l.formes.cours.nom, "", "/prof/cours")}
                   <h3>${l.regroupements}</h3>
                   ${themes.map((t) =>
@@ -119,7 +129,7 @@ export const mesCours = (
                               <input type="hidden" name="cours_id" value="${cours.id}"><input type="hidden" name="compte_id" value="${e.id}">
                               ${
                                 e.id === moi
-                                  ? html`<button aria-label="Quitter ${cours.nom}" data-confirmer="Quitter ${cours.nom} ? Vous ne gérez plus ses élèves et ne lisez plus leurs questions. Un collègue ${l.formes.cours.du} ou un administrateur peut vous y ajouter à nouveau.">Quitter ${l.formes.cours.le}</button>`
+                                  ? html`<button aria-label="Quitter ${cours.nom}" data-confirmer="Quitter ${cours.nom} ?">Quitter ${l.formes.cours.le}</button>`
                                   : html`<button aria-label="Retirer ${e.nom} de ${cours.nom}" data-confirmer="Retirer ${e.nom} de ${cours.nom} ? Son compte et ses ressources restent.">Retirer ${l.formes.cours.du}</button>`
                               }
                             </form>

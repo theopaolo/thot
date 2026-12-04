@@ -22,13 +22,13 @@ export const pageRelecture = (
     ? html`
         <h1>Relecture</h1>
         <p>Les ressources en attente de relecture (avertissement d'extraction, dépôt en attente ou nouvelle version) s'affichent ici une par une, et aucune n'attend votre relecture.</p>
-        <p><a href="/prof">Retour à la bibliothèque</a></p>
+        <p><a href="/prof">Retour aux supports</a></p>
       `
     : html`
         <h1 class="visuellement-cache">Relecture</h1>
         <div class="relecture-sources">
           <nav class="relecture-liste" aria-label="Ressources à relire">
-            <p class="discret"><a href="/prof">Bibliothèque</a>, ${liste.length} à relire</p>
+            <p class="discret"><a href="/prof">Supports</a>, ${liste.length} à relire</p>
             ${groupes(liste, sans).map(
               (g) => html`
                 <h2>${g.cours}</h2>

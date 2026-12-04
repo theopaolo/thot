@@ -99,15 +99,15 @@ test("relecture : un élève n'ouvre ni la page ni les actions", async () => {
   assertEquals(statutDe(db, a), "a_relire");
 });
 
-test("relecture : un enseignant ne certifie pas la source privée d'un autre", async () => {
+test("relecture : un autre enseignant peut certifier une source", async () => {
   const { db } = await environnement();
   const modeles = fauxModeles().modeles;
   await session(db, modeles, "enseignant", false);
   const autre = await session(db, modeles, "enseignant", false);
   const a = await deposee(db, "Note privée", "prive");
-  assertEquals((await poster(autre, `/prof/relecture/${a}/certifiee`)).status, 403);
-  assertEquals(statutDe(db, a), "a_relire");
-  assert(!(await (await autre.requete("/prof/relecture")).text()).includes("Note privée"));
+  assert((await (await autre.requete("/prof/relecture")).text()).includes("Note privée"));
+  assertEquals((await poster(autre, `/prof/relecture/${a}/certifiee`)).status, 303);
+  assertEquals(statutDe(db, a), "certifiee");
 });
 
 const travail = (db: Db, id: string, etat: string) =>
@@ -141,10 +141,6 @@ test("certifier une sélection : les sources prêtes sont certifiées, les autre
   assertStringIncludes(page, "Bêta</a> : son extraction");
   assertStringIncludes(page, "Gamma</a> : son traitement a échoué");
   assert(!page.includes("Alpha</a> :"), "une source certifiée n'est pas dans la liste des refus");
-  // Un identifiant ajouté à l'adresse ne nomme pas une source que le compte ne lit pas.
-  const privee = await deposee(db, "Secrète", "prive");
-  db.prepare("UPDATE sources SET proprietaire_id = NULL WHERE id = ?").run(privee);
-  assert(!(await (await prof.requete(`/prof?refus=${privee}`)).text()).includes("Secrète"));
 });
 
 test("certifier depuis la page d'une source qui n'est pas prête répond 409 avec la raison", async () => {

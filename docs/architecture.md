@@ -195,17 +195,19 @@ après l'autre et liste le sort de chacun. Les champs communs (matière, cours, 
 pour tout le lot. Le titre vient du fichier (front matter pour le Markdown, sinon le nom sans
 extension), le nom saisi au formulaire ne vaut que pour un fichier seul.
 
-Le formulaire avance par étapes : fichiers, cours, lecteurs, puis vérification et informations
-facultatives. Il range le lot dans un seul cours, et la source prend la matière de ce cours.
-D'autres cours s'ajoutent sur la page de la ressource. Un administrateur crée le cours, et au besoin
-sa matière, depuis l'étape du cours. Chaque requête du lot porte les mêmes noms : la première crée
-la matière et le cours, les suivantes les retrouvent par leur nom.
+Le formulaire tient en un écran : fichiers, cours, lecteurs. Il range le lot dans un seul cours,
+et la source prend la matière de ce cours. D'autres cours et les autres informations s'ajoutent
+sur la page de la ressource. Un enseignant crée le cours en le nommant. Le dépôt ne demande pas la
+matière : le cours va dans la seule matière de l'instance, créée avec le premier cours, et le
+formulaire ne la fait choisir que s'il en existe plusieurs. Chaque requête du lot porte le même
+nom : la première crée le cours, les suivantes le retrouvent. Une bibliothèque vide renvoie
+l'enseignant au dépôt.
 
 Par défaut, une ressource déposée par le web est certifiée automatiquement dès la fin de son
 extraction si celle-ci se termine sans avertissement (langue prise en charge et contenu non vide).
 Si l'extraction relève un avertissement (éléments ignorés, diapositives masquées, modifications
-suivies, langue non prise en charge ou document vide), ou si l'enseignant coche « Relire avant de
-certifier », la ressource reste à relire dans la bibliothèque. Une ressource rejetée pendant son
+suivies, langue non prise en charge ou document vide), ou si la requête porte `relire=1`, que le
+formulaire ne propose pas, la ressource reste à relire dans la bibliothèque. Une ressource rejetée pendant son
 extraction reste rejetée. L'import en ligne de commande (`thot ingest`) et toute réextraction d'une
 source déjà certifiée continuent d'attendre une certification explicite. Les légendes générées et
 les activités générées restent relues avant d'être montrées aux élèves.
@@ -231,7 +233,7 @@ Une installation possède son identité persistante, ses comptes et son réperto
 Deux installations partagent le code, jamais un volume applicatif. Renommer une installation ne
 change ni son identité ni ses sources.
 
-Le nom et le mode d'usage sont enregistrés en base. Un administrateur renomme l'instance depuis
+Le nom et le mode d'usage sont enregistrés en base. Un enseignant renomme l'instance depuis
 l'administration, le mode y reste en lecture seule. Chemins, origine, nombre de proxys, clés,
 fournisseurs autorisés et localisations déclarées restent des réglages d'opérateur. La localisation affichée ne prouve
 pas le lieu d'exécution du fournisseur. Désactiver un fournisseur interdit aussi son emploi en
@@ -240,7 +242,8 @@ repli, même si sa clé est présente.
 Le mode personnel conserve les contrôles de relecture et de publication du pilote. Son propriétaire
 peut gérer les documents et les étudier avec le même compte, sans classe obligatoire. Le mode est
 choisi avant la création des comptes.
-L'autorité d'administration est accordée explicitement par l'opérateur, jamais à tous les enseignants.
+Il n'y a que deux rôles : `enseignant` et `eleve`. Tout enseignant accède à l'administration et
+gère l'ensemble de l'instance.
 
 ## Matières, cours et profils
 
@@ -248,9 +251,7 @@ Une instance a un seul profil d'import, partagé par ses matières et ses ressou
 établissement qui a besoin des deux profils fait tourner deux instances. Un cours regroupe des ressources avec un public et un
 objectif facultatifs. Un thème appartient à un cours. Les identifiants, jamais les libellés,
 séparent les thèmes homonymes. Renommer garde les identifiants, donc les rattachements.
-Les administrateurs créent les matières. Un enseignant crée un cours dans une matière existante
-et en devient membre dans la même transaction. Il renomme ses cours, crée et renomme leurs
-thèmes. Seuls les administrateurs suppriment. Une
+Les enseignants créent les matières, les cours et les thèmes, les renomment et les suppriment. Une
 matière, un cours ou un thème ne se supprime que si ni une ressource, ni une question d'élève,
 ni un objectif d'apprentissage ne l'utilise. Les anciennes matières et séquences gardent leurs métadonnées,
 leurs sources et leurs citations. Une matière absente reste non classée.
@@ -280,10 +281,9 @@ titre que voient le juge et l'élève.
 
 Rattacher une source à plusieurs cours ne copie ni son original ni ses informations relues.
 Son propriétaire, sa certification et ses lecteurs restent ceux de la source. Un rattachement
-ouvre la source aux membres du cours, dans la limite de ses lecteurs. Un enseignant ne rattache
-qu'à ses cours. Tout compte, administrateur compris, garde au moins un cours sur une source déjà
-rattachée : sans cours, toute l'instance la lirait. Un dépôt sans cours coché se range dans le
-premier cours de sa matière dont le déposant est membre. Sans un tel cours, il reste non classé.
+ouvre la source aux élèves du cours, dans la limite de ses lecteurs. Tout compte garde au moins un
+cours sur une source déjà rattachée : sans cours, toute l'instance la lirait. Un dépôt sans cours
+coché se range dans le premier cours de sa matière (créé s'il manque).
 
 Les profils fixes se lisent dans `src/core/profils.ts`. Le profil général garde un vocabulaire
 neutre. Le profil arts conserve les rubriques ATC, la lecture des exports Pearltrees, les
@@ -293,6 +293,10 @@ le profil de l'instance. Une seule action le change pour toutes les matières, t
 ressource n'a un autre profil. Ensuite, l'administration et la CLI refusent une matière d'un
 autre profil. La source capture le profil au dépôt, y compris sans matière. Une réextraction
 conserve ce profil.
+
+La page des réglages ne propose ni le vocabulaire ni le profil. L'administration ne montre le
+niveau matière, ses champs du dépôt et le profil qu'à partir de deux matières, et la seconde se
+crée en ligne de commande. Les routes qui enregistrent ces réglages restent en place.
 
 Un profil est un préréglage de code. Il fixe les traitements construits ou mesurés pour lui et
 fournit les termes et les champs du dépôt par défaut. Les réglages de l'administration
@@ -306,7 +310,7 @@ la matière : l'accueil de l'élève et la bibliothèque montrent plusieurs mati
 terme se règle au singulier et au pluriel. Le terme de regroupement nomme les thèmes partout,
 administration comprise.
 
-« Matière » et « cours » sont les mots de base, que chacun comprend. Une instance les remplace par
+« Discipline » et « sujet » sont les mots du profil général. Une instance peut les remplacer par
 les siens, « Formation » et « Unité » par exemple, et règle leur genre avec eux. Les titres, les
 champs, les phrases de l'interface et les messages d'erreur prennent alors ce terme, avec son
 article et ses accords : « un cours » devient « une unité », « ce cours » devient « cette unité »
@@ -332,7 +336,7 @@ Les lecteurs par défaut d'un dépôt s'appliquent aux dépôts suivants, par le
 Les ressources déposées gardent leurs lecteurs. Le mode personnel n'a pas ce réglage : un dépôt
 n'y a qu'un lecteur.
 
-Seuls les administrateurs modifient ces réglages. Chaque formulaire s'enregistre en entier ou
+Seuls les enseignants modifient ces réglages. Chaque formulaire s'enregistre en entier ou
 pas du tout. Les réglages de l'instance et la liste des champs de chaque matière portent une
 version : un enregistrement parti d'une version périmée n'enregistre rien et rend la saisie avec
 la version actuelle.
@@ -351,16 +355,16 @@ comme non prises en charge. Les mesures sont dans `evaluation/README.md`, « Jeu
 ## Lecteurs et propriétaire
 
 Une source appartient au compte qui l'a déposée. Ses lecteurs sont son propriétaire seul, les
-enseignants, ou les enseignants et les élèves. Les administrateurs lisent et gèrent toutes les
-sources, y compris celles sans propriétaire. Un élève ne lit que les sources certifiées. Thot cite
+enseignants, ou les enseignants et les élèves. Les enseignants lisent et gèrent toutes les
+sources, y compris celles sans propriétaire. Un élève ne lit que les sources certifiées publiées
+aux élèves. Thot cite
 une source dans une réponse seulement si la case « Thot s'en sert pour répondre » est cochée : une
 source peut se lire sans servir de preuve. La recherche de la bibliothèque montre toute source
 certifiée lisible.
 
-Les membres d'un cours sont ses enseignants et ses élèves. Une source partagée avec les enseignants
-se lit par les enseignants membres de ses cours, une source publiée aux élèves par tous leurs
-membres. Une source sans cours garde l'audience de toute l'instance. Le propriétaire et les
-administrateurs lisent sans être membres.
+Les membres d'un cours sont ses enseignants et ses élèves. Une source publiée aux élèves se lit
+par les élèves membres de ses cours. Une source sans cours garde l'audience de toute l'instance.
+Les enseignants lisent sans être membres.
 
 `FILTRE_ACCES` dans `src/app/acces.ts` porte cette règle, avec le statut certifié exigé de
 l'élève. Les pages élève passent par `CITABLE`, qui exige aussi la certification quand un
@@ -371,36 +375,22 @@ d'une ancienne réponse. Un appel avec `lecteur: null`, comme la génération de
 worker ou les évaluations en ligne de commande, voit les sources publiées aux élèves de tous les
 cours.
 
-Le propriétaire et les administrateurs modifient une source, la certifient et relisent ses
-légendes. Les enseignants de ses cours le font aussi quand elle n'est pas privée. Les questions
-suggérées et le fait de l'accueil suivent le lecteur. Un cours ne se nomme qu'à ses membres, et un
-élève ne pose une question dans un cours que s'il en est membre. `/prof/questions` montre à un
-enseignant les échanges de ses cours. Une comparaison va aux enseignants des cours de ses
-matières. Un échange sans cours va aux enseignants qui partagent un
-cours avec l'élève, ou à tous s'il n'en a aucun. Un enseignant ne voit et ne réinitialise que les
-élèves qui partagent un de ses cours. Seuls les administrateurs gèrent les élèves sans cours. Un
-enseignant crée les élèves de ses cours, chacun inscrit à au moins un, et les en retire. Il
-n'inscrit pas un élève existant :
-l'inscription lui donnerait la réinitialisation de son mot de passe, donc le compte. Un élève qui a
-déjà un compte rejoint un cours en ouvrant lui-même un lien d'inscription. Le lien inscrit des
-élèves seulement, aux cours dont son créateur est encore membre. Sa page nomme ces cours à
-quiconque détient le lien. `/prof/eleves` ne donne donc son adresse qu'aux enseignants membres de
-tous ses cours. L'enseignant d'une partie de ses cours voit que le lien existe et le révoque.
-L'inscription refuse un identifiant déjà pris avec le message d'un identifiant invalide : la page
-ne dit pas quels comptes existent. Après la connexion, l'adresse de retour n'accepte qu'un lien
-d'inscription. Les administrateurs lisent tout. Une image se revalide à chaque affichage : un accès
-retiré s'applique aussitôt.
+Les enseignants modifient, certifient, relisent les légendes et suppriment les sources. Les
+questions suggérées et le fait de l'accueil suivent le lecteur. Pour un élève, un cours ne se nomme
+qu'à ses membres, et il ne pose une question dans un cours que s'il en est membre.
+`/prof/questions` montre aux enseignants tous les échanges des élèves. `/prof/eleves` leur permet
+de gérer tous les élèves (y compris sans cours), de réinitialiser leurs mots de passe et de créer
+ou révoquer des liens d'inscription. Le lien inscrit des élèves seulement. L'inscription refuse un
+identifiant déjà pris avec le message d'un identifiant invalide : la page ne dit pas quels comptes
+existent. Après la connexion, l'adresse de retour n'accepte qu'un lien d'inscription. Une image se
+revalide à chaque affichage : un accès retiré s'applique aussitôt.
 
 Les enseignants membres d'un cours forment son équipe, sans autre table que `membres_cours`. Un
-enseignant ajoute un collègue à un ou plusieurs de ses cours en une action, et retire un
-enseignant de ses cours, lui-même compris. Le collègue ajouté lit et modifie les ressources non
-privées de ces cours, lit les questions de leurs élèves, gère ces élèves, réinitialisation des
-mots de passe comprise, et leurs liens d'inscription. Seul un compte enseignant s'ajoute ainsi :
-un élève existant est refusé pour la raison donnée plus haut. L'application ne réinitialise pas
-le mot de passe d'un enseignant, seul `thot reinitialiser` le fait, donc l'ajout n'ouvre pas le
-compte du collègue. Un enseignant retiré perd ces accès à la prochaine requête et garde les
-ressources dont il est propriétaire. Les administrateurs créent les comptes enseignants, depuis
-l'administration ou la CLI.
+enseignant ajoute un collègue à un ou plusieurs cours en une action, et retire un enseignant d'un
+cours, lui-même compris. Seul un compte enseignant s'ajoute ainsi : un élève rejoint un cours par
+un lien d'inscription ou depuis `/administration/domaines`. L'application ne réinitialise pas le
+mot de passe d'un enseignant, seul `thot reinitialiser` le fait. Les enseignants créent les comptes
+enseignants depuis l'administration ou la CLI.
 
 Un élève choisit son mot de passe. Celui qu'un enseignant lui remet, à la création du compte ou
 après une réinitialisation, est un code provisoire. La première connexion le consomme et impose
@@ -415,10 +405,8 @@ enseignant le porte. Sinon, la source reste sans propriétaire et le nom reste a
 
 Rejeter retire la source de l'index et des élèves. Ses fichiers, ses images et les réponses qui la
 citent restent, et elle peut être certifiée de nouveau. Supprimer est définitif, pour un droit
-d'auteur, une erreur ou une demande RGPD. Seuls son propriétaire et les administrateurs la
-suppriment. Les enseignants de ses cours la modifient et la rejettent, mais ne suppriment pas un
-original qu'ils n'ont pas déposé. Le web et `thot supprimer source` passent par
-`supprimerSource()` dans `src/app/ingestion/sources.ts`.
+d'auteur, une erreur ou une demande RGPD. Tout enseignant peut supprimer une source. Le web et
+`thot supprimer source` passent par `supprimerSource()` dans `src/app/ingestion/sources.ts`.
 
 Une transaction retire la ligne de la source et tout ce qui en dérive : révisions, chunks et index
 plein texte, images et légendes, rattachements, suggestions, travail d'ingestion et légendes en
@@ -520,7 +508,7 @@ ne renvoie à aucune ressource du cours ferme le sommaire. L'accueil par chapitr
 pas les cours, liste les activités après ses chapitres.
 
 Une ressource est lue quand l'élève a vu la fin de son texte dans le lecteur. Seul l'élève voit
-ses lectures : aucune page d'enseignant ou d'administrateur ne dit qui a lu quoi. Elles viennent
+ses lectures : aucune page d'enseignant ne dit qui a lu quoi. Elles viennent
 de lui, et suivent la purge de `THOT_RETENTION_JOURS` comme ses échanges. Le lecteur d'une ressource propose sous « S'entraîner » les
 activités publiées qui la citent, montrent une de ses images ou y renvoient.
 
@@ -570,8 +558,7 @@ ni « H2SO3 » « H2SO4 ». Une réponse rédigée n'a pas de note automatique :
 critères qu'il pense remplir. Un modèle ne note rien.
 
 Un enseignant lit les tentatives des élèves de ses propres cours parmi ceux de l'activité, toutes
-versions confondues. L'auteur d'une activité privée lit les siennes. Être administrateur ne suffit
-pas. L'essai d'un enseignant sur la série publiée n'est pas une remise : il ne se compte pas et un
+versions confondues. L'auteur d'une activité privée lit les siennes. L'essai d'un enseignant sur la série publiée n'est pas une remise : il ne se compte pas et un
 collègue ne le note pas. La page « Réponses » montre une ligne par élève suivi, sa dernière tentative et une case par
 question. L'enseignant note une réponse 0, 0,5 ou 1, ce qui remplace la note automatique, la
 commente, et peut marquer la tentative à reprendre : l'élève en commence alors une autre. Sous la

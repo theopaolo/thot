@@ -3,8 +3,8 @@ export type Profil = "general" | "arts-appliques";
 export const PROFILS = {
   general: {
     nom: "Général",
-    matiere: "Matière",
-    matieres: "Matières",
+    matiere: "Discipline",
+    matieres: "Disciplines",
     matiere_genre: "f",
     cours: "Cours",
     cours_pluriel: "Cours",
@@ -28,8 +28,8 @@ export const PROFILS = {
   },
   "arts-appliques": {
     nom: "Arts appliqués",
-    matiere: "Matière",
-    matieres: "Matières",
+    matiere: "Discipline",
+    matieres: "Disciplines",
     matiere_genre: "f",
     cours: "Cours",
     cours_pluriel: "Cours",

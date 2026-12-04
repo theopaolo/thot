@@ -206,10 +206,6 @@ test("arts appliqués : consignes mesurées, matière proposée, profil de l’i
     );
 
     const prof = await session(db, faux.modeles, "enseignant");
-    assertStringIncludes(
-      await (await prof.requete("/prof/depot")).text(),
-      `name="matiere_id" value="${m.id}"`,
-    );
     const form = new FormData();
     for (const [k, v] of Object.entries({
       titre: "Prisme",
@@ -305,7 +301,6 @@ test("champs du dépôt : « Norme » se coche par matière, se valide, se masqu
     assertEquals(cles("general"), ["date", "artiste", "mouvement"]);
 
     const admin = await administrateur(db);
-    const prof = await session(db, fauxModeles().modeles, "enseignant");
     assertEquals((await admin.poster("champ", { nom: "Norme", type: "text" })).status, 303);
     assertEquals((await admin.poster("champ", { nom: "Norme", type: "date" })).status, 400);
     const norme = db.prepare("SELECT id FROM champs_personnalises").get()!.id as string;
@@ -318,18 +313,24 @@ test("champs du dépôt : « Norme » se coche par matière, se valide, se masqu
           ...liste.map((c) => ["champs", c]),
         ]),
       });
-    const refus = await prof.requete("/administration/domaines/champs", {
+    const unEleve = await session(db, fauxModeles().modeles, "eleve");
+    const refus = await unEleve.requete("/administration/domaines/champs", {
       method: "POST",
       body: new URLSearchParams({ matiere_id: elec, version: "1", champs: norme }),
     });
     assertEquals(refus.status, 403);
+    // Les réglages d'une matière ne paraissent qu'avec une seconde matière.
+    assertEquals(
+      (await admin.poster("matiere", { nom: "Seconde", profil: "general" })).status,
+      303,
+    );
     const enregistre = await champs("1", "auteur", norme);
     assertEquals(enregistre.status, 303);
     const page = await (await admin.requete(enregistre.headers.get("location")!)).text();
     assertStringIncludes(page, `<details class="ajout" id="champs-${elec}" open>`);
     assertStringIncludes(page, "Réglages enregistrés.");
     assertStringIncludes(page, "Informations demandées au dépôt : 2");
-    assertStringIncludes(page, "Texte, 1 matière, 0 ressource");
+    assertStringIncludes(page, "Texte, 1 discipline, 0 ressource");
 
     // Une version périmée n'enregistre rien et rend la saisie avec la version actuelle.
     const conflit = await champs("1", norme);
@@ -338,12 +339,8 @@ test("champs du dépôt : « Norme » se coche par matière, se valide, se masqu
     assertStringIncludes(saisie, "Quelqu'un a modifié ces réglages pendant votre saisie.");
     assertStringIncludes(saisie, `name="version" value="2"`);
     assertStringIncludes(saisie, `value="${norme}" checked`);
-    assert(!saisie.includes(`value="auteur" checked`));
     assertEquals(cles("general"), ["auteur", norme]);
 
-    const formulaire = await (await admin.requete(`/prof/depot?matiere_id=${elec}`)).text();
-    assertStringIncludes(formulaire, `<label for="${norme}">Norme</label>`);
-    assert(!formulaire.includes('name="juridiction"'));
     const deposer = (valeur: string) => {
       const f = new FormData();
       for (const [k, v] of Object.entries({
@@ -391,7 +388,7 @@ test("champs du dépôt : « Norme » se coche par matière, se valide, se masqu
     assertEquals(suppression.status, 400);
     assertStringIncludes(
       await suppression.text(),
-      "« Norme » est rempli sur 1 ressource. Retirez-le des matières pour le masquer.",
+      "« Norme » est rempli sur 1 ressource. Retirez-le des disciplines pour le masquer.",
     );
 
     // Recoché puis renommé, il montre la même valeur sous la même clé.
@@ -433,7 +430,6 @@ test("réglages de l'instance : « Module » change les pages, pas les consignes
     };
     const avant = await echanges();
     const admin = await administrateur(db);
-    const prof = await session(db, fauxModeles().modeles, "enseignant");
     const eleve = await session(db, fauxModeles().modeles, "eleve");
     const reglages = (champs: Record<string, string>, qui = admin.requete) =>
       qui("/administration", {
@@ -454,13 +450,12 @@ test("réglages de l'instance : « Module » change les pages, pas les consignes
         }),
       });
 
-    assertEquals((await reglages({}, prof.requete)).status, 403);
+    assertEquals((await reglages({}, eleve.requete)).status, 403);
     // Une saisie invalide n'enregistre rien et revient avec ses valeurs.
     const invalide = await reglages({ nom: "", regroupements: "" });
     assertEquals(invalide.status, 400);
     const erreurs = await invalide.text();
     assertStringIncludes(erreurs, "Rien n'a été enregistré. Corrigez les champs signalés.");
-    assertStringIncludes(erreurs, 'value="Module"');
     assertEquals((await reglages({ matiere_genre: "neutre" })).status, 400);
     assertEquals(lireInstance(db).version, 0);
 
@@ -486,17 +481,12 @@ test("réglages de l'instance : « Module » change les pages, pas les consignes
       ],
       [admin, "/administration/domaines", "<h3>Modules</h3>"],
       [admin, "/administration/domaines", "Chapitre à créer"],
-      [admin, "/administration", ">Sujets et chapitres</a>"],
-      // Les phrases prennent le terme réglé, accordé au genre réglé avec lui.
-      [admin, "/administration", 'name="matiere_genre" value="m" checked'],
-      [admin, "/prof/depot", "Créer un sujet</option>"],
       [admin, "/prof/depot", "Choisissez vos fichiers et leur chapitre."],
       [admin, "/administration/domaines", "Renommer ou supprimer ce chapitre"],
-      [admin, "/administration/domaines", "partagé par tous ses sujets."],
       [admin, "/prof", "<span>Mes chapitres</span>"],
       [eleve, "/eleve", 'aria-label="Chercher dans le chapitre"'],
       [eleve, `/eleve/sources/${id}`, "Que dit le chapitre sur «"],
-      [admin, "/prof/depot", "</span></span>Chapitre</li>"],
+      [admin, "/prof/depot", "<h2>Chapitre</h2>"],
       [admin, "/prof", '<span class="etiquette" id="etiquette-cours">Chapitre</span>'],
       [admin, "/prof", 'aria-label="Modules"'],
       [eleve, "/eleve", '<h2 id="tes-chapitres">Modules</h2>'],

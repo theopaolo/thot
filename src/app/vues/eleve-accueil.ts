@@ -136,7 +136,7 @@ export const accueilEleve = (
               personnel
                 ? html`
                 Aucun document n'est encore prêt pour l'étude. <a
-                  href="/prof/depot">Déposer un document</a>, puis le relire dans la bibliothèque.
+                  href="/prof/depot">Déposer un document</a>, puis le retrouver dans vos supports.
               `
                 : "Aucun document n'est encore publié par tes enseignants."
             }</p>

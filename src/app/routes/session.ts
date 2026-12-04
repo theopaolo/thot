@@ -60,10 +60,10 @@ export function sessions(db: Db) {
     if (compte.renouveler_mdp && p !== "/mot-de-passe" && p !== "/deconnexion") {
       return c.redirect("/mot-de-passe");
     }
-    if (p.startsWith("/administration") && !compte.administrateur) {
-      return c.text("Accès réservé à l'administrateur.", 403);
-    }
-    if (p.startsWith("/prof") && compte.role !== "enseignant") {
+    if (
+      (p.startsWith("/administration") || p.startsWith("/prof")) &&
+      compte.role !== "enseignant"
+    ) {
       return c.text("Accès réservé aux enseignants.", 403);
     }
     return next();

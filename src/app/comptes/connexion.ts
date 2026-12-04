@@ -60,7 +60,7 @@ export async function authentifier(db: Db, identifiant: string, motDePasse: stri
     [cleIdentifiant(identifiant), ECHECS_IDENTIFIANT],
     ...(adresse ? ([[`adresse:${adresse}`, ECHECS_ADRESSE]] as [string, number][]) : []),
   ];
-  // En développement, aucun mot de passe n'est vérifié, administrateur compris : rien ne se compte.
+  // En développement, aucun mot de passe n'est vérifié : rien ne se compte.
   if (!config.dev) compterEssai(db, cles);
   const l = db
     .prepare("SELECT * FROM comptes WHERE identifiant = ?")
@@ -89,7 +89,6 @@ export async function authentifier(db: Db, identifiant: string, motDePasse: stri
     nom: l.nom,
     role: l.role,
     session_version: l.session_version,
-    administrateur: l.administrateur,
     renouveler_mdp: l.renouveler_mdp,
   };
 }

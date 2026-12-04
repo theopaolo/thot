@@ -104,7 +104,7 @@ export const listeProf = ({ liste, cat, filtre, libelles: l }: Liste) => html`
     { etat: filtre.etat ?? "" },
     { tout: "Toutes les activités", themes: false },
   )}
-  <h1>Bibliothèque</h1>
+  <h1>Supports</h1>
   ${ongletsBibliotheque("/prof/activites")}
   <div class="barre">
     <a class="bouton principal" href="/prof/activites/nouvelle">Préparer une activité</a>
@@ -149,7 +149,7 @@ export type LigneObjectif = ReturnType<typeof suiviObjectifs>[number];
 
 /** Les objectifs des cours du compte, avec leurs comptes, à renommer ou fusionner. */
 export const objectifs = (liste: LigneObjectif[], l: Libelles, erreur?: string) => html`
-  <p><a href="/prof/activites">Bibliothèque</a></p>
+  <p><a href="/prof/activites">Supports</a></p>
   <h1>Objectifs</h1>
   <p class="discret">Les objectifs de vos ${minuscule(l.cours_pluriel)}. Les tentatives remises sont celles des élèves que vous suivez, toutes versions confondues. Fusionner rattache les activités d'un objectif à un autre du même ${minuscule(l.cours)}, puis supprime le premier.</p>
   ${erreur ? html`<p role="alert">${erreur}</p>` : ""}

@@ -38,8 +38,8 @@ export const enc = (s: string) => new TextEncoder().encode(s);
 /** Les mêmes octets feraient un doublon: chaque dépôt d'un test prend sa variante. */
 export const variante = (octets: Uint8Array, n: string) =>
   enc(`${new TextDecoder().decode(octets)}<!-- ${n} -->`);
-/** Un administrateur : ces tests portent sur la sélection, pas sur les cours du lecteur. */
-export const ELEVE = { id: "", enseignant: false, administrateur: true };
+/** Un lecteur enseignant : ces tests portent sur la sélection, pas sur les cours du lecteur. */
+export const ELEVE = { id: "", enseignant: true };
 
 // Une page HTML suffit à exercer extraction, légende, certification et recherche sans pdftotext.
 export const PAGE = enc(`<html><head><title>t</title></head><body><h1>Casa Batlló, Antoni Gaudí</h1>

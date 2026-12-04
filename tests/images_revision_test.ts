@@ -217,9 +217,9 @@ test("la relecture d'une version montre les images qu'elle ajoute et nomme celle
   assertEquals(servie.status, 200);
   assertEquals(servie.headers.get("cache-control"), "no-store");
   assertEquals(new Uint8Array(await servie.arrayBuffer()), png(3));
-  // Seuls ceux qui modifient la source voient les images d'une version que personne n'a certifiée.
-  assertEquals((await collegue.requete(adresse)).status, 404);
-  assert(!(await lire(collegue, `/prof/sources/${id}`)).includes(adresse));
+  // Les enseignants voient les images en attente, jamais un élève.
+  assertEquals((await collegue.requete(adresse)).status, 200);
+  assert((await lire(collegue, `/prof/sources/${id}`)).includes(adresse));
   assertEquals((await eleve.requete(adresse)).status, 403);
   assert(!(await lire(eleve, `/eleve/sources/${id}`)).includes(ajoutee));
   for (const autre of [

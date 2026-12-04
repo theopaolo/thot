@@ -14,23 +14,20 @@ async function enseignantDe(db: ReturnType<typeof connexion>, cours_id: string[]
   return { ...prof, id };
 }
 
-test("membres d'un cours : l'administrateur inscrit et retire, les autres comptes reçoivent 403", async () => {
+test("membres d'un cours : un enseignant inscrit et retire, un élève reçoit 403", async () => {
   const { db, dir } = await environnement();
   try {
     const admin = await administrateur(db);
     const c = cours(db, matiere(db, "Physique"), "Optique");
     const eleve = await session(db, fauxModeles().modeles, "eleve", false);
-    const prof = await session(db, fauxModeles().modeles, "enseignant", false);
     const eleveId = db.prepare("SELECT id FROM comptes WHERE role = 'eleve'").get()!.id as string;
     const champs = new URLSearchParams({ cours_id: c, compte_id: eleveId });
-    for (const autre of [eleve, prof]) {
-      assertEquals((await autre.requete("/administration/domaines")).status, 403);
-      const refus = await autre.requete("/administration/domaines/inscrire", {
-        method: "POST",
-        body: champs,
-      });
-      assertEquals(refus.status, 403);
-    }
+    assertEquals((await eleve.requete("/administration/domaines")).status, 403);
+    const refus = await eleve.requete("/administration/domaines/inscrire", {
+      method: "POST",
+      body: champs,
+    });
+    assertEquals(refus.status, 403);
     assertEquals(coursDuCompte(db, eleveId).size, 0);
 
     let page = await (await admin.requete("/administration/domaines")).text();
@@ -71,15 +68,15 @@ test("membres d'un cours : l'administrateur inscrit et retire, les autres compte
   }
 });
 
-test("comptes enseignants : l'administrateur en crée un et voit son mot de passe une fois, un enseignant reçoit 403", async () => {
+test("comptes enseignants : un enseignant en crée un et voit son mot de passe une fois, un élève reçoit 403", async () => {
   const { db, dir } = await environnement();
   try {
     const admin = await administrateur(db);
-    const prof = await session(db, fauxModeles().modeles, "enseignant", false);
+    const eleve = await session(db, fauxModeles().modeles, "eleve", false);
     const comptes = () => db.prepare("SELECT count(*) n FROM comptes").get()!.n as number;
     const avant = comptes();
     const jeanne = { identifiant: "Jeanne.Roy", nom: "Jeanne Roy" };
-    const refus = await prof.requete("/administration/domaines/enseignant", {
+    const refus = await eleve.requete("/administration/domaines/enseignant", {
       method: "POST",
       body: new URLSearchParams(jeanne),
     });
@@ -92,15 +89,11 @@ test("comptes enseignants : l'administrateur en crée un et voit son mot de pass
     assertEquals(feuille.status, 200);
     assertEquals(feuille.headers.get("cache-control"), "no-store");
     const texte = await feuille.text();
-    assertStringIncludes(texte, '<a href="/administration/domaines">Retour aux matières et cours');
+    assertStringIncludes(texte, '<a href="/prof/cours">Retour aux cours');
     const motDePasse = texte.match(/Mot de passe : <strong>([0-9a-f]+)</)![1];
     assertEquals(
-      {
-        ...db
-          .prepare("SELECT role, administrateur FROM comptes WHERE identifiant = 'jeanne.roy'")
-          .get(),
-      },
-      { role: "enseignant", administrateur: 0 },
+      db.prepare("SELECT role FROM comptes WHERE identifiant = 'jeanne.roy'").get()!.role,
+      "enseignant",
     );
     const connexion = (mot_de_passe: string) =>
       admin.app.request("/connexion", {
@@ -127,7 +120,7 @@ test("comptes enseignants : l'administrateur en crée un et voit son mot de pass
   }
 });
 
-test("CSV élèves : les nouveaux comptes rejoignent les cours cochés, jamais ceux d'un autre enseignant", async () => {
+test("CSV élèves : les nouveaux comptes rejoignent les cours cochés, un cours inconnu annule l'import", async () => {
   const { db, dir } = await environnement();
   try {
     const m = matiere(db, "Physique");
@@ -139,20 +132,9 @@ test("CSV élèves : les nouveaux comptes rejoignent les cours cochés, jamais c
       for (const id of coches) f.append("cours", id);
       return f;
     };
-    const eleves = () => db.prepare("SELECT count(*) n FROM comptes WHERE role = 'eleve'").get()!.n;
 
     const page = await (await prof.requete("/prof/eleves")).text();
-    // Son seul cours est ouvert : les nouveaux comptes le rejoignent d'office.
-    assertStringIncludes(page, `type="hidden" name="cours" value="${optique}"`);
-    assert(!page.includes(mecanique));
-
-    const refus = await prof.requete("/prof/eleves/importer", {
-      method: "POST",
-      body: classe("lea,Léa Martin", [optique, mecanique]),
-    });
-    assertEquals(refus.status, 400);
-    assertStringIncludes(await refus.text(), "vos cours");
-    assertEquals(eleves(), 0);
+    assertStringIncludes(page, mecanique);
 
     const bon = await prof.requete("/prof/eleves/importer", {
       method: "POST",
@@ -162,25 +144,15 @@ test("CSV élèves : les nouveaux comptes rejoignent les cours cochés, jamais c
     const lea = db.prepare("SELECT id FROM comptes WHERE identifiant = 'lea'").get()!.id as string;
     assertEquals([...coursDuCompte(db, lea)], [optique]);
 
-    // Sans cours coché, l'élève échapperait à l'enseignant qui l'a créé.
-    const sans = await prof.requete("/prof/eleves/importer", {
-      method: "POST",
-      body: classe("max,Max Roux", []),
-    });
-    assertEquals(sans.status, 400);
-    assertEquals(eleves(), 2);
-
-    // Un administrateur choisit parmi tous les cours, un cours inconnu annule l'import.
-    const admin = await administrateur(db);
-    assertStringIncludes(await (await admin.requete("/prof/eleves")).text(), mecanique);
-    const ajout = await admin.requete("/prof/eleves/importer", {
+    const ajout = await prof.requete("/prof/eleves/importer", {
       method: "POST",
       body: classe("eva,Éva Roy", [mecanique]),
     });
     assertEquals(ajout.status, 200);
     const eva = db.prepare("SELECT id FROM comptes WHERE identifiant = 'eva'").get()!.id as string;
     assertEquals([...coursDuCompte(db, eva)], [mecanique]);
-    const inconnu = await admin.requete("/prof/eleves/importer", {
+
+    const inconnu = await prof.requete("/prof/eleves/importer", {
       method: "POST",
       body: classe("zoe,Zoé Blanc", [optique, "absent"]),
     });
@@ -195,23 +167,15 @@ test("CSV élèves : les nouveaux comptes rejoignent les cours cochés, jamais c
   }
 });
 
-test("élèves : un enseignant sans cours ne crée pas d'élève, un administrateur si", async () => {
+test("élèves : un enseignant sans cours peut quand même créer des élèves", async () => {
   const { db, dir } = await environnement();
   try {
     const prof = await session(db, fauxModeles().modeles, "enseignant");
-    const page = await (await prof.requete("/prof/eleves")).text();
-    assertStringIncludes(page, "Vous n'avez pas encore de cours");
-    assert(!page.includes("/prof/eleves/importer"));
+    assert(!(await (await prof.requete("/prof/eleves")).text()).includes("Cours des nouveaux"));
     const f = new FormData();
     f.append("fichier", new File(["identifiant,nom\nlea,Léa Martin\n"], "classe.csv"));
     assertEquals(
       (await prof.requete("/prof/eleves/importer", { method: "POST", body: f })).status,
-      400,
-    );
-    const admin = await administrateur(db);
-    assert(!(await (await admin.requete("/prof/eleves")).text()).includes("Cours des nouveaux"));
-    assertEquals(
-      (await admin.requete("/prof/eleves/importer", { method: "POST", body: f })).status,
       200,
     );
   } finally {

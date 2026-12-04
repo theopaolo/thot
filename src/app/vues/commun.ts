@@ -101,7 +101,6 @@ export const lecteurs = (audience = "eleves", reponses = true, titre = true) =>
       )}
       <label><input type="checkbox" name="reponses" value="1" ${reponses ? "checked" : ""}> Thot
         s'en sert pour répondre</label>
-      <p class="aide">Une réponse ne cite que les ressources certifiées que son lecteur peut lire.</p>
     </fieldset>
   `;
 

@@ -53,7 +53,7 @@ test("dépôt web propre : certifié, indexé et lisible par l'élève dès la f
       enc("# HTTP\n\nLe protocole HTTP sert les pages web.\n"),
       "http.md",
     );
-    assertStringIncludes(html, "certifiée aussitôt");
+    assertStringIncludes(html, "Voir mes supports");
 
     const eleve = await session(db, fauxModeles().modeles, "eleve");
     assertEquals((await eleve.requete(`/eleve/sources/${id}`)).status, 404);
@@ -69,14 +69,13 @@ test("dépôt web propre : certifié, indexé et lisible par l'élève dès la f
 
 test("dépôt web avec relire=1 : reste à relire et caché des élèves", () =>
   avecProf(async ({ db, prof }) => {
-    const { id, html } = await deposerWeb(
+    const { id } = await deposerWeb(
       db,
       prof,
       enc("# HTTP\n\nLe protocole HTTP sert les pages web.\n"),
       "http.md",
       { ...CHAMPS, relire: "1" },
     );
-    assertStringIncludes(html, "attendront votre relecture");
 
     await traiter(db, revendiquer(db)!, fauxModeles().modeles);
     assertEquals(statutDe(db, id).statut, "a_relire");
@@ -185,9 +184,10 @@ test("panne de légende : n'empêche pas la certification automatique d'un docum
     assertStringIncludes(fiche, "Légende non produite: vision indisponible");
   }));
 
-test("prise en main : 3 étapes sur une instance neuve, sans certification manuelle", () =>
+test("prise en main : une instance neuve mène au dépôt, sans certification manuelle", () =>
   avecProf(async ({ prof }) => {
-    const page = await (await prof.requete("/prof")).text();
+    assertEquals((await prof.requete("/prof")).headers.get("location"), "/prof/depot");
+    const page = await (await prof.requete("/prof?q=")).text();
     assertStringIncludes(page, "Pour commencer");
     assertStringIncludes(page, "Déposer des ressources");
     assert(!page.includes("Relire et certifier"));

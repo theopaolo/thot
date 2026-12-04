@@ -80,15 +80,14 @@ test("dépôt web et questions : périmètres par identifiants conservés jusqu�
     assertEquals(db.prepare("SELECT count(*) n FROM sources").get()!.n, 1);
     assertEquals(readdirSync(join(dir, "content"), { withFileTypes: true }).length, 1);
     assertEquals((await eleve.requete("/administration/domaines")).status, 403);
-    assertEquals((await prof.requete("/administration/domaines")).status, 403);
-    // Le dépôt crée le cours et sa matière. Deux fichiers d'un lot rangent dans le même cours.
+    assertEquals((await prof.requete("/administration/domaines")).status, 200);
+    // Le dépôt crée le cours dans la matière choisie. Deux fichiers d'un lot rangent dans le même cours.
     const deposerDansNouveau = (nom: string, texte: string) => {
       const f = new FormData();
       for (const [k, v] of Object.entries({
         type_document: "cours",
         cours: "nouveau",
-        nouveau_matiere: "nouvelle",
-        nouvelle_matiere: "Acoustique",
+        nouveau_matiere: String(reaper),
         nouveau_cours: "Ondes",
       }))
         f.set(k, v);
@@ -99,12 +98,6 @@ test("dépôt web et questions : périmètres par identifiants conservés jusqu�
         headers: { accept: "application/json" },
       });
     };
-    const refuse = await deposerDansNouveau("onde.html", "Une onde transporte de l'énergie.");
-    assertEquals(refuse.status, 400);
-    assertStringIncludes(await refuse.text(), "Seul un administrateur crée un cours.");
-    const compte = db.prepare("SELECT id FROM comptes WHERE role = 'enseignant'").get()!.id;
-    db.prepare("UPDATE comptes SET administrateur = 1 WHERE id = ?").run(compte!);
-    assertEquals((await prof.requete("/administration/domaines")).status, 200);
     // Créer une matière mène à son premier cours, créer un cours à ses membres.
     const creee = await prof.requete("/administration/domaines/matiere", {
       method: "POST",
@@ -144,7 +137,7 @@ test("dépôt web et questions : périmètres par identifiants conservés jusqu�
         .prepare(
           `SELECT count(*) n FROM sources s JOIN source_cours sc ON sc.source_id = s.id
            JOIN cours c ON c.id = sc.cours_id JOIN matieres m ON m.id = s.matiere_id
-           WHERE c.nom = 'Ondes' AND m.nom = 'Acoustique' AND c.matiere_id = m.id`,
+           WHERE c.nom = 'Ondes' AND m.nom = 'REAPER' AND c.matiere_id = m.id`,
         )
         .get()!.n,
       2,

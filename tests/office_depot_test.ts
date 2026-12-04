@@ -140,7 +140,7 @@ test("PPTX : une note de l'orateur qui porte le corrigé n'atteint ni l'index ni
   assert(!lecture.includes("Corrigé"));
   assertEquals((await eleve.requete(`/prof/sources/${s.id}/original`)).status, 403);
 
-  // L'auteur relit les notes. Un collègue qui lit la source sans la relire ne les voit pas.
+  // Les enseignants relisent les notes et accèdent à l'original.
   const relecture = await (await auteur.requete(`/prof/sources/${s.id}`)).text();
   assertStringIncludes(relecture, "Notes de l'orateur");
   assertStringIncludes(relecture, "la réponse est 1907.");
@@ -148,8 +148,8 @@ test("PPTX : une note de l'orateur qui porte le corrigé n'atteint ni l'index ni
   const collegue = await session(db, modeles, "enseignant", false);
   const vue = await collegue.requete(`/prof/sources/${s.id}`);
   assertEquals(vue.status, 200);
-  assert(!(await vue.text()).includes("1907"));
-  assertEquals((await collegue.requete(`/prof/sources/${s.id}/original`)).status, 403);
+  assertStringIncludes(await vue.text(), "1907");
+  assertEquals((await collegue.requete(`/prof/sources/${s.id}/original`)).status, 200);
 
   // Les notes viennent du dossier de la révision, écrit par le worker : la page ne rouvre pas
   // l'original. `document.txt` ne les contient pas.

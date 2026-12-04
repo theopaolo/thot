@@ -21,7 +21,7 @@ type Ligne = {
 const STATUTS: Record<Etat, [classe: string, texte: string]> = {
   attente: ["", "En attente"],
   envoi: ["en-cours", "Envoi…"],
-  recu: ["certifiee", "Reçu"],
+  recu: ["certifiee", "Envoyé"],
   doublon: ["a_relire", "Doublon"],
   erreur: ["failed", "Erreur"],
 };
@@ -61,7 +61,7 @@ function bouton(texte: string, nom: string, l: Ligne) {
 function bilan(liste: HTMLElement) {
   const n = (etat: Etat) => lignes.filter((l) => l.etat === etat).length;
   const parties = [
-    [n("recu"), "reçu", "reçus"],
+    [n("recu"), "envoyé", "envoyés"],
     [n("doublon"), "doublon", "doublons"],
     [n("erreur"), "erreur", "erreurs"],
     [n("envoi") + n("attente"), "en attente", "en attente"],
@@ -70,20 +70,14 @@ function bilan(liste: HTMLElement) {
     .map(([k, un, plusieurs]) => `${k} ${k === 1 ? un : plusieurs}`);
   const sortie = liste.querySelector<HTMLElement>("[data-lot-bilan]")!;
   sortie.replaceChildren(parties.join(", "));
-  const form = liste.closest("form");
-  const lot = form?.querySelector<HTMLInputElement>("[name=lot]")?.value;
-  if (lot && n("recu")) {
-    const relire = form?.querySelector<HTMLInputElement>("input[name=relire]")?.checked;
-    const a = document.createElement("a");
-    a.href = `/prof?lot=${encodeURIComponent(lot)}`;
-    a.textContent = "Suivre ce lot dans la bibliothèque";
-    sortie.append(
-      relire
-        ? " : en attente de relecture après extraction. "
-        : " : certifié dès l'extraction terminée (sauf avertissement). ",
-      a,
-      ".",
-    );
+  // Tout est parti : les réglages et le bouton d'envoi laissent la place aux sorties du dépôt.
+  const form = liste.closest("form")!;
+  const fini = n("recu") > 0 && !n("envoi") && !n("attente") && !n("erreur");
+  for (const e of form.querySelectorAll<HTMLElement>("[data-fin], [data-fin-texte]")) {
+    e.hidden = !fini;
+  }
+  for (const e of form.querySelectorAll<HTMLElement>("[data-envoi], [data-reglage]")) {
+    e.hidden = fini;
   }
 }
 
@@ -140,11 +134,6 @@ async function remplir(form: HTMLFormElement, fichiers: File[]) {
     afficher(l);
   }
   liste.hidden = !lignes.length;
-  // La liste porte les titres: le champ commun ne vaut plus que sans JavaScript.
-  form
-    .querySelector("#titre")
-    ?.closest<HTMLElement>(".champ")
-    ?.toggleAttribute("hidden", !!fichiers.length);
 }
 
 async function deposer(form: HTMLFormElement, l: Ligne) {
@@ -183,7 +172,7 @@ async function deposer(form: HTMLFormElement, l: Ligne) {
 
 async function envoyer(form: HTMLFormElement) {
   const aFaire = lignes.filter((l) => l.etat === "attente" || l.etat === "erreur");
-  const envoi = form.querySelector<HTMLButtonElement>("button.principal:not([data-suivant])")!;
+  const envoi = form.querySelector<HTMLButtonElement>("[data-envoi] button")!;
   envoi.disabled = true;
   let suivant = 0;
   const travailleur = async () => {
@@ -193,105 +182,17 @@ async function envoyer(form: HTMLFormElement) {
   envoi.disabled = false;
 }
 
-/**
- * Une étape du dépôt à la fois. « Continuer » vérifie d'abord les champs visibles de l'étape :
- * un champ `data-requis` caché par CSS (le nouveau cours non choisi) ne bloque rien. Après un
- * renvoi du serveur, l'étape qui porte une erreur s'ouvre la première.
- */
-function pasAPas(form: HTMLFormElement) {
-  const etapes = [...form.querySelectorAll<HTMLElement>("[data-etape]")];
-  const indicateur = form.querySelectorAll<HTMLElement>("[data-indicateur] li");
-  if (!etapes.length || form.classList.contains("pas-a-pas")) return;
-  form.classList.add("pas-a-pas");
-  form.querySelector<HTMLElement>("[data-indicateur]")!.hidden = false;
-  const liste = form.querySelector<HTMLElement>("[data-lot-liste]")!;
-  // La liste des fichiers suit la première étape, qui les choisit, et ouvre la dernière, qui les
-  // dépose.
-  const montrer = (i: number, focus: boolean) => {
-    etapes.forEach((e, j) => (e.hidden = j !== i));
-    if (i === etapes.length - 1) etapes[i].querySelector("[data-recap]")?.after(liste);
-    else etapes[i].querySelector(".navigation-etape")?.before(liste);
-    liste.classList.toggle("ailleurs", i !== 0 && i !== etapes.length - 1);
-    if (i === etapes.length - 1) recapituler(form);
-    indicateur.forEach((li, j) => {
-      if (j === i) li.setAttribute("aria-current", "step");
-      else li.removeAttribute("aria-current");
-      li.classList.toggle("faite", j < i);
-    });
-    if (focus) etapes[i].querySelector<HTMLElement>("h2")?.focus();
-  };
-  const valide = (etape: HTMLElement) => {
-    for (const champ of etape.querySelectorAll<HTMLInputElement>("input, select, textarea")) {
-      if (champ.type === "hidden" || !champ.checkVisibility()) continue;
-      champ.setCustomValidity(
-        champ.hasAttribute("data-requis") && !champ.value.trim() ? "Champ obligatoire." : "",
-      );
-      if (!champ.reportValidity()) return false;
-    }
-    return true;
-  };
-  const erreur = etapes.findIndex((e) => e.querySelector(".erreur, [role=alert]"));
-  let actuelle = Math.max(0, erreur);
-  montrer(actuelle, false);
-  form.addEventListener("click", (event) => {
-    const cible = event.target instanceof Element && event.target.closest("button");
-    if (!cible) return;
-    if (cible.matches("[data-suivant]") && valide(etapes[actuelle])) {
-      montrer(++actuelle, true);
-    } else if (cible.matches("[data-precedent]")) montrer(--actuelle, true);
-  });
-  // Un champ invalide d'une étape cachée bloque l'envoi : son étape s'ouvre.
-  form.addEventListener(
-    "invalid",
-    (event) => {
-      const i = etapes.findIndex((e) => e.contains(event.target as Node));
-      if (i >= 0 && i !== actuelle) montrer((actuelle = i), false);
-    },
-    true,
-  );
-}
-
-/** La dernière étape rappelle le cours choisi, ou celui que le dépôt va créer. */
-function recapituler(form: HTMLFormElement) {
-  const recap = form.querySelector<HTMLElement>("[data-recap]");
-  const choix = form.querySelector<HTMLInputElement>("input[name=cours]:checked");
-  if (!recap || !choix) return;
-  const valeur = (nom: string) =>
-    form.querySelector<HTMLInputElement | HTMLSelectElement>(`[name=${nom}]`);
-  const matiere = valeur("nouveau_matiere");
-  const nomMatiere =
-    matiere?.value === "nouvelle"
-      ? valeur("nouvelle_matiere")?.value
-      : matiere instanceof HTMLSelectElement
-        ? matiere.selectedOptions[0]?.text
-        : "";
-  const lecteurs = form.querySelector<HTMLInputElement>("input[name=audience]:checked");
-  const relire = form.querySelector<HTMLInputElement>("input[name=relire]")?.checked;
-  recap.textContent = `${
-    choix.value === "nouveau"
-      ? `Dans : ${nomMatiere} / ${valeur("nouveau_cours")?.value.trim()}, créé${recap.dataset.accord ?? ""} avec le dépôt.`
-      : `Dans : ${choix.dataset.chemin}.`
-  }${lecteurs ? ` Lecteurs : ${lecteurs.closest("label")?.textContent?.trim().toLowerCase()}.` : ""} ${
-    relire
-      ? "À relire après l'extraction."
-      : "Certifié dès l'extraction terminée (sauf avertissement)."
-  }`;
-  recap.hidden = false;
-}
-
 export function installerDepot() {
-  document.addEventListener("htmx:load", (event) => {
-    if (event.target instanceof Element) {
-      event.target.querySelectorAll<HTMLFormElement>("form[data-depot]").forEach(pasAPas);
-    }
-  });
-
   document.addEventListener("change", (event) => {
     const champ = event.target;
     const form = champ instanceof HTMLInputElement && champ.form;
     if (!form || !form.matches("[data-depot]")) return;
     if (champ.type === "file") void remplir(form, [...(champ.files ?? [])]);
-    else if (champ.name === "relire") recapituler(form);
+    // Le nom du cours n'est obligatoire que si le dépôt le crée.
+    else if (champ.name === "cours") {
+      form.querySelector<HTMLInputElement>("[name=nouveau_cours]")!.required =
+        champ.value === "nouveau";
+    }
   });
 
   // Des fichiers glissés n'importe où sur la page de dépôt remplissent le champ, comme un choix.

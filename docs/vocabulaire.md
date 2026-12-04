@@ -93,61 +93,61 @@ Dispositif destiné aux élèves reconnus en situation de handicap par la MDPH (
 **Corpus certifié**
 Ensemble des documents produits et validés par les enseignants d'un établissement, indexés dans la bibliothèque de Thot. Le système ne répond qu'à partir de ce corpus : aucune réponse hors corpus n'est possible. La certification désigne le fait que chaque document a été déposé et qualifié par un enseignant responsable.
 
-**Bibliothèque pédagogique**
-Espace de stockage et d'organisation des ressources de l'établissement dans Thot. Structurée par matières, cours et thèmes, elle constitue la mémoire collective de l'équipe pédagogique. Chaque enseignant gère sa propre bibliothèque et en reste responsable.
+**Supports**
+La page où un enseignant retrouve les ressources déposées dans Thot, rangées par sujet puis par thème. Elle constitue la mémoire collective de l'équipe pédagogique. Le code l'appelle encore bibliothèque.
 
-**Matière**
-Discipline ou sujet d'étude dans l'instance. Toutes les matières d'une instance partagent son
-profil, qui détermine les traitements des dépôts. Chaque matière choisit ses champs du dépôt.
+**Discipline**
+Ce que le code appelle matière. Une instance en a une seule, créée avec le premier sujet, et
+l'interface ne la montre pas. Avec une seconde discipline, l'administration affiche ce niveau, ses
+champs du dépôt et le profil. Toutes les disciplines d'une instance partagent son profil, qui
+détermine les traitements des dépôts.
 
 **Profil**
 Préréglage d'une instance, général ou arts appliqués. Il fixe les traitements des documents et
-fournit les termes et les champs du dépôt tant qu'un administrateur ne les change pas.
+fournit les termes et les champs du dépôt. Le profil général dit discipline et sujet.
 
 **Champ du dépôt**
 Information demandée au dépôt d'une ressource, comme l'auteur ou la date de publication. Une
 matière coche ses champs parmi les champs prédéfinis et les champs personnalisés.
 
 **Champ personnalisé**
-Champ du dépôt créé par un administrateur pour toute l'instance, par exemple « Norme » ou
+Champ du dépôt créé depuis l'administration pour toute l'instance, par exemple « Norme » ou
 « Version du logiciel ». Son type, texte, date ou mots-clés, ne change plus après sa création.
 
-**Cours**
-Collection de ressources, avec un public et un objectif facultatifs. Une ressource peut appartenir
+**Sujet**
+Ce que le code appelle cours. Collection de ressources, avec un public et un objectif facultatifs. Une ressource peut appartenir
 à plusieurs cours. Les membres de ces cours la lisent, dans la limite de ses lecteurs.
 
 **Membre d'un cours**
-Enseignant ou élève inscrit à un cours. Un membre lit les ressources que le cours partage ou
-publie. L'administrateur inscrit et retire les membres. Un enseignant ajoute de nouveaux élèves et
-des collègues à ses cours, et les en retire. Un élève peut aussi rejoindre un cours par un lien
-d'inscription.
+Enseignant ou élève inscrit à un cours. Un élève lit les ressources que ses cours publient. Un
+enseignant inscrit et retire les élèves et ses collègues, et un élève peut aussi rejoindre un cours
+par un lien d'inscription.
 
 **Collègue**
 Autre enseignant de l'instance. Dans « Mes cours », un enseignant ajoute un collègue aux cours
-qu'il coche. Les enseignants d'un cours partagent ses ressources non privées, les questions de
-ses élèves, ses élèves et ses liens d'inscription.
+qu'il coche.
 
 **Lien d'inscription**
-Adresse qu'un enseignant partage pour faire rejoindre ses cours à des élèves. L'élève qui l'ouvre
+Adresse qu'un enseignant partage pour faire rejoindre des cours à des élèves. L'élève qui l'ouvre
 crée son compte ou se connecte au sien. Le lien expire à une date choisie, compte des places, et un
-enseignant de ses cours peut le révoquer.
+enseignant peut le révoquer.
 
 **Thème**
 Seul regroupement de ressources dans un cours. Deux thèmes portant le même nom dans des cours
 différents restent distincts. Toutes les pages, administration comprise, emploient le terme de
 regroupement de l'instance : « Thème » par défaut, « Séquence » pour le profil arts, ou le terme
-choisi par un administrateur, comme « Module ». Le dépôt range une ressource sans thème
+choisi dans l'administration, comme « Module ». Le dépôt range une ressource sans thème
 « Directement dans le cours ».
 
 **Niveau**
 Public d'un cours ou d'une ressource : « Niveau » par défaut, « Classe » pour le profil arts, ou
-le terme choisi par un administrateur.
+le terme choisi dans l'administration.
 
 **Lecteurs d'une ressource**
 Les comptes qui peuvent la lire : « Moi seulement », « Les enseignants » ou « Les enseignants et
-les élèves ». Les administrateurs lisent toutes les ressources. La case « Thot s'en sert pour
+les élèves ». Les enseignants lisent toutes les ressources. La case « Thot s'en sert pour
 répondre » décide à part si les réponses peuvent la citer. Le dépôt propose les lecteurs par
-défaut que l'administrateur a choisis pour l'instance.
+défaut choisis pour l'instance.
 
 **Conversation**
 Suite de questions d'un élève, avec un titre et un périmètre. Le titre reprend la première
@@ -270,7 +270,7 @@ recherche, ni dans les réponses.
 **Rejeter, supprimer définitivement**
 « Rejeter » retire une ressource aux élèves et à Thot et la garde : elle peut être certifiée de
 nouveau. « Supprimer définitivement » l'efface avec ses versions, ses images et les passages que
-citaient les réponses. Seuls son propriétaire et les administrateurs la suppriment. Une réponse
+citaient les réponses. Un enseignant peut supprimer toute source. Une réponse
 qui ne citait qu'elle devient « Une source citée a été supprimée. ».
 
 **Lot**

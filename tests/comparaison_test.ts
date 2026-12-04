@@ -97,7 +97,7 @@ test("comparaison : une place par matière, une matière sous le seuil signalée
     await creerCompte(db, "prof-art", "Prof d'art", "enseignant");
     const id = db.prepare("SELECT id FROM comptes WHERE identifiant = 'prof-art'").get()!.id;
     inscrire(db, m.cours.art, id as string);
-    const collegue = { id: id as string, enseignant: true, administrateur: false };
+    const collegue = { id: id as string, enseignant: true };
     const pourProf = await chercher(
       db,
       modeles,
@@ -187,7 +187,7 @@ test("comparaison dans le chat : choisie par cases, gardée sur chaque échange,
     const poster = (chemin: string, corps: URLSearchParams) =>
       eleve.requete(chemin, { method: "POST", body: corps });
 
-    assertStringIncludes(await texte("/eleve/chat/nouvelle"), "Matières à comparer");
+    assertStringIncludes(await texte("/eleve/chat/nouvelle"), "Disciplines à comparer");
     const nouvelle = await texte(
       `/eleve/chat/nouvelle?matieres=${m.physique}&matieres=${m.art}&matieres=${m.philo}`,
     );
@@ -220,7 +220,7 @@ test("comparaison dans le chat : choisie par cases, gardée sur chaque échange,
     assertEquals((await perimetre([])).status, 400);
     assertEquals(
       await (await perimetre(["a", "b", "c", "d", "e"])).text(),
-      "Compare 4 matières au plus.",
+      "Compare 4 disciplines au plus.",
     );
     assertEquals((await perimetre([m.art, "inconnue"])).status, 400);
     assertEquals((await perimetre([m.physique, m.art])).status, 303);
@@ -229,7 +229,7 @@ test("comparaison dans le chat : choisie par cases, gardée sur chaque échange,
       "Dans : Histoire de l&#39;art et Physique",
     );
 
-    // L'échange va aux enseignants des matières comparées, pas à un autre collègue de l'élève.
+    // Les enseignants lisent les questions des élèves.
     const voit = async (coursId: string) => {
       const prof = await session(db, f.modeles, "enseignant", false);
       const id = db.prepare("SELECT id FROM comptes ORDER BY rowid DESC LIMIT 1").get()!.id;
@@ -237,7 +237,7 @@ test("comparaison dans le chat : choisie par cases, gardée sur chaque échange,
       const page = await (await prof.requete("/prof/questions")).text();
       return page.includes("Question de comparaison");
     };
-    assertEquals([await voit(m.cours.art), await voit(maths)], [true, false]);
+    assertEquals([await voit(m.cours.art), await voit(maths)], [true, true]);
 
     const chimie = matiere(db, "Chimie");
     db.prepare("UPDATE messages SET matieres = ?").run(`${chimie},${m.physique}`);

@@ -33,23 +33,19 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
       ),
     );
   };
-  const coursCoches = (c: Context<Env>, b: Record<string, unknown>) => {
+  const coursCoches = (b: Record<string, unknown>) => {
     const cours = [...new Set([b.cours ?? []].flat().map(String))];
-    if (c.get("compte").administrateur) return cours.length ? cours : undefined;
-    const siens = Domaines.coursDuCompte(db, c.get("compte").id);
-    return cours.length && cours.every((id) => siens.has(id)) ? cours : undefined;
+    return cours.length ? cours : undefined;
   };
   app.get("/prof/cours", (c) => c.html(pageCours(c)));
   /**
-   * Un enseignant agit sur ses cours seulement : un autre cours rend 404. Supprimer reste aux
-   * administrateurs. Seul un compte enseignant rejoint un cours par ici, car inscrire un élève
-   * existant donnerait la réinitialisation de son mot de passe, donc son compte.
+   * Seul un compte enseignant rejoint un cours par ici, car inscrire un élève existant donnerait
+   * la réinitialisation de son mot de passe, donc son compte.
    */
   app.post("/prof/cours/:action", async (c) => {
     const b = await c.req.parseBody({ all: true });
     const champ = (n: string) => String(b[n] ?? "");
-    const mien = (id: string) =>
-      !!Domaines.matiereDuCours(db, id) && !!coursCoches(c, { cours: id });
+    const existe = (id: string) => !!Domaines.matiereDuCours(db, id);
     let ancre = champ("cours_id");
     try {
       switch (c.req.param("action")) {
@@ -67,7 +63,7 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
           });
           break;
         case "theme":
-          if (!mien(ancre)) return c.notFound();
+          if (!existe(ancre)) return c.notFound();
           Domaines.theme(db, ancre, champ("nom"));
           break;
         case "renommer": {
@@ -78,12 +74,20 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
               : genre === "theme"
                 ? (Domaines.coursDuTheme(db, champ("id")) ?? "")
                 : "";
-          if (!mien(ancre)) return c.notFound();
+          if (!existe(ancre)) return c.notFound();
           renommerEntree(db, genre, champ("id"), champ("nom"));
           break;
         }
+        case "supprimer": {
+          const genre = champ("genre");
+          if (genre !== "cours" && genre !== "theme") return c.notFound();
+          // Un thème supprimé rouvre son cours, un cours supprimé n'a plus de pli.
+          ancre = genre === "theme" ? (Domaines.coursDuTheme(db, champ("id")) ?? "") : "";
+          Domaines.supprimer(db, genre, champ("id"));
+          break;
+        }
         case "collegue": {
-          const cours = coursCoches(c, b);
+          const cours = coursCoches(b);
           if (!cours) return c.html(pageCours(c, refusCours(), "collegue"), 400);
           const collegue = champ("compte_id");
           if (!estEnseignant(db, collegue)) {
@@ -97,7 +101,7 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
           break;
         }
         case "retirer": {
-          if (!estEnseignantDuCours(db, ancre, champ("compte_id")) || !mien(ancre)) {
+          if (!estEnseignantDuCours(db, ancre, champ("compte_id")) || !existe(ancre)) {
             return c.notFound();
           }
           Domaines.desinscrire(db, ancre, champ("compte_id"));

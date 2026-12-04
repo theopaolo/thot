@@ -18,11 +18,11 @@ installe.
 pnpm install
 cp .env.example .env                         # renseigner OPENROUTER_API_KEY
 pnpm thot instance --nom="Mon Thot" --mode=shared
-pnpm thot administrateur prof "M. Detienne"  # code de connexion à usage unique
-pnpm dev                                     # serveur et worker, http://127.0.0.1:8000
+pnpm thot compte prof "M. Detienne" enseignant  # affiche son mot de passe
+pnpm dev                                        # serveur et worker, http://127.0.0.1:8000
 ```
 
-- `pnpm dev` connecte tout compte sans vérifier son mot de passe, administrateur compris. Le
+- `pnpm dev` connecte tout compte sans vérifier son mot de passe. Le
   serveur refuse alors un `THOT_HOST` autre que la machine locale.
 - `pnpm check` : format, lint et types (`vp check`, qui refuse aussi un cycle d'imports), build,
   frontières entre `core/` et `app/` puis entre routes, vues et modules, taille des fichiers

@@ -1,9 +1,4 @@
-import {
-  creerAdministrateur,
-  creerCompte,
-  reinitialiserMotDePasse,
-  type Role,
-} from "../app/comptes.ts";
+import { creerCompte, reinitialiserMotDePasse, type Role } from "../app/comptes.ts";
 import { configurerInstance, traitements } from "../app/instance.ts";
 import { type Commande, lire, texte } from "./commun.ts";
 
@@ -20,19 +15,6 @@ export const comptes: Record<string, Commande> = {
       const { values } = lire(argv, { nom: texte, mode: texte });
       const instance = configurerInstance(db, values.nom, values.mode);
       console.log(JSON.stringify({ ...instance, traitements: traitements() }, null, 2));
-    },
-  },
-  administrateur: {
-    aide: "  administrateur <identifiant> <nom>        provisionne l'administrateur, code à usage unique",
-    async lancer(db, _, argv) {
-      const reste = lire(argv, {}).positionals;
-      if (reste.length !== 2) throw new Error("usage: thot administrateur <identifiant> <nom>");
-      console.log(
-        `Code provisoire de ${reste[0]}: ${await creerAdministrateur(db, reste[0], reste[1])}`,
-      );
-      console.log(
-        "À utiliser une seule fois pour choisir un mot de passe. Récupération : thot reinitialiser.",
-      );
     },
   },
   compte: {

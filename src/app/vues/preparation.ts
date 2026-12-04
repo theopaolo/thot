@@ -53,11 +53,7 @@ export const preparation = (p: Preparation) => {
     }
     ${
       !p.catalogue.cours.length
-        ? html`<p>${majuscule(p.libelles.formes.cours.aucun)}. Un objectif appartient à ${p.libelles.formes.cours.un} : ${
-            p.personnel
-              ? html`créez-en ${p.libelles.formes.cours.selon("un", "une")} dans <a href="/administration/domaines">${domainesDe(p.libelles)}</a>.`
-              : `un administrateur vous inscrit à ${p.libelles.formes.cours.un}.`
-          }</p>`
+        ? html`<p>${majuscule(p.libelles.formes.cours.aucun)}. Un objectif appartient à ${p.libelles.formes.cours.un} : créez-en ${p.libelles.formes.cours.selon("un", "une")} dans <a href="/administration/domaines">${domainesDe(p.libelles)}</a>.</p>`
         : html`
       <form method="get" action="/prof/activites/nouvelle" class="barre">
         <label for="cours_id">${p.libelles.cours}</label>

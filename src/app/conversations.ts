@@ -362,22 +362,9 @@ export type QuestionDesEleves = {
   chapitre: string;
 };
 
-// Un enseignant lit les questions posées dans ses cours. Sans cours choisi, celles des élèves
-// avec qui il partage un cours, ou de tout élève qui n'a aucun cours. Un administrateur lit tout.
+// Un enseignant lit toutes les questions posées par les élèves.
 // La liste et la page d'un échange passent par cette condition sur l'échange `m` et son élève `c`.
-const QUESTION_LUE = `c.role = 'eleve' AND ($administrateur OR CASE
-         WHEN m.cours_id != '' THEN m.cours_id IN (SELECT cours_id FROM membres_cours WHERE compte_id = $lecteur)
-         WHEN m.theme_id != '' THEN EXISTS (SELECT 1 FROM themes t JOIN membres_cours mc
-           ON mc.cours_id = t.cours_id WHERE t.id = m.theme_id AND mc.compte_id = $lecteur)
-         WHEN m.matiere_id != '' THEN EXISTS (SELECT 1 FROM cours co JOIN membres_cours mc
-           ON mc.cours_id = co.id WHERE co.matiere_id = m.matiere_id AND mc.compte_id = $lecteur)
-         WHEN m.matieres != '' THEN EXISTS (SELECT 1 FROM cours co JOIN membres_cours mc
-           ON mc.cours_id = co.id WHERE instr(',' || m.matieres || ',', ',' || co.matiere_id || ',')
-           AND mc.compte_id = $lecteur)
-         ELSE NOT EXISTS (SELECT 1 FROM membres_cours WHERE compte_id = m.compte_id)
-           OR EXISTS (SELECT 1 FROM membres_cours moi JOIN membres_cours lui
-             ON lui.cours_id = moi.cours_id WHERE moi.compte_id = $lecteur AND lui.compte_id = m.compte_id)
-         END)`;
+const QUESTION_LUE = `c.role = 'eleve' AND $enseignant`;
 
 export const questionsDesEleves = (db: Db, l: Lecteur, limite?: number) =>
   db
@@ -423,7 +410,7 @@ export function resumeQuestionsDesEleves(
        FROM messages m JOIN comptes c ON c.id = m.compte_id
        WHERE ${QUESTION_LUE}`,
     )
-    .get({ administrateur: acces.administrateur, lecteur: acces.lecteur, semaine }) as {
+    .get({ enseignant: acces.enseignant, semaine }) as {
     total: number;
     semaine: number;
     sans_reponse: number;
@@ -436,7 +423,7 @@ export function resumeQuestionsDesEleves(
            WHERE ${QUESTION_LUE}
            ORDER BY m.cree_le DESC, m.rowid DESC LIMIT 3`,
         )
-        .all({ administrateur: acces.administrateur, lecteur: acces.lecteur }) as Pick<
+        .all({ enseignant: acces.enseignant }) as Pick<
         QuestionDesEleves,
         "id" | "question" | "etat" | "nom"
       >[])
@@ -462,7 +449,7 @@ export function questionDesEleves(db: Db, compte: Compte, id: string) {
        FROM messages m JOIN comptes c ON c.id = m.compte_id
        WHERE m.id = $id AND ${QUESTION_LUE}`,
     )
-    .get({ administrateur: acces.administrateur, lecteur: acces.lecteur, id }) as
+    .get({ enseignant: acces.enseignant, id }) as
     | (Omit<QuestionDesEleves, "code" | "chapitre"> & Scope & { resultat: string | null })
     | undefined;
   return m && { ...m, resultat: m.resultat ? relu(db, compte, m.resultat) : null };

@@ -109,58 +109,13 @@ h2.reglages-communs {
   vertical-align: -0.2em;
 }
 
-/* ------------------------------------------------------------------- dépôt en étapes */
-.etapes-depot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2) var(--s5);
-  margin: 0 0 var(--s5);
-  padding: 0;
-  border-bottom: 1px solid var(--line);
-  list-style: none;
-  counter-reset: etape;
-}
-.etapes-depot li {
-  padding: var(--s2) 0 var(--s3);
-  color: var(--ink-muted);
-  font-weight: 700;
-  counter-increment: etape;
-}
-.etapes-depot li::before {
-  content: counter(etape) ". ";
-}
-/* Une étape faite troque son numéro contre la coche, comme dans « Pour commencer ». */
-.etapes-depot li.faite {
-  color: var(--ink);
-}
-.etapes-depot li.faite::before,
-.etapes-depot li:not(.faite) .fait {
-  display: none;
-}
-.etapes-depot .fait .icone {
-  margin-right: var(--s1);
-  color: var(--certified);
-  vertical-align: -0.2em;
-}
-.etapes-depot li[aria-current] {
-  color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--ink);
-}
-.etape-depot {
+/* ------------------------------------------------------------------------------ dépôt */
+.depot section {
   margin-bottom: var(--s6);
 }
-.etape-depot h2:focus {
-  outline: none;
-}
-.navigation-etape {
-  margin-top: var(--s5);
-}
-form:not(.pas-a-pas) :is([data-suivant], [data-precedent]) {
-  display: none;
-}
-/* Avec JavaScript, le tableau des fichiers porte le titre de chacun. */
-.pas-a-pas .champ:has(#titre) {
-  display: none;
+.depot h2 {
+  margin-bottom: var(--s2);
+  font-size: 1.125rem;
 }
 .matiere-depot {
   margin: var(--s4) 0 var(--s1);
@@ -176,10 +131,6 @@ form:not(.pas-a-pas) :is([data-suivant], [data-precedent]) {
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
 }
-.nouveau-cours > label .icone {
-  width: 1em;
-  height: 1em;
-}
 .nouveau-cours-champs {
   margin: var(--s2) 0 0 calc(20px + var(--s2));
 }
@@ -190,15 +141,11 @@ form:not(.pas-a-pas) :is([data-suivant], [data-precedent]) {
   margin-bottom: var(--s3);
   font-weight: 700;
 }
-.nouveau-cours:not(:has(> label input:checked)) .nouveau-cours-champs,
-.nouveau-cours:not(:has(option[value="nouvelle"]:checked)) .nouvelle-matiere.selon-choix {
-  display: none;
+.nouveau-cours-champs.seul {
+  margin-left: 0;
 }
-[data-lot-liste].ailleurs {
+.nouveau-cours:not(:has(> label input:checked)) .nouveau-cours-champs {
   display: none;
-}
-[data-lot-liste] h2 {
-  font-size: 1.125rem;
 }
 
 /* ------------------------------------------------- questions des élèves (bibliothèque) */

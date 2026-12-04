@@ -32,8 +32,7 @@ import * as ProfSource from "../vues/prof-source.ts";
 import type { Env, Web } from "./web.ts";
 
 export function routesProfSource(app: Hono<Env>, w: Web) {
-  const modificationRefusee = () =>
-    `Seuls son propriétaire, les administrateurs et les enseignants de ses ${libelles(w.db).formes.cours.noms} modifient cette source.`;
+  const modificationRefusee = () => "Accès réservé aux enseignants.";
   const { db, rendre } = w;
 
   const detail = (id: string, compte: Compte): ProfSource.Detail | undefined => {
@@ -56,8 +55,7 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
       },
       source,
       modifiable: peutModifier(db, compte, id),
-      // Supprimer efface l'original : les enseignants de ses cours ne le font pas.
-      supprimable: compte.administrateur === 1 || source.proprietaire_id === compte.id,
+      supprimable: compte.role === "enseignant" || source.proprietaire_id === compte.id,
       catalogue: Domaines.catalogueDe(db, compte),
       affiliations: affiliationsSource(db, id),
       meta: JSON.parse(source.metadonnees),
@@ -194,7 +192,7 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
     const d = detail(c.req.param("id"), c.get("compte"));
     if (!d) return c.notFound();
     if (!d.supprimable) {
-      return c.text("Seuls son propriétaire et les administrateurs suppriment cette source.", 403);
+      return c.text("Accès réservé aux enseignants.", 403);
     }
     try {
       await supprimerSource(db, d.source.id);

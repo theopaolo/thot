@@ -20,10 +20,9 @@ import {
   type Reglages,
   TERMES,
 } from "../instance.ts";
-import { aDesSources } from "../sources-lecture.ts";
+import { plusieursMatieres } from "../domaines.ts";
 import { administration } from "../vues/administration.ts";
 import { connexion as formulaireConnexion, inscription, motDePasse } from "../vues/comptes.ts";
-import * as Domaines from "../domaines.ts";
 import { adresseClient, type Session } from "./session.ts";
 import type { Env, Web } from "./web.ts";
 
@@ -102,17 +101,14 @@ export function routesComptes(app: Hono<Env>, w: Web, session: Session) {
     session.fermer(c);
     return c.redirect("/connexion");
   });
-  const pageAdministration = (c: Context<Env>, etat: Parameters<typeof administration>[4] = {}) =>
+  const pageAdministration = (c: Context<Env>, etat: Parameters<typeof administration>[2] = {}) =>
     rendre(
       c,
       "Administration",
-      administration(
-        lireInstance(db),
-        Domaines.profilInstance(db),
-        aDesSources(db),
-        libelles(db),
-        etat,
-      ),
+      administration(lireInstance(db), libelles(db), {
+        ...etat,
+        disciplines: plusieursMatieres(db),
+      }),
     );
   app.get("/administration", (c) =>
     c.html(pageAdministration(c, { enregistre: c.req.query("enregistre") !== undefined })),
@@ -124,8 +120,8 @@ export function routesComptes(app: Hono<Env>, w: Web, session: Session) {
     const saisie: Reglages = {
       nom: champ("nom"),
       ...(Object.fromEntries([
-        ...TERMES.flat().map((t) => [t, champ(t)]),
-        // Un genre absent du formulaire garde celui de l'instance.
+        // Le formulaire ne règle plus le vocabulaire : un terme absent garde celui de l'instance.
+        ...TERMES.flat().map((t) => [t, b[t] === undefined ? lireInstance(db)[t] : champ(t)]),
         ...GENRES.map((g) => [g, champ(g) || lireInstance(db)[g]]),
       ]) as Omit<Reglages, "nom" | "lecteurs">),
       // Le mode personnel ne montre pas ce choix : un dépôt n'y a qu'un lecteur.
@@ -139,7 +135,7 @@ export function routesComptes(app: Hono<Env>, w: Web, session: Session) {
     );
   });
 
-  // Le lien inscrit des élèves seulement. Un enseignant ou un administrateur qui l'ouvre lit une
+  // Le lien inscrit des élèves seulement. Un enseignant qui l'ouvre lit une
   // explication. Une instance personnelle n'en crée pas.
   const pageInscription = (
     c: Context<Env>,

@@ -1,8 +1,7 @@
 import { html } from "hono/html";
-import { type Audience, CLASSES, MAX_LOT, TYPES_DOCUMENT } from "../depot.ts";
+import { type Audience, MAX_LOT } from "../depot.ts";
 import { icone } from "../icones.ts";
 import { type Catalogue, MATIERES } from "../domaines.ts";
-import type { Champ, Profil } from "../../core/profils.ts";
 import type { Libelles } from "../instance.ts";
 import * as Champs from "./champs-source.ts";
 import { champ, champFichier, lecteurs, nombre } from "./commun.ts";
@@ -14,7 +13,11 @@ export type ResultatDepot = { nom: string } & (
   | { etat: "erreur"; erreurs: Record<string, string> }
 );
 
-const bilanDepot = (d: { lot: string; resultats: ResultatDepot[]; relire?: boolean }) => {
+/** Les sorties du dépôt une fois les fichiers envoyés : les supports, ou un autre envoi. */
+const suite = (lot: string, cache = false) =>
+  html`<p class="barre" data-fin ${cache ? "hidden" : ""}><a class="bouton principal" href="/prof?lot=${lot}">Voir mes supports</a><a class="bouton" href="/prof/depot">Envoyer d'autres fichiers</a></p>`;
+
+const bilanDepot = (d: { lot: string; resultats: ResultatDepot[] }) => {
   const n = (etat: string) => d.resultats.filter((r) => r.etat === etat).length;
   const bilan = [
     n("recu") ? nombre(n("recu"), "déposé") : "",
@@ -30,7 +33,7 @@ const bilanDepot = (d: { lot: string; resultats: ResultatDepot[]; relire?: boole
             html`
             <li>${
               r.etat === "recu"
-                ? html`<span class="statut certifiee">Reçu</span> « ${r.titre} » est déposé.`
+                ? html`<span class="statut certifiee">Envoyé</span> « ${r.titre} » est déposé.`
                 : r.etat === "doublon"
                   ? html`<span class="statut a_relire">Doublon</span> ${r.nom} existe déjà : <a href="/prof/sources/${r.id}">${r.titre}</a>.`
                   : html`<span class="statut failed">Erreur</span> ${r.nom} : ${Object.values(r.erreurs).join(" ")}`
@@ -38,177 +41,90 @@ const bilanDepot = (d: { lot: string; resultats: ResultatDepot[]; relire?: boole
           `,
         )}
       </ul>
-      ${
-        n("recu")
-          ? html`<p>Leur extraction a commencé${
-              d.relire
-                ? " : elles attendront votre relecture dans la bibliothèque"
-                : " : chaque ressource sans avertissement sera certifiée aussitôt"
-            }. <a href="/prof?lot=${d.lot}">Suivre ce lot dans la bibliothèque</a>.</p>`
-          : ""
-      }
+      ${n("recu") ? html`<p>${LECTURE}</p>${suite(d.lot)}` : ""}
     </section>
   `;
 };
 
-/** Retour et Continuer d'une étape du dépôt. Sans JavaScript, toutes les étapes s'affichent et ces boutons restent cachés. */
-const navigationEtape = (premiere: boolean, fin: unknown = "") =>
-  html`<div class="barre navigation-etape">${
-    premiere ? "" : html`<button type="button" data-precedent>Retour</button>`
-  }${fin || html`<button type="button" class="principal" data-suivant>Continuer</button>`}</div>`;
+/** Ce que Thot fait d'un fichier envoyé. Le script du dépôt affiche la même phrase. */
+const LECTURE =
+  "Thot lit vos fichiers : ils apparaissent dans vos supports dans quelques instants.";
 
 /**
- * Le dépôt en étapes : les fichiers, leur cours, leurs lecteurs, puis des informations
- * facultatives. Avec JavaScript, une étape s'affiche à la fois. Un administrateur crée le cours,
- * et sa matière, depuis l'étape du cours. Le mode personnel n'a pas d'étape des lecteurs.
+ * Le dépôt tient en un écran : les fichiers, leur cours, leurs lecteurs. Le cours se choisit ou se
+ * crée par son nom. Le mode personnel n'a pas de lecteurs à choisir. Les autres informations d'une
+ * ressource se complètent sur sa page.
  */
 export const depot = (s: {
   champs?: Record<string, string>;
   erreurs?: Record<string, string>;
-  depose?: { lot: string; resultats: ResultatDepot[]; relire?: boolean };
+  depose?: { lot: string; resultats: ResultatDepot[] };
   /** le lot du prochain envoi, généré à chaque affichage */
   lot?: string;
   personnel?: boolean;
-  /** un administrateur crée un cours et sa matière depuis le dépôt */
-  administrateur?: boolean;
-  /** aucune matière ne fixe encore le profil de l'instance */
-  sansProfil?: boolean;
   catalogue?: Catalogue;
-  profil?: Profil;
-  /** les champs du dépôt de la matière choisie */
-  informations: Champ[];
   libelles: Libelles;
   /** les lecteurs proposés quand la saisie n'en choisit pas */
   lecteurs: Audience;
 }) => {
   const c = s.champs ?? {};
   const e = s.erreurs ?? {};
-  // Le profil arts propose les classes du lycée.
-  const arts = s.profil === "arts-appliques" || !s.catalogue;
-  const etapes = ["Fichiers", s.libelles.cours, ...(s.personnel ? [] : ["Lecteurs"]), "Déposer"];
-  const etape = (n: number, titre: string, corps: unknown, fin: unknown = "") =>
-    html`
-      <section class="etape-depot" data-etape aria-labelledby="etape-${n}">
-        <h2 id="etape-${n}" tabindex="-1">${titre}</h2>
-        ${corps}
-        ${navigationEtape(n === 1, fin)}
-      </section>
-    `;
-  let n = 0;
+  const autres = Object.entries(e).filter(([k]) => !["fichier", "titre", "cours"].includes(k));
   return html`
     <h1>Déposer des ressources</h1>
-    <p class="sous-titre">Choisissez vos fichiers et leur ${s.libelles.formes.cours.nom}. Thot en extrait le texte et certifie automatiquement chaque ressource dont l'extraction est sans avertissement.</p>
+    <p class="sous-titre">Choisissez vos fichiers et leur ${s.libelles.formes.cours.nom}. Thot les lit pour répondre aux questions.</p>
     ${s.depose ? bilanDepot(s.depose) : ""}
-    <form method="post" action="/prof/depot" enctype="multipart/form-data" class="etroit" data-depot>
+    <form method="post" action="/prof/depot" enctype="multipart/form-data" class="etroit depot" data-depot>
       ${s.lot ? html`<input type="hidden" name="lot" value="${s.lot}">` : ""}
-      <ol class="etapes-depot" data-indicateur hidden>${etapes.map(
-        (x) =>
-          html`<li><span class="fait">${icone("check")}<span class="visuellement-cache">Fait : </span></span>${x}</li>`,
-      )}</ol>
-      ${etape(
-        ++n,
-        "Quels fichiers déposer ?",
-        html`
-          <div class="champ">
-            <label for="fichier">Fichiers à déposer</label>
-            <p class="aide">PDF, Word, PowerPoint, HTML, Markdown, PNG ou JPEG, 25 Mo au maximum par fichier, ${MAX_LOT} fichiers par lot. Chaque fichier devient une ressource.</p>
-            ${champFichier(".pdf,.docx,.pptx,.html,.htm,.md,.markdown,.png,.jpg,.jpeg", true)}
-            ${e.fichier ? html`<p class="erreur">${e.fichier}</p>` : ""}
-          </div>
-          ${champ({
-            nom: "titre",
-            label: "Nom du document",
-            valeur: c.titre,
-            erreur: e.titre,
-            aide: "Vide, il reprend le titre du fichier. Avec plusieurs fichiers, chacun garde le sien.",
-          })}
-        `,
-      )}
-      ${etape(
-        ++n,
-        "Où les ranger ?",
-        s.catalogue
-          ? html`${Champs.rangementDepot(s.catalogue, s.libelles, {
-              saisie: c,
-              creer: Boolean(s.administrateur),
-              sansProfil: Boolean(s.sansProfil),
-              personnel: s.personnel,
-              erreur: e.cours ?? e.domaine,
-            })}<input type="hidden" name="matiere_id" value="${c.matiere_id ?? ""}">`
-          : champ({
-              nom: "matiere",
-              label: s.libelles.matiere,
-              options: MATIERES,
-              valeur: c.matiere,
-              erreur: e.matiere,
-            }),
-      )}
+      ${autres.length ? html`<p role="alert">${autres.map(([, v]) => v).join(" ")}</p>` : ""}
+      <section>
+        <h2>Fichiers</h2>
+        <p class="aide">PDF, Word, PowerPoint, HTML, Markdown ou image. 25 Mo par fichier, ${MAX_LOT} fichiers au plus.</p>
+        ${champFichier(".pdf,.docx,.pptx,.html,.htm,.md,.markdown,.png,.jpg,.jpeg", true)}
+        ${e.fichier ? html`<p class="erreur">${e.fichier}</p>` : ""}
+        <noscript>${champ({
+          nom: "titre",
+          label: "Titre",
+          valeur: c.titre,
+          erreur: e.titre,
+          aide: "Vide, il reprend le titre du fichier. Avec plusieurs fichiers, chacun garde le sien.",
+        })}</noscript>
+        <div data-lot-liste hidden>
+          <table class="lot">
+            <thead>
+              <tr><th>Fichier</th><th>Titre</th><th>Format</th><th>Taille</th><th>Statut</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p role="status" data-lot-bilan></p>
+          <p data-fin-texte hidden>${LECTURE}</p>
+        </div>
+      </section>
+      <section data-reglage>
+        <h2>${s.libelles.cours}</h2>
+        ${
+          s.catalogue
+            ? Champs.rangementDepot(s.catalogue, s.libelles, { saisie: c, erreur: e.cours })
+            : champ({
+                nom: "matiere",
+                label: s.libelles.matiere,
+                options: MATIERES,
+                valeur: c.matiere,
+                erreur: e.matiere,
+              })
+        }
+      </section>
       ${
         s.personnel
           ? ""
-          : etape(
-              ++n,
-              "Qui peut les lire ?",
-              lecteurs(
-                c.audience ?? s.lecteurs,
-                c.audience === undefined || Boolean(c.reponses),
-                false,
-              ),
-            )
+          : html`<section data-reglage><h2>Qui peut les lire ?</h2>${lecteurs(
+              c.audience ?? s.lecteurs,
+              c.audience === undefined || Boolean(c.reponses),
+              false,
+            )}</section>`
       }
-      ${etape(
-        ++n,
-        "Vérifier et déposer",
-        html`
-          <p data-recap data-accord="${s.libelles.formes.cours.e}" hidden></p>
-          <div class="champ">
-            <label><input type="checkbox" name="relire" value="1" ${c.relire === "1" ? "checked" : ""}> Relire avant de certifier</label>
-            <p class="aide">Sans cette case, chaque ressource extraite sans avertissement est certifiée aussitôt. Cochez-la pour garder le dépôt en attente (lot à trier, document contenant des exercices).</p>
-          </div>
-          <details class="ajout" ${["type_document", "classe"].some((k) => e[k]) ? "open" : ""}>
-          <summary>Ajouter des informations (facultatif)</summary>
-          <p class="aide">Elles valent pour tous les fichiers du dépôt et se complètent ensuite sur
-          la page de chaque ressource.</p>
-          <div class="deux">
-            ${champ({
-              nom: "type_document",
-              label: "Type de document",
-              requis: true,
-              options: TYPES_DOCUMENT,
-              valeur: c.type_document ?? "cours",
-              erreur: e.type_document,
-            })}
-            ${champ({
-              nom: "classe",
-              label: s.libelles.niveau,
-              options: arts ? CLASSES : undefined,
-              valeur: c.classe,
-              erreur: e.classe,
-            })}
-          </div>
-          ${Champs.langue(c.langue)}
-          <div class="deux">${Champs.informations(s.informations, c)}</div>
-          ${champ({ nom: "resume", label: "Résumé", zone: true, valeur: c.resume })}
-          ${champ({ nom: "objectifs", label: "Objectifs pédagogiques", zone: true, valeur: c.objectifs })}
-          <div class="deux">
-            ${champ({ nom: "evaluation", label: "Évaluation", valeur: c.evaluation })}
-            ${champ({ nom: "sous_matiere", label: s.libelles.sousRegroupement, valeur: c.sous_matiere })}
-            ${champ({ nom: "seance", label: s.libelles.seance, valeur: c.seance })}
-          </div>
-          </details>
-        `,
-        html`<button class="principal">${icone("upload-simple")}Déposer</button>`,
-      )}
-      <div data-lot-liste hidden>
-        <h2>Fichiers choisis</h2>
-        <table class="lot">
-          <thead>
-            <tr><th>Fichier</th><th>Titre</th><th>Format</th><th>Taille</th><th>Statut</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <p role="status" data-lot-bilan></p>
-      </div>
+      <p class="barre" data-envoi><button class="principal">${icone("upload-simple")}Envoyer</button></p>
+      ${suite(s.lot ?? "", true)}
     </form>
   `;
 };

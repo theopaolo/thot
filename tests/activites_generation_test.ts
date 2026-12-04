@@ -109,24 +109,17 @@ test("exercice : un appel rédige les champs, chaque citation retombe sur la ré
   }
 });
 
-test("exercice : hors du cours, un enseignant ne lit ni ne modifie l'activité, un administrateur l'ouvre sans les réponses", async () => {
+test("exercice : un autre enseignant ouvre l'activité sans lire les réponses des élèves hors de ses cours", async () => {
   const { db, dir, coursId, source, prof } = await cadre();
   try {
     const id = await preparer(prof, coursId, source);
     const etranger = await compte(db, "enseignant", undefined, false);
-    assertEquals(await statut(etranger.requete(`/prof/activites/${id}`)), 404);
-    assertEquals(await statut(modifier(etranger, db, id, { consigne: "Autre ?" })), 404);
-    for (const action of ["reglages", "archiver", "supprimer", "relire", "reancrer"]) {
-      const r = envoyer(etranger, `/prof/activites/${id}/${action}`, { revision: "1" });
-      assertEquals(await statut(r), 404, action);
-    }
-    assert(!(await page(etranger, "/prof/activites")).includes(id));
-    assertEquals(ligne(db, id).revision, 1);
-
-    db.prepare("UPDATE comptes SET administrateur = 1 WHERE id = ?").run(etranger.id);
-    const admin = await page(etranger, `/prof/activites/${id}`);
-    assertStringIncludes(admin, "Que refuse Gaudí");
-    assert(!admin.includes("<h2>Réponses</h2>"), "un administrateur ne lit pas les réponses");
+    const vue = await page(etranger, `/prof/activites/${id}`);
+    assertStringIncludes(vue, "Que refuse Gaudí");
+    assert(
+      !vue.includes("<h2>Réponses</h2>"),
+      "un enseignant hors du cours ne lit pas les réponses",
+    );
     assertStringIncludes(await page(prof, `/prof/activites/${id}`), "<h2>Réponses</h2>");
   } finally {
     db.close();

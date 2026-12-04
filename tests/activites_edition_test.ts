@@ -121,11 +121,11 @@ test("objectifs : un même intitulé est repris, un objectif se renomme, se chan
     for (const id of [a, b, c]) assertEquals(ligne(db, id).objectif_id, premier);
     const seul = envoyer(prof, `/prof/objectifs/${premier}/fusionner`, { vers: premier });
     assertEquals(await statut(seul), 400);
-    // Un enseignant hors du cours ne touche pas à ses objectifs.
+    // Un autre enseignant peut aussi renommer un objectif.
     const etranger = await compte(db, "enseignant", undefined, false);
     assertEquals(
       await statut(envoyer(etranger, `/prof/objectifs/${premier}/renommer`, { intitule: "X" })),
-      400,
+      303,
     );
   } finally {
     db.close();

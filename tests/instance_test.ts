@@ -12,12 +12,7 @@ import {
 } from "@std/assert";
 import { join } from "node:path";
 import { cp, mkdtemp, readFile, rm, stat } from "node:fs/promises";
-import {
-  authentifier,
-  creerAdministrateur,
-  creerCompte,
-  reinitialiserMotDePasse,
-} from "../src/app/comptes.ts";
+import { authentifier, creerCompte, reinitialiserMotDePasse } from "../src/app/comptes.ts";
 import { config, RACINE } from "../src/app/config.ts";
 import { cacheModeles, connexion, migrer } from "../src/app/db.ts";
 import { deposer } from "../src/app/depot.ts";
@@ -85,7 +80,7 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
     ]);
     const instance = lireInstance(db);
     assertEquals(instance.mode, "shared");
-    assertEquals((await authentifier(db, "pilote", mdp))?.administrateur, 0);
+    assertEquals((await authentifier(db, "pilote", mdp))?.role, "enseignant");
     assertEquals(await authentifier(db, "pilote", "mauvais"), null);
     // La migration 0033 vide les entrées de cache antérieures dépourvues de `source_id`.
     assertEquals(cacheModeles(db).lire("commun"), undefined);
@@ -117,8 +112,6 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
     assertThrows(() => configurerInstance(db, undefined, "personal"));
     assertThrows(() => configurerInstance(db, "Autre", "invalide"));
     assertEquals(lireInstance(db).nom, "Nouveau nom");
-    const code = await creerAdministrateur(db, "pilote", "Prof pilote");
-    assertEquals((await authentifier(db, "pilote", code))?.administrateur, 1);
     assertEquals(db.prepare("SELECT count(*) n FROM comptes").get()!.n, 1);
   } finally {
     db.close();
@@ -127,13 +120,14 @@ test("migration du pilote : comptes, sources, cache et identité conservés", as
   }
 });
 
-test("administrateur personnel : code à usage unique, changement obligatoire, récupération", async () => {
+test("compte personnel : code à usage unique, changement obligatoire, récupération", async () => {
   const { db, dir } = await environnement();
   try {
     const app = creerApp(db, fauxModeles().modeles);
     configurerInstance(db, "Mon étude <privée>", "personal");
-    const code = await creerAdministrateur(db, "owner", "Alex");
-    await assertRejects(() => creerAdministrateur(db, "second", "Second"));
+    await creerCompte(db, "owner", "Alex", "enseignant");
+    const id = db.prepare("SELECT id FROM comptes WHERE identifiant = 'owner'").get()!.id as string;
+    const code = (await reinitialiserMotDePasse(db, id, "enseignant"))!;
     const login = (mot_de_passe: string) =>
       app.request("/connexion", {
         method: "POST",
@@ -166,7 +160,7 @@ test("administrateur personnel : code à usage unique, changement obligatoire, r
     const get = (path: string) => app.request(path, { headers: { cookie } });
     assertEquals((await get("/")).headers.get("location"), "/eleve");
     assertStringIncludes(await (await get("/eleve")).text(), "Mes documents");
-    const gestion = await (await get("/prof")).text();
+    const gestion = await (await get("/prof/depot")).text();
     assert(!gestion.includes('href="/prof/eleves"'));
     assertStringIncludes(gestion, "Mon étude &lt;privée&gt;");
     // Un dépôt personnel n'a qu'un lecteur : les lecteurs par défaut ne se règlent pas.
@@ -198,9 +192,8 @@ test("administrateur personnel : code à usage unique, changement obligatoire, r
       db.prepare("SELECT metadonnees FROM sources").get()!.metadonnees as string,
     );
     assertEquals(meta.classe, "");
-    const prof = await session(db, fauxModeles().modeles, "enseignant");
-    assertEquals((await prof.requete("/administration")).status, 403);
-    const id = db.prepare("SELECT id FROM comptes WHERE administrateur = 1").get()!.id as string;
+    const eleve = await session(db, fauxModeles().modeles, "eleve");
+    assertEquals((await eleve.requete("/administration")).status, 403);
     const recuperation = await reinitialiserMotDePasse(db, id, "enseignant");
     assertEquals((await get("/administration")).headers.get("location"), "/connexion");
     assertEquals((await login("mot-de-passe-long")).status, 401);
@@ -211,17 +204,16 @@ test("administrateur personnel : code à usage unique, changement obligatoire, r
   }
 });
 
-test("en développement, un administrateur se connecte sans mot de passe", async () => {
+test("en développement, un enseignant se connecte sans mot de passe", async () => {
   const { db, dir } = await environnement();
   const dev = config.dev;
   try {
-    await creerCompte(db, "admin", "Admin", "enseignant");
-    db.prepare("UPDATE comptes SET administrateur = 1 WHERE identifiant = 'admin'").run();
+    await creerCompte(db, "prof", "Prof", "enseignant");
     config.dev = true;
-    assertEquals((await authentifier(db, "admin", ""))?.administrateur, 1);
+    assertEquals((await authentifier(db, "prof", ""))?.role, "enseignant");
     assertEquals(await authentifier(db, "inconnu", ""), null);
     config.dev = false;
-    assertEquals(await authentifier(db, "admin", ""), null);
+    assertEquals(await authentifier(db, "prof", ""), null);
   } finally {
     config.dev = dev;
     db.close();

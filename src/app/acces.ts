@@ -1,7 +1,7 @@
 import { type FiltreRecherche, lireChunkFiltre, revisionFiltre } from "../core/recherche.ts";
 import type { Db } from "./db.ts";
 
-export type Lecteur = { id: string; enseignant: boolean; administrateur: boolean };
+export type Lecteur = { id: string; enseignant: boolean };
 
 export type Perimetre = {
   matiereId?: string;
@@ -22,14 +22,14 @@ export type Perimetre = {
 export const MAX_MATIERES = 4;
 
 /**
- * Sources lisibles par le lecteur. Un administrateur lit tout, chacun ses propres sources. Une
- * source partagée ou publiée se lit par les membres de ses cours, ou par tous si elle n'a pas de
- * cours. Avec un lecteur null, le système voit ce qui est publié aux élèves, tous cours confondus.
- * Un élève, comme le système, ne lit que les sources certifiées.
+ * Sources lisibles par le lecteur. Un enseignant lit tout, chacun ses propres sources. Une source
+ * publiée aux élèves se lit par les membres de ses cours, ou par tous si elle n'a pas de cours.
+ * Avec un lecteur null, le système voit ce qui est publié aux élèves, tous cours confondus. Un
+ * élève, comme le système, ne lit que les sources certifiées.
  */
 export const filtreAcces = (s = "s") =>
-  `(($enseignant OR ${s}.statut = 'certifiee') AND ($administrateur OR ${s}.proprietaire_id = $lecteur
-  OR ((${s}.audience = 'eleves' OR ($enseignant AND ${s}.audience = 'collegues'))
+  `(($enseignant OR ${s}.statut = 'certifiee') AND ($enseignant OR ${s}.proprietaire_id = $lecteur
+  OR (${s}.audience = 'eleves'
     AND ($systeme OR NOT EXISTS (SELECT 1 FROM source_cours sc WHERE sc.source_id = ${s}.id)
       OR EXISTS (SELECT 1 FROM source_cours sc JOIN membres_cours mc ON mc.cours_id = sc.cours_id
         WHERE sc.source_id = ${s}.id AND mc.compte_id = $lecteur)))))`;
@@ -37,7 +37,6 @@ export const filtreAcces = (s = "s") =>
 export const FILTRE_ACCES = filtreAcces();
 
 export const parametresAcces = (l: Lecteur | null) => ({
-  administrateur: l?.administrateur ? 1 : 0,
   lecteur: l?.id ?? "",
   enseignant: l?.enseignant ? 1 : 0,
   systeme: l ? 0 : 1,

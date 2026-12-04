@@ -55,7 +55,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
     cat: Domaines.Catalogue,
   ): { rangement: ProfBibliotheque.Rangement; fichiers: ProfLignes.LigneSource[] } => {
     const p = scope(c);
-    const racine = { nom: "Bibliothèque", portee: { matiere_id: "", cours_id: "", theme_id: "" } };
+    const racine = { nom: "Supports", portee: { matiere_id: "", cours_id: "", theme_id: "" } };
     const cours = cat.cours.find((x) => x.id === p.cours_id);
     const theme = cat.themes.find((x) => x.id === p.theme_id);
     const fil = [
@@ -133,6 +133,8 @@ export function routesProf(app: Hono<Env>, w: Web) {
     const f = filtres(c);
     // La prise en main compte toute la bibliothèque, pas seulement le lot affiché.
     const toutes = lignes(c, "", "", "");
+    // Une bibliothèque vide n'a rien à montrer : la première visite mène au dépôt.
+    if (!toutes.length && !c.req.url.includes("?")) return c.redirect("/prof/depot");
     const ressources = lignesVisibles(c, f.lot ? toutes.filter((s) => s.lot_id === f.lot) : toutes);
     const cat = Domaines.catalogueDe(db, c.get("compte"));
     const personnel = lireInstance(db).mode === "personal";
@@ -152,7 +154,7 @@ export function routesProf(app: Hono<Env>, w: Web) {
     return c.html(
       rendre(
         c,
-        "Bibliothèque",
+        "Supports",
         html`${Perimetre.filtre(cat, scope(c), "/prof", libelles(db), {
           statut: f.statut,
           vue: f.vue,
@@ -170,7 +172,6 @@ export function routesProf(app: Hono<Env>, w: Web) {
             certifiee: toutes.some((s) => s.statut === "certifiee"),
             enCours: toutes.some((s) => ProfLignes.JOBS_ACTIFS.includes(s.etat)),
             aRelire: toutes.some(ProfLignes.estARelire),
-            administrateur: c.get("compte").administrateur === 1,
             personnel,
             activite:
               !personnel && cat.cours.length > 0 && toutes.some((s) => s.statut === "certifiee")

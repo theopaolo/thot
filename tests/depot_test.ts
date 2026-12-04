@@ -47,7 +47,7 @@ test("dépôt complet: original écrit, source et travail créés", async () => 
   assertEquals(db.prepare("SELECT etat FROM ingestion_jobs").get()!.etat, "received");
 });
 
-test("champs manquants et format refusé: erreurs par champ, saisie conservée", async () => {
+test("format refusé: le titre et le type manquants prennent leur valeur par défaut", async () => {
   const { db } = await environnement();
   const { requete } = await session(db, fauxModeles().modeles, "enseignant");
   const r = await requete("/prof/depot", {
@@ -65,11 +65,9 @@ test("champs manquants et format refusé: erreurs par champ, saisie conservée",
   });
   assertEquals(r.status, 400);
   const page = await r.text();
-  assertStringIncludes(page, 'id="type_document-erreur">Champ obligatoire.');
   assert(!page.includes('id="titre-erreur"'));
   assert(!page.includes('id="matiere-erreur"'));
   assertStringIncludes(page, "Format non reconnu");
-  assertStringIncludes(page, 'value="S1"');
   assertEquals(db.prepare("SELECT count(*) n FROM sources").get()!.n, 0);
 });
 
@@ -255,12 +253,12 @@ test("une clé rejouée rend la source créée, un fichier déjà lisible est un
   const doublon = await envoyer(prof, "# A\n", "cle-bbbbbbbb");
   assertEquals([doublon.etat, doublon.id, sources()], ["doublon", premier.id, 1]);
 
-  // Une source privée d'un autre compte n'existe pas pour lui: aucun doublon ne la révèle.
+  // Un second enseignant lit aussi les sources de l'instance : un fichier déjà présent est un doublon.
   const prive = { audience: "prive", reponses: false } as const;
   assertEquals((await envoyer(prof, "# Secret\n", "cle-cccccccc", prive)).etat, "recu");
-  const recu = await envoyer(autre, "# Secret\n", "cle-dddddddd");
-  assertEquals(recu.etat, "recu");
-  assertEquals(sources(), 3);
+  const doublonAutre = await envoyer(autre, "# Secret\n", "cle-dddddddd");
+  assertEquals(doublonAutre.etat, "doublon");
+  assertEquals(sources(), 2);
   assertEquals((await envoyer(prof, "# Secret\n", "cle-eeeeeeee")).etat, "doublon");
 });
 

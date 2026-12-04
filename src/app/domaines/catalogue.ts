@@ -31,6 +31,10 @@ export const catalogue = (db: Db): Catalogue => ({
 
 export { profilInstance };
 
+/** L'interface ne montre le niveau matière qu'à partir de deux matières. */
+export const plusieursMatieres = (db: Db) =>
+  (db.prepare("SELECT count(*) n FROM matieres").get()!.n as number) > 1;
+
 /** « Matière inconnue. », avec le terme et le genre de l'instance. */
 export const inconnue = (db: Db) => {
   const fm = libelles(db).formes.matiere;
@@ -73,34 +77,31 @@ export function cours(db: Db, matiereId: string, nom: string, publicCible = "", 
   return id;
 }
 /**
- * Le cours que le dépôt crée, dans une matière existante ou créée avec lui. Un dépôt web envoie
- * une requête par fichier : la suivante retrouve la matière et le cours du même nom.
+ * Le cours que le dépôt crée par son nom. Il va dans la matière nommée, sinon dans la seule
+ * matière de l'instance, créée au premier cours. Un dépôt web envoie une requête par fichier : la
+ * suivante retrouve le cours du même nom.
  */
 export function coursDuDepot(
   db: Db,
-  compte: { administrateur: number },
-  v: {
-    nouveau_matiere?: string;
-    nouvelle_matiere?: string;
-    nouveau_cours?: string;
-    profil?: string;
-  },
+  compte: { role: string },
+  v: { nouveau_matiere?: string; nouveau_cours?: string },
 ) {
-  if (compte.administrateur !== 1)
-    throw new Error(`Seul un administrateur crée ${libelles(db).formes.cours.un}.`);
+  const l = libelles(db);
+  if (compte.role !== "enseignant")
+    throw new Error(`Seul un enseignant crée ${l.formes.cours.un}.`);
   const nomCours = (v.nouveau_cours ?? "").trim();
-  if (!nomCours) throw new Error(`Nommez ${libelles(db).formes.cours.le} à créer.`);
+  if (!nomCours) throw new Error(`Nommez ${l.formes.cours.le}.`);
   return transaction(db, () => {
-    let matiereId = v.nouveau_matiere ?? "";
-    if (matiereId === "nouvelle") {
-      const nom = (v.nouvelle_matiere ?? "").trim();
-      if (!nom) throw new Error(`Nommez ${libelles(db).formes.matiere.le} à créer.`);
-      matiereId =
-        (db.prepare("SELECT id FROM matieres WHERE nom = ?").get(nom)?.id as string) ??
-        matiere(db, nom, v.profil || undefined);
-    } else if (!db.prepare("SELECT 1 FROM matieres WHERE id = ?").get(matiereId)) {
-      throw new Error(inconnue(db));
-    }
+    const matieres = db
+      .prepare("SELECT id FROM matieres")
+      .all()
+      .map((m) => m.id as string);
+    let matiereId = v.nouveau_matiere;
+    if (matiereId) {
+      if (!matieres.includes(matiereId)) throw new Error(inconnue(db));
+    } else if (matieres.length > 1) {
+      throw new Error(`Choisissez ${l.formes.matiere.le} ${l.formes.cours.du}.`);
+    } else matiereId = matieres[0] ?? matiere(db, l.cours_pluriel);
     return (
       (db.prepare("SELECT id FROM cours WHERE matiere_id = ? AND nom = ?").get(matiereId, nomCours)
         ?.id as string) ?? cours(db, matiereId, nomCours)
@@ -276,10 +277,10 @@ export function domaineSource(db: Db, champs: Record<string, string>) {
     langue: langueSource(champs.langue),
   };
 }
-/** Les cours et thèmes qu'un enseignant peut choisir : les siens. Un administrateur voit tout. */
+/** Les cours et thèmes accessibles au compte : tous pour un enseignant, les siens pour un élève. */
 export function catalogueDe(db: Db, c: Membre): Catalogue {
   const cat = catalogue(db);
-  if (c.administrateur === 1) return cat;
+  if (c.role === "enseignant") return cat;
   const siens = coursDuCompte(db, c.id);
   return {
     ...cat,

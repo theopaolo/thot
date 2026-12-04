@@ -70,7 +70,7 @@ test("image déposée : l'enseignant du cours et l'élève qui reçoit l'activit
     const dehors = await compte(db, "eleve", false);
     const etranger = await compte(db, "enseignant", false);
     assertEquals(await statut(dehors.requete(url)), 404);
-    assertEquals(await statut(etranger.requete(url)), 404);
+    assertEquals(await statut(etranger.requete(url)), 200);
   } finally {
     await fermer(db, dir);
   }

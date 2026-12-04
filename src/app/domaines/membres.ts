@@ -3,7 +3,7 @@ import type { Db } from "../db.ts";
 import { majuscule } from "../../core/accords.ts";
 import { libelles } from "../termes.ts";
 
-export type Membre = { id: string; administrateur: number };
+export type Membre = { id: string; role: string };
 /** Les cours dont le compte est membre. */
 export const coursDuCompte = (db: Db, compteId: string) =>
   new Set(
@@ -35,10 +35,10 @@ export const desinscrire = (db: Db, coursId: string, compteId: string) =>
     .prepare("DELETE FROM membres_cours WHERE cours_id = ? AND compte_id = ?")
     .run(coursId, compteId);
 
-/** Un rattachement ne nomme un cours qu'à ses membres et aux administrateurs. */
+/** Un rattachement ne nomme un cours qu'à ses membres et aux enseignants. */
 export const MES_COURS =
-  "($administrateur OR sc.cours_id IN (SELECT cours_id FROM membres_cours WHERE compte_id = $lecteur))";
+  "($enseignant OR sc.cours_id IN (SELECT cours_id FROM membres_cours WHERE compte_id = $lecteur))";
 export const mesCours = (l: Lecteur) => ({
-  administrateur: l.administrateur ? 1 : 0,
+  enseignant: l.enseignant ? 1 : 0,
   lecteur: l.id,
 });

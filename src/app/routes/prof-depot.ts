@@ -21,28 +21,11 @@ import type { Env, Web } from "./web.ts";
 export function routesDepot(app: Hono<Env>, w: Web) {
   const { db, rendre } = w;
   const optionsDepot = (c: Context<Env>, champs: Record<string, string> = {}) => {
-    const cat = Domaines.catalogueDe(db, c.get("compte"));
-    // Une seule matière: le dépôt la prend d'office. « Non classée » reste un choix explicite.
-    if (cat.matieres.length === 1 && champs.matiere_id === undefined && !champs.matiere) {
-      champs = { ...champs, matiere_id: cat.matieres[0].id };
-    }
-    const m = cat.matieres.find((m) =>
-      champs.matiere_id ? m.id === champs.matiere_id : m.nom === champs.matiere,
-    );
-    // Le profil que le dépôt donnera à la source : ses champs sont ceux qu'il validera.
-    const profil =
-      m?.profil ??
-      Domaines.profilInstance(db) ??
-      (champs.matiere === "arts-appliques" ? ("arts-appliques" as const) : ("general" as const));
     const instance = lireInstance(db);
     return {
       personnel: instance.mode === "personal",
-      administrateur: c.get("compte").administrateur === 1,
-      sansProfil: !Domaines.profilInstance(db),
       champs,
-      catalogue: cat,
-      profil,
-      informations: Domaines.champsMatiere(db, m?.id ?? null, profil),
+      catalogue: Domaines.catalogueDe(db, c.get("compte")),
       libelles: libelles(db),
       lecteurs: instance.lecteurs,
       lot: crypto.randomUUID(),
@@ -147,6 +130,8 @@ export function routesDepot(app: Hono<Env>, w: Web) {
           ([k, v]) => !["fichier", "lot", "cle"].includes(k) && typeof v === "string",
         ),
       ) as Record<string, string>;
+      // Le dépôt ne demande pas le type du document : il se précise sur la page de la ressource.
+      champs.type_document ||= "cours";
       const lot = jeton(b.lot) ?? crypto.randomUUID();
       const json = c.req.header("accept")?.includes("application/json");
       // Le cours créé à l'étape du cours, puis la matière de ce cours : la source la prend.
@@ -194,7 +179,7 @@ export function routesDepot(app: Hono<Env>, w: Web) {
           "Déposer",
           ProfDepot.depot({
             ...optionsDepot(c, champs),
-            depose: { lot, resultats, relire: b.relire === "1" },
+            depose: { lot, resultats },
           }),
         ),
       );

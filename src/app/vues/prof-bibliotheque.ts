@@ -57,7 +57,7 @@ const bureauBibliotheque = (f: Filtres, r: Rangement) => html`
 
 /** La bibliothèque range les ressources et les activités préparées d'après elles. */
 export const ongletsBibliotheque = (chemin: string) =>
-  html`<nav class="onglets" aria-label="Bibliothèque">${[
+  html`<nav class="onglets" aria-label="Supports">${[
     ["/prof", "Ressources"],
     ["/prof/activites", "Activités"],
   ].map(
@@ -74,7 +74,6 @@ export type Debut = {
   enCours?: boolean;
   /** au moins une ressource extraite attend sa relecture */
   aRelire?: boolean;
-  administrateur: boolean;
   personnel: boolean;
   /** synthèse des questions des élèves des cours du compte, absente en mode personnel */
   activite?: ActiviteEleves;
@@ -121,7 +120,7 @@ const activiteEleves = (d: Debut, l: Libelles) => {
  */
 const premiersPas = (d: Debut, l: Libelles) => {
   if (pret(d)) return "";
-  const { cours: fc, matiere: fm } = l.formes;
+  const fc = l.formes.cours;
   const etape = (fait: boolean, titre: unknown, aide: string) =>
     html`<li class="${fait ? "fait" : ""}">${fait ? html`${icone("check")}<span class="visuellement-cache">Fait : </span>` : ""}<strong>${titre}</strong>
       <span class="discret">${aide}</span></li>`;
@@ -130,20 +129,11 @@ const premiersPas = (d: Debut, l: Libelles) => {
       <h2 id="premiers-pas">Pour commencer</h2>
       <ol>
         ${etape(
-          d.cours,
-          d.administrateur
-            ? html`<a href="/administration/domaines">Créer ${fm.un} et ${fc.un}</a>`
-            : `Rejoindre ${fc.un}`,
-          d.administrateur
-            ? `${fm.selon("Ils", fc.selon("Ils", "Elles"))} rangent les ressources.`
-            : `Un administrateur crée les ${fc.noms} et vous y inscrit.`,
-        )}
-        ${etape(
           d.ressource,
           html`<a href="/prof/depot">Déposer des ressources</a>`,
           d.ressource && !d.certifiee && d.enCours && !d.aRelire
-            ? "Extraction en cours : les ressources sans avertissement seront certifiées automatiquement."
-            : "PDF, Word, PowerPoint, HTML, Markdown ou images. Thot en extrait le texte et certifie automatiquement les extractions sans avertissement.",
+            ? "Thot lit vos fichiers : ils sont prêts dans quelques instants."
+            : `PDF, Word, PowerPoint, HTML, Markdown ou images, rangés dans ${fc.un}.`,
         )}
         ${
           d.aRelire
@@ -189,13 +179,13 @@ export const sources = (
   const requete = new URLSearchParams(f).toString();
   const grille = f.vue === "grille";
   return html`
-    <h1>Bibliothèque</h1>
+    <h1>Supports</h1>
     ${
       debut
         ? html`<p class="sous-titre">${
             debut.personnel
-              ? "Thot répond à vos questions en citant uniquement les ressources certifiées ici."
-              : "Thot répond aux questions des élèves en citant uniquement les ressources certifiées ici."
+              ? "Thot répond à vos questions à partir de ces ressources, et il cite chaque passage qu'il utilise."
+              : "Thot répond aux questions des élèves à partir de ces ressources, et il cite chaque passage qu'il utilise."
           }${invitation(debut)}</p>`
         : ""
     }
@@ -221,7 +211,7 @@ export const sources = (
         ? html`<p>Lot déposé : ${nombre(
             somme(() => true),
             "fichier",
-          )}. <a href="${lienFiltres(f, { lot: "" })}">Toute la bibliothèque</a></p>`
+          )}. <a href="${lienFiltres(f, { lot: "" })}">Tous les supports</a></p>`
         : ""
     }
     ${

@@ -24,24 +24,21 @@ async function instance(modeles?: Modeles) {
   const a = await compte(db, "enseignant", modeles);
   const b = await compte(db, "enseignant", modeles);
   const eleve = await compte(db, "eleve", modeles);
-  const admin = await compte(db, "enseignant", modeles);
-  db.prepare("UPDATE comptes SET administrateur = 1 WHERE id = ?").run(admin.id);
   const prive = await source(db, "Note privée", "prive", a.id);
   const collegues = await source(db, "Corrigé des collègues", "collegues", a.id);
   const eleves = await source(db, "Cours publié", "eleves", a.id);
-  return { db, dir, a, b, eleve, admin, prive, collegues, eleves };
+  return { db, dir, a, b, eleve, prive, collegues, eleves };
 }
 
-test("lecture : propriétaire, collègue, élève et administrateur", async () => {
-  const { db, dir, a, b, eleve, admin, prive, collegues, eleves } = await instance();
+test("lecture : enseignants et élève", async () => {
+  const { db, dir, a, b, eleve, prive, collegues, eleves } = await instance();
   try {
     const attendu: [typeof a, string, number][] = [
       [a, prive, 200],
       [a, collegues, 200],
-      [b, prive, 404],
+      [b, prive, 200],
       [b, collegues, 200],
       [b, eleves, 200],
-      [admin, prive, 200],
     ];
     for (const [qui, id, code] of attendu) {
       assertEquals(await statut(qui.requete(`/prof/sources/${id}`)), code, `${id} ${code}`);
@@ -57,8 +54,8 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
       assertEquals(await statut(eleve.requete(`/eleve/documents/${id}/apercu`)), code);
     }
     const bibliotheque = await (await b.requete("/prof")).text();
-    assert(!bibliotheque.includes(prive) && bibliotheque.includes(collegues));
-    // Un enseignant étudie aussi ce que ses collègues partagent. Un élève ne le voit pas.
+    assert(bibliotheque.includes(prive) && bibliotheque.includes(collegues));
+    // Un enseignant étudie aussi les ressources non publiées. Un élève ne les voit pas.
     assertStringIncludes(await (await b.requete("/eleve")).text(), "Corrigé des collègues");
     const accueil = await (await eleve.requete("/eleve")).text();
     assert(accueil.includes("Cours publié") && !accueil.includes("Corrigé des collègues"));
@@ -84,7 +81,7 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
     );
     db.prepare("UPDATE sources SET audience = 'eleves' WHERE id = ?").run(eleves);
 
-    // La revue des questions ne nomme pas le thème d'une source que l'enseignant ne lit pas.
+    // La revue des questions montre le thème aux enseignants.
     const secret = cours(db, matiere(db, "Secrets"), "Cours secret");
     affiliations(db, prive, [{ cours_id: secret, theme_id: theme(db, secret, "Thème secret") }]);
     db.prepare(
@@ -92,11 +89,10 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
        VALUES ('m', ?, 'Une question', 'answered', ?, '2026-10-10T08:00:00Z', '2026-10-10T08:00:00Z')`,
     ).run(eleve.id, JSON.stringify({ affirmations: [{ source_id: prive }] }));
     assertStringIncludes(await (await a.requete("/prof/questions")).text(), "Thème secret");
-    const questions = await (await b.requete("/prof/questions")).text();
-    assert(questions.includes("Une question") && !questions.includes("Thème secret"));
+    assertStringIncludes(await (await b.requete("/prof/questions")).text(), "Thème secret");
 
     // Les questions suggérées sont communes à tous : seules celles des sources publiées restent.
-    const commeEleve = { id: eleve.id, enseignant: false, administrateur: false };
+    const commeEleve = { id: eleve.id, enseignant: false };
     for (const id of [prive, collegues, eleves]) {
       db.prepare("INSERT INTO suggestions VALUES (?, ?, ?, 'faux', 'test')").run(id, id, `Q ${id}`);
     }
@@ -110,35 +106,29 @@ test("lecture : propriétaire, collègue, élève et administrateur", async () =
           (c) => c.source_id,
         ),
       );
-    const lecteur = (id: string, administrateur = false) => ({
-      id,
-      enseignant: true,
-      administrateur,
-    });
+    const lecteurProf = (id: string) => ({ id, enseignant: true });
     assertEquals(trouve(null), new Set([eleves]));
-    assertEquals(trouve(lecteur(b.id)), new Set([collegues, eleves]));
-    assertEquals(trouve(lecteur(a.id)), new Set([prive, collegues, eleves]));
-    assertEquals(trouve(lecteur(admin.id, true)), new Set([prive, collegues, eleves]));
+    assertEquals(trouve(lecteurProf(b.id)), new Set([prive, collegues, eleves]));
+    assertEquals(trouve(lecteurProf(a.id)), new Set([prive, collegues, eleves]));
   } finally {
     db.close();
     await rm(dir, { recursive: true });
   }
 });
 
-test("écriture : le propriétaire et les administrateurs seulement", async () => {
-  const { db, dir, a, b, admin, collegues } = await instance();
+test("écriture : les enseignants modifient et certifient, les élèves reçoivent 403", async () => {
+  const { db, dir, a, b, eleve, collegues } = await instance();
   try {
     const poster = (qui: typeof a, chemin: string, corps: Record<string, string>) =>
       statut(qui.requete(chemin, { method: "POST", body: new URLSearchParams(corps) }));
     const modifier = { titre: "Corrigé", sequence: "", audience: "prive" };
-    assertEquals(await poster(b, `/prof/sources/${collegues}/modifier`, modifier), 403);
-    assertEquals(await poster(b, `/prof/sources/${collegues}/rejetee`, {}), 403);
-    assertEquals(await poster(b, `/prof/sources/${collegues}/revisions/2/certifiee`, {}), 403);
+    assertEquals(await poster(eleve, `/prof/sources/${collegues}/modifier`, modifier), 403);
+    assertEquals(await poster(eleve, `/prof/sources/${collegues}/rejetee`, {}), 403);
+    assertEquals(await poster(eleve, `/prof/sources/${collegues}/revisions/2/certifiee`, {}), 403);
     assertEquals(
-      await poster(b, "/prof/legendes/rejected", { image: image(db, collegues), texte: "" }),
+      await poster(eleve, "/prof/legendes/rejected", { image: image(db, collegues), texte: "" }),
       403,
     );
-    await poster(b, "/prof/sources/statut", { ids: collegues, statut: "rejetee" });
     const lire = () => ({
       ...db.prepare("SELECT statut, audience FROM sources WHERE id = ?").get(collegues),
     });
@@ -148,10 +138,8 @@ test("écriture : le propriétaire et les administrateurs seulement", async () =
     assertEquals(lire(), { statut: "certifiee", audience: "prive" });
     const lecteurs = { ids: collegues, statut: "lecteurs", audience: "eleves" };
     await poster(b, "/prof/sources/statut", lecteurs);
-    assertEquals(lire(), { statut: "certifiee", audience: "prive" });
-    await poster(a, "/prof/sources/statut", lecteurs);
     assertEquals(lire(), { statut: "certifiee", audience: "eleves" });
-    assertEquals(await poster(admin, `/prof/sources/${collegues}/rejetee`, {}), 200);
+    assertEquals(await poster(b, `/prof/sources/${collegues}/rejetee`, {}), 200);
     assertEquals(
       await poster(a, "/prof/legendes/rejected", { image: image(db, collegues), texte: "" }),
       200,
@@ -187,11 +175,11 @@ test("écriture : le propriétaire et les administrateurs seulement", async () =
 
 test("réponses : preuves lisibles par le lecteur, retrait pendant la génération", async () => {
   const f = fauxModeles({ sorties: [BONNE, BONNE] });
-  const { db, dir, b, eleve, collegues, eleves } = await instance(f.modeles);
+  const { db, dir, b, eleve, prive, collegues, eleves } = await instance(f.modeles);
   try {
-    db.prepare("UPDATE sources SET reponses = 0 WHERE id = ?").run(eleves);
+    db.prepare("UPDATE sources SET reponses = 0 WHERE id IN (?, ?)").run(eleves, prive);
     const q = "Pourquoi la façade n'a pas de ligne droite ?";
-    const prof = { id: b.id, enseignant: true, administrateur: false };
+    const prof = { id: b.id, enseignant: true };
     const pourProf = await demander(
       db,
       fauxModeles({ sorties: [BONNE] }).modeles,

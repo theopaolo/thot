@@ -94,10 +94,6 @@ export const texteDe = async (qui: Qui, chemin: string) => (await qui.requete(ch
 /** Le gabarit échappe l'apostrophe : `nom` se retrouve tel quel ou échappé. */
 export const nomme = (page: string, nom: string) =>
   page.includes(nom) || page.includes(nom.replaceAll("'", "&#39;"));
-export const commeEleve = (id: string) => ({ id, enseignant: false, administrateur: false });
+export const commeEleve = (id: string) => ({ id, enseignant: false });
 
-export async function administrateur(db: Db) {
-  const admin = await compte(db, "enseignant");
-  db.prepare("UPDATE comptes SET administrateur = 1 WHERE id = ?").run(admin.id);
-  return admin;
-}
+export const administrateur = (db: Db) => compte(db, "enseignant");

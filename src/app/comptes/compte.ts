@@ -13,7 +13,6 @@ export type Compte = {
   nom: string;
   role: Role;
   session_version: number;
-  administrateur: number;
   renouveler_mdp: number;
 };
 
@@ -60,7 +59,6 @@ export async function creerCompte(
   if (db.prepare("SELECT 1 FROM comptes WHERE identifiant = ?").get(identifiant)) {
     throw new Error(`Identifiant déjà utilisé : ${identifiant}.`);
   }
-  // Vérifiés avant l'insertion : creerAdministrateur appelle cette fonction dans sa transaction.
   for (const coursId of cours) {
     if (!db.prepare("SELECT 1 FROM cours WHERE id = ?").get(coursId)) {
       throw new Error(`${libelles(db).cours} inconnu${libelles(db).formes.cours.e} : ${coursId}.`);
@@ -100,7 +98,7 @@ export const estEnseignantDuCours = (db: Db, coursId: string, compteId: string) 
 export const lireCompte = (db: Db, id: string) =>
   db
     .prepare(
-      "SELECT id, identifiant, nom, role, session_version, administrateur, renouveler_mdp FROM comptes WHERE id = ?",
+      "SELECT id, identifiant, nom, role, session_version, renouveler_mdp FROM comptes WHERE id = ?",
     )
     .get(id) as Compte | undefined;
 
@@ -120,7 +118,6 @@ export const fermerSessions = (db: Db, compteId: string) =>
 export const lecteur = (c: Compte): Lecteur => ({
   id: c.id,
   enseignant: c.role === "enseignant",
-  administrateur: c.administrateur === 1,
 });
 
 /** Secret de signature des cookies. Créé au premier lancement, conservé avec les données. */

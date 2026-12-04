@@ -106,23 +106,18 @@ test("GET /healthz est public, contourne THOT_ORIGIN et reflète l'état de la b
   }
 });
 
-test("/administration/diagnostic est réservé à l'administrateur et reflète les indicateurs 24 h", async () => {
+test("/administration/diagnostic est réservé aux enseignants et reflète les indicateurs 24 h", async () => {
   const { db, dir } = await environnement();
   try {
     const { modeles } = fauxModeles();
     const eleve = await session(db, modeles, "eleve");
-    const prof = await session(db, modeles, "enseignant");
     const admin = await session(db, modeles, "enseignant");
-    db.prepare(
-      "UPDATE comptes SET administrateur = 1 WHERE id = (SELECT id FROM comptes WHERE role = 'enseignant' ORDER BY rowid DESC LIMIT 1)",
-    ).run();
 
-    // Contrôle d'accès : anonyme redirigé, élève et enseignant non-admin refusés (403).
+    // Contrôle d'accès : anonyme redirigé, élève refusé (403), enseignant autorisé.
     const anonyme = await admin.app.request("/administration/diagnostic");
     assertEquals(anonyme.status, 302);
     assertEquals(anonyme.headers.get("location"), "/connexion");
     assertEquals((await eleve.requete("/administration/diagnostic")).status, 403);
-    assertEquals((await prof.requete("/administration/diagnostic")).status, 403);
 
     // Données de test : messages récents (< 24 h) et un ancien (> 24 h, à exclure).
     await creerCompte(db, "eleve-diag", "Élève Diag", "eleve");

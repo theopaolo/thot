@@ -1,22 +1,15 @@
 import { html } from "hono/html";
 import { AUDIENCES } from "../depot.ts";
-import {
-  GENRES,
-  type Instance,
-  type Libelles,
-  minuscule,
-  type Reglages,
-  traitements,
-} from "../instance.ts";
-import { type Profil, PROFILS } from "../../core/profils.ts";
+import { type Instance, type Libelles, type Reglages, traitements } from "../instance.ts";
 
-export const domainesDe = (l: Pick<Libelles, "matieres" | "cours_pluriel">) =>
-  `${l.matieres} et ${minuscule(l.cours_pluriel)}`;
-export const ongletsAdministration = (chemin: string, l: Libelles) =>
+/** Le nom de la page qui gère les cours. La matière n'y paraît qu'une fois qu'il en existe deux. */
+export const domainesDe = (l: Pick<Libelles, "cours_pluriel">) => l.cours_pluriel;
+/** L'onglet des disciplines ne paraît qu'avec deux disciplines : sinon « Mes cours » suffit. */
+export const ongletsAdministration = (chemin: string, l: Libelles, disciplines = false) =>
   html`<nav class="onglets" aria-label="Administration">${[
     ["/administration", "Réglages"],
-    ["/administration/domaines", domainesDe(l)],
-    ["/administration/diagnostic", "Diagnostic"],
+    ...(disciplines ? [["/administration/domaines", l.matieres]] : []),
+    ["/administration/diagnostic", "Statistiques"],
   ].map(
     ([href, libelle]) =>
       html`<a href="${href}" ${chemin === href ? html`aria-current="page"` : ""}>${libelle}</a>`,
@@ -28,60 +21,23 @@ export const ongletsAdministration = (chemin: string, l: Libelles) =>
  */
 export const administration = (
   instance: Instance,
-  profil: Profil | undefined,
-  fige: boolean,
   l: Libelles,
   e: {
     saisie?: Reglages;
     erreurs?: Record<string, string>;
     conflit?: boolean;
     enregistre?: boolean;
+    /** l'instance a plusieurs disciplines */
+    disciplines?: boolean;
   } = {},
 ) => {
   const v = e.saisie ?? instance;
   const erreurs = e.erreurs ?? {};
   const premiere = Object.keys(erreurs)[0];
-  const preset = PROFILS[profil ?? "general"];
-  const genre = (nom: (typeof GENRES)[number], terme: string) =>
-    html`
-      <fieldset class="genre">
-        <legend>${terme}, son genre</legend>
-        ${(
-          [
-            ["m", "Masculin"],
-            ["f", "Féminin"],
-          ] as const
-        ).map(
-          ([valeur, label]) =>
-            html`<label><input type="radio" name="${nom}" value="${valeur}" ${
-              v[nom] === valeur ? "checked" : ""
-            }> ${label}</label>`,
-        )}
-      </fieldset>
-    `;
-  const texte = (
-    nom: Exclude<keyof Reglages, "lecteurs" | (typeof GENRES)[number]>,
-    label: string,
-    max: number,
-    aide = "",
-  ) => {
-    const decrit = [aide && `${nom}-aide`, erreurs[nom] && `${nom}-erreur`].filter(Boolean);
-    return html`
-      <div class="champ">
-        <label for="${nom}">${label}</label>
-        ${aide ? html`<p class="aide" id="${nom}-aide">${aide}</p>` : ""}
-        <input type="text" id="${nom}" name="${nom}" value="${v[nom]}" maxlength="${max}" ${
-          nom === "nom" ? "required" : html`placeholder="${preset[nom]}"`
-        } ${decrit.length ? html`aria-describedby="${decrit.join(" ")}"` : ""} ${
-          erreurs[nom] ? html`aria-invalid="true"` : ""
-        } ${premiere === nom ? "autofocus" : ""}>
-        ${erreurs[nom] ? html`<p class="erreur" id="${nom}-erreur">${erreurs[nom]}</p>` : ""}
-      </div>
-    `;
-  };
+  const decrit = ["nom-aide", erreurs.nom && "nom-erreur"].filter(Boolean).join(" ");
   return html`
     <h1>Administration</h1>
-    ${ongletsAdministration("/administration", l)}
+    ${ongletsAdministration("/administration", l, e.disciplines)}
     ${e.enregistre ? html`<p role="status" tabindex="-1" autofocus>Réglages enregistrés.</p>` : ""}
     ${
       e.conflit
@@ -94,21 +50,13 @@ export const administration = (
       <input type="hidden" name="version" value="${instance.version}">
       <fieldset>
         <legend>Identité</legend>
-        ${texte("nom", "Nom affiché", 100, "En haut du menu et dans l'onglet du navigateur.")}
-        <p>Usage : ${
-          instance.mode === "personal"
-            ? "personnel, pour étudier vos propres documents"
-            : "partagé entre enseignants et élèves"
-        }<br><span class="aide">Fixé à l'installation de Thot.</span></p>
-        <p>Profil : ${profil ? PROFILS[profil].nom : "pas encore choisi"}<br><span class="aide">Il propose le vocabulaire et les champs du dépôt. ${
-          !profil || !fige
-            ? html`${
-                profil
-                  ? "Il se change jusqu'au premier dépôt"
-                  : `Vous le choisirez avec ${l.formes.matiere.selon("le premier", "la première")} ${l.formes.matiere.nom}`
-              }, dans <a href="/administration/domaines">${domainesDe(l)}</a>.`
-            : "Il ne change plus depuis le premier dépôt."
-        }</span></p>
+        <div class="champ">
+          <label for="nom">Nom affiché</label>
+          <p class="aide" id="nom-aide">Il s'affiche en haut du menu et dans l'onglet du navigateur.</p>
+          <input type="text" id="nom" name="nom" value="${v.nom}" maxlength="100" required
+            aria-describedby="${decrit}" ${erreurs.nom ? html`aria-invalid="true" autofocus` : ""}>
+          ${erreurs.nom ? html`<p class="erreur" id="nom-erreur">${erreurs.nom}</p>` : ""}
+        </div>
       </fieldset>
       <section class="traitements" aria-labelledby="titre-traitements">
         <h2 id="titre-traitements">Services d'IA</h2>
@@ -123,25 +71,6 @@ export const administration = (
           )}</tbody>
         </table>
       </section>
-      <fieldset aria-describedby="vocabulaire-aide">
-        <legend>Vocabulaire</legend>
-        <p class="aide" id="vocabulaire-aide">Thot emploie ces mots dans toutes ses pages. Un champ vide garde le mot du profil ${preset.nom}, écrit en gris. Le genre accorde un mot que vous réglez dans les phrases : « un cours », « une unité ».</p>
-        <div class="deux">
-          ${texte("matiere", "Matière, au singulier", 40)}
-          ${texte("matieres", "Matière, au pluriel", 40)}
-        </div>
-        ${genre("matiere_genre", "Matière")}
-        <div class="deux">
-          ${texte("cours", "Cours, au singulier", 40)}
-          ${texte("cours_pluriel", "Cours, au pluriel", 40)}
-        </div>
-        ${genre("cours_genre", "Cours")}
-        ${texte("niveau", "Niveau", 40)}
-        <div class="deux">
-          ${texte("regroupement", "Partie d'un cours, au singulier", 40)}
-          ${texte("regroupements", "Partie d'un cours, au pluriel", 40)}
-        </div>
-      </fieldset>
       ${
         instance.mode === "personal"
           ? ""
@@ -164,7 +93,6 @@ export const administration = (
       </div>
     </form>
     <div class="pied-reglages">
-      <p><a class="bouton" href="/prof">Gérer les documents</a></p>
       <p class="discret">Identifiant technique : <code>${instance.id}</code></p>
     </div>
   `;

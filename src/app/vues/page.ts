@@ -142,7 +142,7 @@ const compteMenu = (c: Compte, chemin = "", personnel = false) =>
             : ""
         }
         ${
-          !c.renouveler_mdp && c.administrateur
+          !c.renouveler_mdp && c.role === "enseignant"
             ? html`<a href="/administration" hx-boost="false" aria-current="${
                 chemin === "/administration" ? "page" : "false"
               }">${icone("sliders-horizontal")}Administration</a>`
@@ -214,7 +214,7 @@ const rail = (
       <nav aria-label="Navigation enseignant" hx-boost="true">
         ${lienNav(
           "/prof",
-          "Bibliothèque",
+          "Supports",
           "file-text",
           chemin === "/prof" ||
             chemin.startsWith("/prof/sources") ||
@@ -245,16 +245,12 @@ const rail = (
           `
             : ""
         }
-        ${
-          c.administrateur
-            ? lienNav(
-                "/administration",
-                "Administration",
-                "sliders-horizontal",
-                chemin.startsWith("/administration"),
-              )
-            : ""
-        }
+        ${lienNav(
+          "/administration",
+          "Administration",
+          "sliders-horizontal",
+          chemin.startsWith("/administration"),
+        )}
       </nav>
       <div class="rail-pied">
         ${lienNav(

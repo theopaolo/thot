@@ -334,7 +334,7 @@ export const detailProf = (d: DetailProf) => {
   const explication = "affirmations" in contenu;
   const fautifs = d.cours.filter((c) => c.bloquantes.length);
   return html`
-    <p><a href="/prof/activites">Bibliothèque</a></p>
+    <p><a href="/prof/activites">Supports</a></p>
     <h1>${a.titre}</h1>
     <p class="discret">${typeDe(a.type, explication ? null : contenu.questions.length)}, version ${a.revision} ${etat(a)}</p>
     ${d.erreur && !d.edition ? html`<p role="alert">${d.erreur}</p>` : ""}

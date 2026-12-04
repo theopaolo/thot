@@ -27,9 +27,9 @@ const statutWorker = (w: EtatWorker) => {
 };
 
 /** Page de diagnostic d'exploitation sur les 24 dernières heures. */
-export const diagnostic = (d: Diagnostic, l: Libelles) => html`
+export const diagnostic = (d: Diagnostic, l: Libelles, disciplines = false) => html`
   <h1>Administration</h1>
-  ${ongletsAdministration("/administration/diagnostic", l)}
+  ${ongletsAdministration("/administration/diagnostic", l, disciplines)}
   <p class="aide">Activité des 24 dernières heures (depuis le ${dateHeure(d.depuis)}) et état du worker et de l'ingestion.</p>
   ${
     d.worker.etat === "inactif"

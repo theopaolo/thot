@@ -285,11 +285,7 @@ test("général : champs facultatifs, attribution, profil unique et rattachement
       0,
     );
     assertEquals((await eleve.requete(`/eleve/themes/${t2}`)).status, 404);
-    assert(
-      !catalogueVisible(db, { id: "", enseignant: false, administrateur: false }).themes.some(
-        (t) => t.id === t2,
-      ),
-    );
+    assert(!catalogueVisible(db, { id: "", enseignant: false }).themes.some((t) => t.id === t2));
     assertEquals(
       db.prepare("SELECT enseignant FROM sources WHERE id = ?").get(id)!.enseignant,
       "Prof original",

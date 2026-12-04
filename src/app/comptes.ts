@@ -39,6 +39,5 @@ export {
 export {
   choisirMotDePasse,
   consommerProvisoire,
-  creerAdministrateur,
   reinitialiserMotDePasse,
 } from "./comptes/mots-de-passe.ts";

@@ -1,3 +1,4 @@
+import { plusieursMatieres } from "../domaines.ts";
 import type { Hono } from "hono";
 import { diagnostic, sante } from "../diagnostic.ts";
 import { libelles } from "../instance.ts";
@@ -12,6 +13,8 @@ export function routesDiagnostic(app: Hono<Env>, w: Web) {
     return c.json(etat, etat.ok ? 200 : 503);
   });
   app.get("/administration/diagnostic", (c) =>
-    c.html(rendre(c, "Diagnostic", vueDiagnostic(diagnostic(db), libelles(db)))),
+    c.html(
+      rendre(c, "Diagnostic", vueDiagnostic(diagnostic(db), libelles(db), plusieursMatieres(db))),
+    ),
   );
 }

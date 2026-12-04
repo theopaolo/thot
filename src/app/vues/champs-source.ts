@@ -1,38 +1,31 @@
 import { html } from "hono/html";
 import type { Champ } from "../../core/profils.ts";
 import type { Affiliation, Catalogue, Cours } from "../domaines.ts";
-import { icone } from "../icones.ts";
 import { type Libelles, minuscule } from "../instance.ts";
-import { majuscule } from "../../core/accords.ts";
-import { options, selectionProfil } from "./commun.ts";
+import { options } from "./commun.ts";
 
 /**
- * L'étape « Où les ranger ? » du dépôt : un cours du compte, avec son thème, ou un cours qu'un
- * administrateur crée avec le dépôt, dans une matière existante ou nouvelle. Le thème et les champs
- * du nouveau cours ne s'affichent que sous le choix coché (CSS `:has`). Un seul cours, ou `?cours=`,
- * est coché d'office.
+ * Le cours du dépôt : un cours existant, avec son thème, ou un cours créé par son nom. Sans cours,
+ * seul le nom se demande. La matière du nouveau cours ne se choisit que s'il en existe plusieurs.
+ * Le thème et le nom ne s'affichent que sous le choix coché (CSS `:has`). Un seul cours, ou
+ * `?cours=`, est coché d'office.
  */
 export const rangementDepot = (
   cat: Catalogue,
   l: Libelles,
-  o: {
-    saisie: Record<string, string>;
-    creer: boolean;
-    sansProfil: boolean;
-    personnel?: boolean;
-    erreur?: string;
-  },
+  o: { saisie: Record<string, string>; erreur?: string },
 ) => {
   const v = o.saisie;
   const choisi = v.cours ?? (cat.cours.length === 1 ? cat.cours[0].id : "");
-  const nouveau = o.creer && (choisi === "nouveau" || !cat.cours.length);
+  const nouveau = choisi === "nouveau" || !cat.cours.length;
+  const plusieurs = cat.matieres.length > 1;
   const cours = (c: Cours) => {
     const themes = cat.themes.filter((t) => t.cours_id === c.id);
     return html`
       <div class="lien-cours">
         <label><input type="radio" name="cours" value="${c.id}" required ${
           choisi === c.id ? "checked" : ""
-        } data-chemin="${cat.matieres.find((m) => m.id === c.matiere_id)?.nom} / ${c.nom}"> ${c.nom}${c.public ? html` <span class="discret">${c.public}</span>` : ""}</label>
+        }> ${c.nom}${c.public ? html` <span class="discret">${c.public}</span>` : ""}</label>
         ${
           themes.length
             ? html`<label class="theme-cours">${l.regroupement} <select name="theme_${
@@ -45,58 +38,41 @@ export const rangementDepot = (
       </div>
     `;
   };
+  const nom = html`
+    <label>Nom ${l.formes.cours.du} <input type="text" name="nouveau_cours" maxlength="200"
+      value="${v.nouveau_cours ?? ""}" ${nouveau ? "required" : ""}></label>
+    ${
+      plusieurs
+        ? html`<label>${l.matiere} <select name="nouveau_matiere">${options(
+            cat.matieres,
+            v.nouveau_matiere,
+          )}</select></label>`
+        : ""
+    }
+  `;
   return html`
     ${o.erreur ? html`<p role="alert">${o.erreur}</p>` : ""}
     ${
       cat.cours.length
-        ? html`<p class="aide">${
-            o.personnel
-              ? ""
-              : `Les membres ${l.formes.cours.du} lisent ses ressources, dans la limite des lecteurs de l'étape suivante. `
-          }D'autres ${l.formes.cours.noms} s'ajoutent ensuite sur la page de la ressource.</p>`
-        : o.creer
-          ? html`<p class="aide">${majuscule(l.formes.cours.aucun)} pour l'instant. Créez ${l.formes.cours.selon("le premier", "la première")} : ${l.formes.cours.selon("il", "elle")} rangera ces
-            ressources.</p>`
-          : html`<p>Vous n'êtes membre d'${l.formes.cours.aucun}. Un administrateur crée les ${l.formes.cours.noms} et vous y
-            inscrit. En attendant, ces ressources restent non classées.</p>`
-    }
-    <fieldset class="rangement">
-      <legend class="visuellement-cache">${l.cours}</legend>
-      ${cat.matieres.map((m) => {
-        const liste = cat.cours.filter((c) => c.matiere_id === m.id);
-        return liste.length ? html`<p class="matiere-depot">${m.nom}</p>${liste.map(cours)}` : "";
-      })}
-      ${
-        o.creer
-          ? html`
-          <div class="nouveau-cours">
-            <label><input type="radio" name="cours" value="nouveau" required ${
-              nouveau ? "checked" : ""
-            }> ${icone("plus")}Créer ${l.formes.cours.un}</label>
-            <div class="nouveau-cours-champs">
-              ${
-                cat.matieres.length
-                  ? html`<label>${l.matiere} <select name="nouveau_matiere">${options(
-                      cat.matieres,
-                      v.nouveau_matiere,
-                    )}<option value="nouvelle" ${
-                      v.nouveau_matiere === "nouvelle" ? "selected" : ""
-                    }>Créer ${l.formes.matiere.un}</option></select></label>`
-                  : html`<input type="hidden" name="nouveau_matiere" value="nouvelle">`
-              }
-              <div class="nouvelle-matiere ${cat.matieres.length ? "selon-choix" : ""}">
-                <label>${l.matiere} à créer <input type="text" name="nouvelle_matiere"
-                  maxlength="200" value="${v.nouvelle_matiere ?? ""}" data-requis></label>
-                ${o.sansProfil ? selectionProfil(v.profil) : ""}
-              </div>
-              <label>${l.cours} à créer <input type="text" name="nouveau_cours" maxlength="200"
-                value="${v.nouveau_cours ?? ""}" data-requis></label>
+        ? html`
+          <fieldset class="rangement">
+            <legend class="visuellement-cache">${l.cours}</legend>
+            ${cat.matieres.map((m) => {
+              const liste = cat.cours.filter((c) => c.matiere_id === m.id);
+              return liste.length
+                ? html`${plusieurs ? html`<p class="matiere-depot">${m.nom}</p>` : ""}${liste.map(cours)}`
+                : "";
+            })}
+            <div class="nouveau-cours">
+              <label><input type="radio" name="cours" value="nouveau" required ${
+                nouveau ? "checked" : ""
+              }> Créer ${l.formes.cours.un}</label>
+              <div class="nouveau-cours-champs">${nom}</div>
             </div>
-          </div>
+          </fieldset>
         `
-          : ""
-      }
-    </fieldset>
+        : html`<input type="hidden" name="cours" value="nouveau"><div class="nouveau-cours-champs seul">${nom}</div>`
+    }
   `;
 };
 /** Les cours rangés par matière. Le thème d'un cours ne s'affiche qu'une fois le cours coché. */

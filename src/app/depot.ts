@@ -216,8 +216,8 @@ export async function deposer(
     /** nom affiché. Sans `proprietaireId`, il désigne le compte s'il est le seul à le porter. */
     enseignant: string;
     proprietaireId?: string;
-    /** le compte qui dépose par le web : il ne range la source que dans ses cours */
-    par?: { id: string; administrateur: number };
+    /** le compte qui dépose par le web */
+    par?: { id: string; role: string };
     audience: Audience;
     reponses: boolean;
     liens?: Affiliation[];

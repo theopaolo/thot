@@ -7,6 +7,7 @@ export {
   type Cours,
   cours,
   coursDuDepot,
+  plusieursMatieres,
   coursDuTheme,
   domaineSource,
   langueSource,

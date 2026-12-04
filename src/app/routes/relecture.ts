@@ -32,10 +32,7 @@ export function routesRelecture(app: Hono<Env>, w: Web) {
     const id = c.req.param("id");
     const compte = c.get("compte");
     if (!peutModifier(db, compte, id)) {
-      return c.text(
-        `Seuls son propriétaire, les administrateurs et les enseignants de ses ${libelles(db).formes.cours.noms} modifient cette source.`,
-        403,
-      );
+      return c.text("Accès réservé aux enseignants.", 403);
     }
     const avant = aRelire(db, compte);
     try {

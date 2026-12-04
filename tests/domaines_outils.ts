@@ -31,7 +31,6 @@ export async function ressource(
 
 export async function administrateur(db: ReturnType<typeof connexion>) {
   const prof = await session(db, fauxModeles().modeles, "enseignant");
-  db.prepare("UPDATE comptes SET administrateur = 1 WHERE role = 'enseignant'").run();
   return {
     ...prof,
     poster: (action: string, champs: Record<string, string>) =>

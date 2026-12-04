@@ -27,9 +27,9 @@ export type Detail = {
     audience: Audience;
     reponses: number;
   };
-  /** le propriétaire ou un administrateur */
+  /** un enseignant ou le propriétaire */
   modifiable?: boolean;
-  /** le propriétaire ou un administrateur, pas les enseignants de ses cours */
+  /** un enseignant ou le propriétaire */
   supprimable?: boolean;
   meta: Record<string, unknown>;
   /** les champs du dépôt de sa matière */
@@ -114,7 +114,7 @@ export const detailSource = (d: Detail) => {
   // Une version qui ne change que les images reprend le texte servi : il ne s'affiche qu'une fois.
   const memeTexte = !!d.attente && JSON.stringify(d.attente.blocs) === JSON.stringify(d.blocs);
   return html`
-    <p><a href="/prof">Bibliothèque</a></p>
+    <p><a href="/prof">Supports</a></p>
     <h1>${d.source.titre}</h1>
     <p class="discret">${[d.meta.sequence, d.meta.seance, d.source.format, d.source.fichier]
       .filter(Boolean)

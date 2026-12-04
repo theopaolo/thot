@@ -1,5 +1,5 @@
 import type { Db } from "../db.ts";
-import { type Compte, creerCompte, deriver, hex, type Role } from "./compte.ts";
+import { type Compte, deriver, hex, type Role } from "./compte.ts";
 import { authentifier, cleIdentifiant } from "./connexion.ts";
 
 /**
@@ -20,41 +20,6 @@ export async function reinitialiserMotDePasse(db: Db, id: string, role: Role = "
       renouveler_mdp = 1 WHERE id = ?`,
   ).run(sel, await deriver(motDePasse, sel), id);
   return motDePasse;
-}
-
-export async function creerAdministrateur(db: Db, identifiant: string, nom: string) {
-  if (db.prepare("SELECT id FROM comptes WHERE administrateur = 1").get()) {
-    throw new Error(
-      "Administrateur déjà provisionné. Utiliser reinitialiser pour la récupération.",
-    );
-  }
-  identifiant = identifiant.trim().toLowerCase();
-  const existant = db
-    .prepare("SELECT id, role FROM comptes WHERE identifiant = ?")
-    .get(identifiant);
-  if (existant && existant.role !== "enseignant") {
-    throw new Error(
-      "Ce compte est un élève. Choisir un compte enseignant ou un nouvel identifiant.",
-    );
-  }
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    // Le verrou couvre aussi deux commandes de provisionnement lancées ensemble.
-    if (db.prepare("SELECT id FROM comptes WHERE administrateur = 1").get()) {
-      throw new Error("Administrateur déjà provisionné.");
-    }
-    const motDePasse = existant
-      ? await reinitialiserMotDePasse(db, existant.id as string, "enseignant")
-      : await creerCompte(db, identifiant, nom, "enseignant");
-    db.prepare(
-      "UPDATE comptes SET administrateur = 1, renouveler_mdp = 1 WHERE identifiant = ?",
-    ).run(identifiant);
-    db.exec("COMMIT");
-    return motDePasse!;
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
 }
 
 export function consommerProvisoire(db: Db, compte: Compte) {

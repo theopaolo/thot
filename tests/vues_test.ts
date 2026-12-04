@@ -115,13 +115,7 @@ test("les vues partagent le bundle et gardent leurs contrats de fragments et d'�
     page("Chapitre", null, chapitre),
     page("Chat", null, conversation),
     page("Légendes", null, legendes, "", "/prof/legendes"),
-    page(
-      "Dépôt",
-      null,
-      depot({ informations: [], libelles: LIBELLES, lecteurs: "eleves" }),
-      "",
-      "/prof/depot",
-    ),
+    page("Dépôt", null, depot({ libelles: LIBELLES, lecteurs: "eleves" }), "", "/prof/depot"),
   ]);
   for (const rendu of rendus.map(String)) {
     assertStringIncludes(rendu, '<script type="module" src="/static/dist/app.js"></script>');

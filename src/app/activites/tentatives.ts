@@ -184,8 +184,7 @@ export function recommencer(db: Db, c: Compte, a: Activite) {
 
 /**
  * Qui lit les tentatives d'une activité : un enseignant membre d'un de ses cours, ou l'auteur d'une
- * activité privée. Les routes `/prof` ne servent que les enseignants. Être administrateur ne suffit
- * pas.
+ * activité privée. Les routes `/prof` ne servent que les enseignants.
  */
 const lit = (db: Db, c: Compte, a: Activite) =>
   a.audience === "prive"

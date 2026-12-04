@@ -35,16 +35,16 @@ import {
   texteDe,
 } from "./acces_outils.ts";
 
-test("cours : seuls ses membres lisent et modifient ce qu'il partage", async () => {
+test("cours : les élèves ne lisent que leurs cours, les enseignants lisent et modifient tout", async () => {
   const { db, dir, c1, profA, profB, profC, eleveA, eleveB, publie, partage, prive, libre } =
     await deuxCours();
   try {
     const attendu: [typeof profA, string, number][] = [
-      [profB, publie, 404],
-      [profB, partage, 404],
+      [profB, publie, 200],
+      [profB, partage, 200],
       [profB, libre, 200],
       [profC, partage, 200],
-      [profC, prive, 404],
+      [profC, prive, 200],
     ];
     for (const [qui, id, code] of attendu) {
       assertEquals(await statut(qui.requete(`/prof/sources/${id}`)), code, `${id} ${code}`);
@@ -61,7 +61,6 @@ test("cours : seuls ses membres lisent et modifient ce qu'il partage", async () 
       assertEquals(await statut(qui.requete(`/eleve/sources/${id}`)), code, `élève ${id}`);
       assertEquals(await statut(qui.requete(`/media/${image(db, id)}`)), code);
     }
-    const commeEleve = (id: string) => ({ id, enseignant: false, administrateur: false });
     const trouve = (id: string) =>
       new Set(
         chercherFts(db, "façade céramique", filtreCitable(db, { lecteur: commeEleve(id) })).map(
@@ -76,27 +75,17 @@ test("cours : seuls ses membres lisent et modifient ce qu'il partage", async () 
     ]);
     assertEquals(suggestionsDuPerimetre(db, commeEleve(eleveB.id), new Set([publie])), []);
 
-    // Un enseignant du cours modifie une source partagée, pas celle d'un autre cours.
+    // Tout enseignant modifie et rattache les sources, un élève reçoit 403.
     const poster = (qui: typeof profA, chemin: string, corps: Record<string, string>) =>
       statut(qui.requete(chemin, { method: "POST", body: new URLSearchParams(corps) }));
     assertEquals(await poster(profC, `/prof/sources/${partage}/rejetee`, {}), 200);
-    assertEquals(await poster(profB, `/prof/sources/${libre}/rejetee`, {}), 403);
-    // La revue groupée applique la même règle : rien d'un autre cours, rien de privé.
-    await poster(profB, "/prof/sources/statut", { ids: publie, statut: "rejetee" });
-    await poster(profC, "/prof/sources/statut", { ids: prive, statut: "rejetee" });
-    assertEquals(
-      db
-        .prepare("SELECT statut FROM sources WHERE id IN (?, ?)")
-        .all(publie, prive)
-        .map((l) => l.statut),
-      ["certifiee", "certifiee"],
-    );
-    // Il ne rattache une source qu'à ses cours. Le rattachement d'un autre cours reste.
+    assertEquals(await poster(profB, `/prof/sources/${libre}/rejetee`, {}), 200);
+    assertEquals(await poster(eleveA, `/prof/sources/${publie}/rejetee`, {}), 403);
     const f = new FormData();
     for (const [k, v] of Object.entries({ titre: "Dépôt", type_document: "cours" })) f.append(k, v);
     f.append("cours", c1);
     f.append("fichier", new File([`<html><p>${TEXTE}</p></html>`], "depot.html"));
-    assertEquals(await statut(profB.requete("/prof/depot", { method: "POST", body: f })), 400);
+    assertEquals(await statut(profB.requete("/prof/depot", { method: "POST", body: f })), 200);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -130,7 +119,7 @@ test("cours : retirer un élève pendant la génération garde le texte hors de 
   }
 });
 
-test("questions des élèves : chaque enseignant lit celles de ses cours", async () => {
+test("questions des élèves : tout enseignant lit les questions des élèves", async () => {
   const { db, dir, c1, profA, profB, eleveA, eleveB } = await deuxCours();
   try {
     const sansCours = await compte(db, "eleve");
@@ -153,15 +142,15 @@ test("questions des élèves : chaque enseignant lit celles de ses cours", async
       const page = await (await qui.requete("/prof/questions")).text();
       return [q1, q2, q3].filter((q) => page.includes(q));
     };
-    assertEquals(await lues(profA), [q1, q3]);
-    assertEquals(await lues(profB), [q2, q3]);
+    assertEquals(await lues(profA), [q1, q2, q3]);
+    assertEquals(await lues(profB), [q1, q2, q3]);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
   }
 });
 
-test("questions des élèves : un enseignant du cours relit un échange sans sa conversation", async () => {
+test("questions des élèves : un enseignant relit un échange sans sa conversation", async () => {
   const { db, dir, c1, profA, profB, eleveA } = await deuxCours(
     fauxModeles({ sorties: [BONNE] }).modeles,
   );
@@ -192,9 +181,9 @@ test("questions des élèves : un enseignant du cours relit un échange sans sa 
     assertStringIncludes(passage, "Gaudí refuse la ligne droite dans toute la façade");
     assertStringIncludes(passage, "Dans le cours");
 
-    // Hors de ses cours, l'échange n'existe pas. Le préfixe /prof refuse l'élève avant la route.
-    assertEquals(await statut(profB.requete(`/prof/questions/${id}`)), 404);
-    assertEquals(await statut(profB.requete(`/prof/questions/${id}/citations/0`)), 404);
+    // Tout enseignant relit l'échange ; le préfixe /prof refuse l'élève avant la route.
+    assertEquals(await statut(profB.requete(`/prof/questions/${id}`)), 200);
+    assertEquals(await statut(profB.requete(`/prof/questions/${id}/citations/0`)), 200);
     assertEquals(await statut(eleveA.requete(`/prof/questions/${id}`)), 403);
 
     // Sans passage dans le cours, la page mène au dépôt dans ce cours.
@@ -318,10 +307,9 @@ test("modifier : la séquence d'une ancienne source reste lisible et ne la range
   }
 });
 
-test("dépôt : sans cours choisi, la source va au premier cours de l'enseignant dans la matière", async () => {
-  const { db, dir, m, c2, profB } = await deuxCours();
+test("dépôt : sans cours choisi, la source va au premier cours de la matière", async () => {
+  const { db, dir, m, c1, profB } = await deuxCours();
   try {
-    const autre = await autreMatiere(db);
     const deposer = (qui: Qui, titre: string) => {
       const f = new FormData();
       for (const [k, v] of Object.entries({
@@ -336,26 +324,13 @@ test("dépôt : sans cours choisi, la source va au premier cours de l'enseignant
     };
     const idDe = (titre: string) =>
       db.prepare("SELECT id FROM sources WHERE titre = ?").get(titre)!.id as string;
-    const decompte = () => ({
-      ...db
-        .prepare(
-          "SELECT (SELECT count(*) FROM cours) AS cours, (SELECT count(*) FROM themes) AS themes",
-        )
-        .get(),
-    });
 
-    // c1 est le premier cours de la matière, mais profB n'en est pas membre.
+    // c1 est le premier cours de la matière.
     assertEquals(await deposer(profB, "Dépôt de B"), 200);
-    const theme2 = db
+    const theme1 = db
       .prepare("SELECT id FROM themes WHERE cours_id = ? AND nom = 'Lumière'")
-      .get(c2)!.id as string;
-    assertEquals(liens(db, idDe("Dépôt de B")), { [c2]: theme2 });
-
-    // Un enseignant sans cours dans la matière dépose une source non rattachée.
-    const avant = decompte();
-    assertEquals(await deposer(autre.prof, "Dépôt de D"), 200);
-    assertEquals(liens(db, idDe("Dépôt de D")), {});
-    assertEquals(decompte(), avant);
+      .get(c1)!.id as string;
+    assertEquals(liens(db, idDe("Dépôt de B")), { [c1]: theme1 });
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -391,7 +366,7 @@ test("modifier : décocher tous les cours est refusé pour tout compte", async (
   }
 });
 
-test("questions des élèves : le thème d'une source citée n'est montré qu'à qui la lit", async () => {
+test("questions des élèves : le thème d'une source citée s'affiche aux enseignants", async () => {
   const { db, dir, c1, c2, profA, profB, profC, prive, partage, libre } = await deuxCours();
   try {
     const [secrete, collegues, ouverte] = ["Thème secret", "Thème des collègues", "Thème ouvert"];
@@ -402,7 +377,6 @@ test("questions des élèves : le thème d'une source citée n'est montré qu'à
     ]) {
       affiliations(db, id, [{ cours_id: c, theme_id: theme(db, c, nom) }]);
     }
-    // Sans cours, cet élève pose des questions que tous les enseignants lisent.
     const eleve = await compte(db, "eleve");
     const questions = ["Question un", "Question deux", "Question trois"];
     [prive, partage, libre].forEach((source, i) => {
@@ -418,9 +392,8 @@ test("questions des élèves : le thème d'une source citée n'est montré qu'à
       return [secrete, collegues, ouverte].filter((s) => page.includes(s));
     };
     assertEquals(await vues(profA), [secrete, collegues, ouverte]);
-    assertEquals(await vues(profC), [collegues]);
-    assertEquals(await vues(profB), [ouverte]);
-    assertStringIncludes(await texteDe(profB, "/prof/questions"), "Autres questions");
+    assertEquals(await vues(profC), [secrete, collegues, ouverte]);
+    assertEquals(await vues(profB), [secrete, collegues, ouverte]);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -475,11 +448,10 @@ test("cours : un élève ne voit ni ne choisit le nom d'un cours dont il n'est p
   }
 });
 
-test("questions des élèves : un thème va aux enseignants de son cours, une matière à ceux de ses cours", async () => {
+test("questions des élèves : thèmes et matières sont visibles par tous les enseignants", async () => {
   const { db, dir, m, c1, profA, profB, profC, eleveA } = await deuxCours();
   try {
     const autre = await autreMatiere(db);
-    const admin = await administrateur(db);
     const [duTheme, deLaMatiere] = ["Question sur les couleurs", "Question sur la matière"];
     poserQuestion(db, "q1", eleveA.id, duTheme, { theme_id: theme(db, c1, "Couleurs") });
     poserQuestion(db, "q2", eleveA.id, deLaMatiere, { matiere_id: m });
@@ -489,9 +461,8 @@ test("questions des élèves : un thème va aux enseignants de son cours, une ma
     };
     assertEquals(await lues(profA), [duTheme, deLaMatiere]);
     assertEquals(await lues(profC), [duTheme, deLaMatiere]);
-    assertEquals(await lues(profB), [deLaMatiere]);
-    assertEquals(await lues(autre.prof), []);
-    assertEquals(await lues(admin), [duTheme, deLaMatiere]);
+    assertEquals(await lues(profB), [duTheme, deLaMatiere]);
+    assertEquals(await lues(autre.prof), [duTheme, deLaMatiere]);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -537,7 +508,7 @@ test("suggestions : un élève ne reçoit ni question ni fait d'une source hors 
   }
 });
 
-test("bibliothèque : la case d'une ressource que l'enseignant ne peut pas modifier est désactivée", async () => {
+test("bibliothèque : tout enseignant peut sélectionner et modifier les ressources", async () => {
   const { db, dir, profA, profB, profC, publie, partage, libre } = await deuxCours();
   try {
     const desactivee = async (qui: Qui, id: string) => {
@@ -547,19 +518,18 @@ test("bibliothèque : la case d'une ressource que l'enseignant ne peut pas modif
       assert(balise, `la ressource ${id} manque à la bibliothèque`);
       return /\bdisabled\b/.test(balise[0]);
     };
-    assertEquals(await desactivee(profB, libre), true);
+    assertEquals(await desactivee(profB, libre), false);
     assertEquals(await desactivee(profA, libre), false);
-    // Un collègue du cours modifie ce que le cours partage, pas la ressource libre d'un autre.
     assertEquals(await desactivee(profC, partage), false);
     assertEquals(await desactivee(profC, publie), false);
-    assertEquals(await desactivee(profC, libre), true);
+    assertEquals(await desactivee(profC, libre), false);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
   }
 });
 
-test("modifier : cocher son cours garde les rattachements des autres cours", async () => {
+test("modifier : un enseignant choisit les cours d'une ressource", async () => {
   const { db, dir, c1, c2, profC, eleveA, eleveB, publie } = await deuxCours();
   try {
     affiliations(db, publie, [
@@ -579,15 +549,13 @@ test("modifier : cocher son cours garde les rattachements des autres cours", asy
       );
 
     assertEquals(await modifier({ cours: c1 }), 303);
-    assertEquals(liens(db, publie), { [c1]: null, [c2]: null });
-    assertEquals(await lit(eleveB), 200);
+    assertEquals(liens(db, publie), { [c1]: null });
+    assertEquals(await lit(eleveB), 404);
     assertEquals(await lit(eleveA), 200);
 
-    // Décocher son seul cours retire c1 et laisse c2 : la ressource garde un cours.
-    assertEquals(await modifier({}), 303);
-    assertEquals(liens(db, publie), { [c2]: null });
-    assertEquals(await lit(eleveB), 200);
-    assertEquals(await lit(eleveA), 404);
+    // Décocher tous les cours reste refusé : une ressource rattachée garde au moins un cours.
+    assertEquals(await modifier({}), 400);
+    assertEquals(liens(db, publie), { [c1]: null });
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -621,7 +589,7 @@ test("ancienne séquence : son adresse ne mène qu'à un thème que le lecteur p
   }
 });
 
-test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup et ne touche qu'aux siens", async () => {
+test("équipe : un enseignant crée des cours, y ajoute et retire des collègues", async () => {
   const { db, dir, m, c1, c2, profA, profB, profC, eleveA, eleveB } = await deuxCours();
   try {
     const membres = (coursId: string) =>
@@ -645,13 +613,13 @@ test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup e
     assertEquals(membres(c3), [profB.id]);
     const refus = await envoyer(profB, "/prof/cours/creer", { matiere_id: "absente", nom: "X" });
     assertEquals(refus.status, 400);
-    assertStringIncludes(await refus.text(), "Matière inconnue");
+    assertStringIncludes(await refus.text(), "Discipline inconnue");
     assertEquals(
       await statut(envoyer(profB, "/prof/cours/creer", { matiere_id: m, nom: " " })),
       400,
     );
 
-    // Il crée et renomme les thèmes de ses cours, et renomme ses cours.
+    // Il crée et renomme des thèmes et des cours.
     const nouveau = { cours_id: c3, nom: "Caractères" };
     assertEquals(await statut(envoyer(profB, "/prof/cours/theme", nouveau)), 303);
     // Un refus rend la page avec le pli du cours ouvert.
@@ -664,15 +632,10 @@ test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup e
     assertEquals(await renommer(profB, "theme", t3, "Fontes"), 303);
     assertEquals(await renommer(profB, "cours", c3, "Typographie 1"), 303);
     assertEquals([nom("themes", t3), nom("cours", c3)], ["Fontes", "Typographie 1"]);
-    let page = await texteDe(profB, "/prof/cours");
-    for (const id of [c2, c3]) assertStringIncludes(page, `id="cours-${id}"`);
-    assert(!page.includes(c1));
-    assert(!page.includes("/supprimer"));
+    const page = await texteDe(profB, "/prof/cours");
+    for (const id of [c1, c2, c3]) assertStringIncludes(page, `id="cours-${id}"`);
 
-    // Un collègue rejoint deux cours d'une seule action et gère aussitôt leurs élèves.
-    const identifiantB = db.prepare("SELECT identifiant FROM comptes WHERE id = ?").get(eleveB.id)!
-      .identifiant as string;
-    assert(!(await texteDe(profC, "/prof/eleves")).includes(identifiantB));
+    // Un collègue rejoint deux cours d'une seule action.
     assertEquals(await collegue(profB, profC.id, [c2, c3]), 303);
     assertEquals(
       [membres(c2), membres(c3)],
@@ -681,9 +644,8 @@ test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup e
         [profB.id, profC.id],
       ],
     );
-    assertStringIncludes(await texteDe(profC, "/prof/eleves"), identifiantB);
 
-    // Un élève existant ne s'inscrit pas ainsi : ses enseignants réinitialisent son mot de passe.
+    // Un élève existant ne s'inscrit pas ainsi : il rejoint par un lien d'inscription.
     const eleve = await profB.requete("/prof/cours/collegue", {
       method: "POST",
       body: new URLSearchParams({ compte_id: eleveA.id, cours: c2 }),
@@ -693,39 +655,21 @@ test("équipe : un enseignant crée ses cours, y ajoute un collègue d'un coup e
     assertEquals(await collegue(profB, "inconnu", [c2]), 400);
     assert(!coursDuCompte(db, eleveA.id).has(c2));
 
-    // Hors de ses cours, rien ne change : une case cochée rend 400, le reste 404.
-    const t1 = theme(db, c1, "Couleur");
-    assertEquals(await collegue(profB, profB.id, [c1]), 400);
     assertEquals(await collegue(profB, profC.id, []), 400);
-    assertEquals(await renommer(profB, "cours", c1, "Pris"), 404);
-    assertEquals(await renommer(profB, "theme", t1, "Pris"), 404);
     assertEquals(await renommer(profB, "matiere", m, "Pris"), 404);
-    assertEquals(
-      await statut(envoyer(profB, "/prof/cours/theme", { cours_id: c1, nom: "X" })),
-      404,
-    );
     const retirer = (qui: Qui, coursId: string, compteId: string) =>
       statut(envoyer(qui, "/prof/cours/retirer", { cours_id: coursId, compte_id: compteId }));
-    assertEquals(await retirer(profB, c1, profA.id), 404);
     // Les élèves se retirent depuis /prof/eleves.
     assertEquals(await retirer(profA, c1, eleveA.id), 404);
-    assertEquals(membres(c1), [profA.id, profC.id, eleveA.id]);
-    assertEquals([nom("cours", c1), nom("themes", t1)], ["Design", "Couleur"]);
 
-    // Il retire un collègue de ses cours, puis quitte lui-même un cours.
+    // Il retire un collègue d'un cours, puis quitte lui-même un cours.
     assertEquals(await retirer(profB, c2, profC.id), 303);
-    assert(!(await texteDe(profC, "/prof/eleves")).includes(identifiantB));
     assertEquals(await retirer(profC, c3, profC.id), 303);
     assertEquals([membres(c2), membres(c3)], [[profB.id, eleveB.id], [profB.id]]);
-    assert(!(await texteDe(profC, "/prof/cours")).includes(c3));
-    assertEquals(await retirer(profC, c3, profB.id), 404);
 
-    // Un élève n'a pas cette page. Un administrateur y voit et gère tous les cours.
+    // Un élève n'a pas cette page. Tout enseignant peut renommer n'importe quel cours.
     assertEquals(await statut(eleveA.requete("/prof/cours")), 403);
-    const admin = await administrateur(db);
-    page = await texteDe(admin, "/prof/cours");
-    for (const id of [c1, c2, c3]) assertStringIncludes(page, `id="cours-${id}"`);
-    assertEquals(await renommer(admin, "cours", c1, "Design graphique"), 303);
+    assertEquals(await renommer(profB, "cours", c1, "Design graphique"), 303);
   } finally {
     db.close();
     await rm(dir, { recursive: true });

@@ -118,7 +118,7 @@ const liensActifs = (
 /**
  * Les trois façons d'ajouter des élèves, une seule ouverte à la fois. Hors d'un cours, on ouvre
  * d'abord celui qui les accueille : les cours qui ont des élèves d'abord, les autres repliés
- * derrière une ligne s'il y en a. Un administrateur sans cours crée des élèves sans cours. Une
+ * derrière une ligne s'il y en a. Sans cours, on peut créer des élèves sans cours. Une
  * instance personnelle n'a pas de lien d'inscription, et un lien demande un cours.
  */
 const ajoutEleves = (
@@ -218,8 +218,7 @@ const ajoutEleves = (
 
 /**
  * La page d'un cours liste ses élèves, qu'on retire du cours sans supprimer leur compte. Sans cours
- * choisi, la page liste tous les élèves avec leurs cours, et ceux sans cours pour un
- * administrateur.
+ * choisi, la page liste tous les élèves avec leurs cours, ainsi que ceux sans cours.
  */
 export const eleves = (o: {
   cat: Catalogue;
@@ -261,8 +260,7 @@ export const eleves = (o: {
           },
         )
       : "";
-  // Un enseignant inscrit chaque élève qu'il crée à un de ses cours. Un administrateur peut
-  // créer un élève sans cours.
+  // Un enseignant sans cours peut quand même créer des élèves sans cours.
   if (!cat.cours.length && !o.sansCours) {
     return html`
       <h1>Élèves</h1>
@@ -322,7 +320,7 @@ export const eleves = (o: {
           !actuel && o.sansCours?.length
             ? html`
             <h2>Sans ${l.formes.cours.nom}</h2>
-            <p class="aide">Ces élèves ne lisent que les ressources sans ${l.formes.cours.nom}. Seuls les administrateurs les voient et les gèrent.</p>
+            <p class="aide">Ces élèves ne lisent que les ressources sans ${l.formes.cours.nom}.</p>
             ${tableEleves(o.sansCours, reinitialiser)}
           `
             : ""

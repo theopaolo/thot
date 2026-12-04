@@ -9,7 +9,7 @@ import { options, selectionProfil } from "./commun.ts";
 
 const LIBELLES = { matiere: "matière", cours: "cours", theme: "thème", champ: "champ" };
 const ADMINISTRATION = "/administration/domaines";
-/** Renommer une entrée. Seule l'administration montre « Supprimer ». `ouvert` : le cours à rouvrir. */
+/** Renommer ou supprimer une entrée. `ouvert` : le cours à rouvrir. */
 export const ligne = (
   genre: keyof typeof LIBELLES,
   id: string,
@@ -28,20 +28,18 @@ export const ligne = (
         genre === "champ" ? 60 : 200
       }" aria-label="${libelle}">
       <button>Renommer</button>
-      ${
-        action === ADMINISTRATION
-          ? html`<button formaction="${ADMINISTRATION}/supprimer" formnovalidate>Supprimer</button>`
-          : ""
-      }
+      <button formaction="${action}/supprimer" formnovalidate data-confirmer="Supprimer « ${nom} » ?">Supprimer</button>
       ${contexte ? html`<span class="discret">${contexte}</span>` : ""}
     </form>
   `;
 };
 export const nouveauCours = (matieres: Matiere[], l: Libelles, action: string) =>
   html`<form method="post" action="${action}"
-      class="etroit"><label>${l.matiere} <select name="matiere_id" required>${options(
-        matieres,
-      )}</select></label><label>Nom ${l.formes.cours.du} <input type="text" name="nom" required maxlength="200"></label><label>${l.niveau} <input type="text" name="public" maxlength="200"></label><label>Objectif (facultatif) <textarea name="objectif" maxlength="4000"></textarea></label><button>Créer ${l.formes.cours.le}</button></form>`;
+      class="etroit">${
+        matieres.length === 1
+          ? html`<input type="hidden" name="matiere_id" value="${matieres[0].id}">`
+          : html`<label>${l.matiere} <select name="matiere_id" required>${options(matieres)}</select></label>`
+      }<label>Nom ${l.formes.cours.du} <input type="text" name="nom" required maxlength="200"></label><label>${l.niveau} (facultatif) <input type="text" name="public" maxlength="200"></label><label>Objectif (facultatif) <textarea name="objectif" maxlength="4000"></textarea></label><button>Créer ${l.formes.cours.le}</button></form>`;
 export type Inscrit = { id: string; identifiant: string; nom: string; role: string };
 /**
  * `ouvert` : le cours ou la matière que la page déplie. `etape` : l'étape suivante de la création
@@ -299,6 +297,9 @@ export const gestion = (
   personnel = false,
 ) => {
   const profil = cat.matieres[0]?.profil;
+  // Une seule matière : la page ne montre que les cours. Le niveau matière, ses champs du dépôt
+  // et le profil ne paraissent qu'avec une seconde matière, créée en ligne de commande.
+  const simple = cat.matieres.length <= 1;
   const { cours: fc, matiere: fm } = l.formes;
   const sonPremier = `${fc.selon("son premier", "sa première")} ${fc.nom}`;
   const controleProfil = !profil
@@ -327,24 +328,32 @@ export const gestion = (
   `;
   return html`
     <h1>Administration</h1>
-    ${ongletsAdministration("/administration/domaines", l)}
+    ${ongletsAdministration("/administration/domaines", l, !simple)}
     ${erreur ? html`<p role="alert">${erreur}</p>` : ""}
-    <p class="sous-titre">Les ressources se rangent sur trois niveaux : ${l.matiere}, puis ${minuscule(
-      l.cours,
-    )}, puis ${minuscule(l.regroupement)}. ${
+    <p class="sous-titre">${
+      simple
+        ? `${majuscule(fc.un)} regroupe des ressources, que vous pouvez ranger par ${minuscule(l.regroupement)}.`
+        : `Les ressources se rangent sur trois niveaux : ${l.matiere}, puis ${minuscule(
+            l.cours,
+          )}, puis ${minuscule(l.regroupement)}.`
+    } ${
       personnel
         ? `Choisir ${fc.un} dans la vue élève limite vos questions à ses ressources.`
         : `Les élèves membres d'${fc.un} lisent ses ressources publiées et y posent leurs questions.`
     }</p>
     <div class="barre actions-rapides">
-      ${actionRapide(
-        "ajout-matiere",
-        l.matiere,
-        personnel
-          ? `Étape 1 sur 3. Les étapes suivantes créent ${sonPremier}, puis y ajoutent des ressources.`
-          : `Étape 1 sur 3. Les étapes suivantes créent ${sonPremier}, puis y ajoutent membres et ressources.`,
-        formMatiere,
-      )}
+      ${
+        simple
+          ? ""
+          : actionRapide(
+              "ajout-matiere",
+              l.matiere,
+              personnel
+                ? `Étape 1 sur 3. Les étapes suivantes créent ${sonPremier}, puis y ajoutent des ressources.`
+                : `Étape 1 sur 3. Les étapes suivantes créent ${sonPremier}, puis y ajoutent membres et ressources.`,
+              formMatiere,
+            )
+      }
       ${
         cat.matieres.length
           ? actionRapide(
@@ -353,7 +362,7 @@ export const gestion = (
               personnel
                 ? "L'étape suivante y ajoute des ressources."
                 : "Les étapes suivantes y ajoutent membres et ressources.",
-              (annuler) => formCours(cat, l, "", !etape, annuler),
+              (annuler) => formCours(cat, l, simple ? cat.matieres[0].id : "", !etape, annuler),
             )
           : ""
       }
@@ -361,13 +370,17 @@ export const gestion = (
     ${
       cat.matieres.length
         ? ""
-        : html`<p>${majuscule(fm.aucun)} pour l'instant. Commencez par en créer ${fm.selon("un", "une")} avec le bouton
-          ci-dessus : ${fm.selon("il", "elle")} regroupera vos ${fc.noms}.</p>`
+        : html`<p>${majuscule(fc.aucun)} pour l'instant. <a href="/prof/depot">Déposez vos premiers fichiers</a> :
+          le dépôt crée ${fc.le} en même temps.</p>`
     }
     ${cat.matieres.map((m) => {
       const cours = cat.cours.filter((c) => c.matiere_id === m.id);
       return html`
         <section class="matiere" id="matiere-${m.id}" aria-labelledby="titre-${m.id}">
+          ${
+            simple
+              ? html`<h2 id="titre-${m.id}" class="visuellement-cache">${l.cours_pluriel}</h2>`
+              : html`
           <div class="matiere-tete">
             <h2 id="titre-${m.id}">${m.nom}</h2>
             <span class="discret">${nombre(cours.length, l.cours, l.cours_pluriel)}</span>
@@ -376,7 +389,8 @@ export const gestion = (
               formCours(cat, l, m.id, !etape, annuler),
             )}
           </div>
-          ${reglagesMatiere(m, champs, ouvert === m.id && etape === undefined, l)}
+          ${reglagesMatiere(m, champs, ouvert === m.id && etape === undefined, l)}`
+          }
           ${
             nouvelle?.id === m.id
               ? html`<p role="status" id="etape-${m.id}">Étape 2 sur 3 : créez ${fc.selon("le premier", "la première")} ${fc.nom} de
@@ -387,15 +401,11 @@ export const gestion = (
         </section>
       `;
     })}
-    <h2 class="reglages-communs">Réglages communs</h2>
-    <p>L'instance garde un seul profil d'import, partagé par ${fm.selon("tous", "toutes")} ses ${fm.noms}. Il se change tant
-    qu'aucune ressource n'est déposée. La recherche est prise en charge en français uniquement.</p>
-    ${controleProfil}
     ${
       personnel
         ? ""
         : html`
-          <h3>Comptes enseignants</h3>
+          <h2 class="reglages-communs">Comptes enseignants</h2>
           <p>Un enseignant crée ses ${fc.noms} et y ajoute ses collègues depuis « Mes ${fc.noms} ». L'identifiant
           prend des minuscules, des chiffres, le point, le tiret ou le tiret bas. Le mot de passe du
           nouveau compte s'affiche une seule fois.</p>
@@ -403,6 +413,14 @@ export const gestion = (
             class="etroit"><label>Identifiant <input type="text" name="identifiant" required minlength="3" maxlength="40" pattern="[a-z0-9._\\-]+" autocomplete="off" spellcheck="false"></label><label>Nom <input type="text" name="nom" required maxlength="100" autocomplete="off"></label><button>Créer et afficher le mot de passe</button></form>
         `
     }
+    ${
+      simple
+        ? ""
+        : html`
+    <h2 class="reglages-communs">Profil et champs du dépôt</h2>
+    <p>L'instance garde un seul profil d'import, partagé par ${fm.selon("tous", "toutes")} ses ${fm.noms}. Il se change tant
+    qu'aucune ressource n'est déposée. La recherche est prise en charge en français uniquement.</p>
+    ${controleProfil}
     <h3>Champs personnalisés</h3>
     <p>Un champ se coche ensuite dans les champs du dépôt de chaque ${fm.nom}. Renommer garde ses
     valeurs. Son type ne change plus après sa création.</p>
@@ -428,5 +446,7 @@ export const gestion = (
       ).map(
         ([v, libelle]) => html`<option value="${v}">${libelle}</option>`,
       )}</select></label><button>Créer le champ</button></form>
+        `
+    }
   `;
 };

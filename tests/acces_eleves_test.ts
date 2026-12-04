@@ -12,17 +12,15 @@ import {
   compte,
   deuxCours,
   envoyer,
-  nomme,
   type Qui,
   statut,
   texteDe,
 } from "./acces_outils.ts";
 
-test("élèves : seuls les administrateurs gèrent ceux sans cours", async () => {
+test("élèves : tout enseignant gère tous les élèves, y compris sans cours", async () => {
   const { db, dir, c1, profA, profB, eleveA, eleveB } = await deuxCours();
   try {
     const sansCours = await compte(db, "eleve");
-    const admin = await administrateur(db);
     const profSansCours = await compte(db, "enseignant");
     const eleves = [eleveA, eleveB, sansCours];
     const identifiant = (e: Qui) =>
@@ -35,51 +33,41 @@ test("élèves : seuls les administrateurs gèrent ceux sans cours", async () =>
     };
     const reinitialiser = (qui: Qui, e: Qui) =>
       statut(envoyer(qui, `/prof/eleves/${e.id}/reinitialiser`));
-    const avantB = empreinte(eleveB);
-    assertEquals(await reinitialiser(profA, eleveB), 404);
-    assertEquals(empreinte(eleveB), avantB, "le mot de passe d'un autre cours a changé");
+    assertEquals(await reinitialiser(eleveA, eleveB), 403);
     const avantA = empreinte(eleveA);
     assertEquals(await reinitialiser(profA, eleveA), 200);
     assert(empreinte(eleveA) !== avantA, "le mot de passe n'a pas changé");
-    const avantSansCours = empreinte(sansCours);
-    assertEquals(await reinitialiser(profA, sansCours), 404);
-    assertEquals(await reinitialiser(profSansCours, sansCours), 404);
-    assertEquals(empreinte(sansCours), avantSansCours, "le mot de passe sans cours a changé");
-    assertEquals(await listes(profA), [eleveA.id]);
-    assertEquals(await listes(profB), [eleveB.id]);
-    assertEquals(await listes(profSansCours), []);
+    assertEquals(await reinitialiser(profA, eleveB), 200);
+    assertEquals(await reinitialiser(profA, sansCours), 200);
+    assertEquals(await reinitialiser(profSansCours, sansCours), 200);
     assertEquals(
-      await listes(admin),
+      await listes(profA),
       eleves.map((e) => e.id),
     );
-
-    assertEquals(await reinitialiser(profB, eleveA), 404);
-    assertEquals(await reinitialiser(profB, eleveB), 200);
-    assertEquals(await reinitialiser(admin, eleveA), 200);
-    assertEquals(await reinitialiser(admin, eleveB), 200);
-    assertEquals(await reinitialiser(admin, sansCours), 200);
+    assertEquals(
+      await listes(profB),
+      eleves.map((e) => e.id),
+    );
+    assertEquals(
+      await listes(profSansCours),
+      eleves.map((e) => e.id),
+    );
 
     desinscrire(db, c1, eleveA.id);
-    assertEquals(await listes(profA), []);
     assertEquals(
-      await listes(admin),
+      await listes(profA),
       eleves.map((e) => e.id),
     );
-    const apresRetrait = empreinte(eleveA);
-    assertEquals(await reinitialiser(profA, eleveA), 404);
-    assertEquals(await reinitialiser(profSansCours, eleveA), 404);
-    assertEquals(empreinte(eleveA), apresRetrait, "le retrait a ouvert la réinitialisation");
-    assertEquals(await reinitialiser(admin, eleveA), 200);
+    assertEquals(await reinitialiser(profA, eleveA), 200);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
   }
 });
 
-test("élèves : un enseignant ajoute un élève à ses cours et l'en retire, le compte reste", async () => {
-  const { db, dir, c1, c2, profA, profB, profC, eleveA, eleveB, publie, libre } = await deuxCours();
+test("élèves : un enseignant ajoute un élève à un cours et l'en retire, le compte reste", async () => {
+  const { db, dir, c1, profA, profC, eleveA, publie, libre } = await deuxCours();
   try {
-    const admin = await administrateur(db);
     const comptes = () => db.prepare("SELECT count(*) n FROM comptes").get()!.n as number;
     const ajouter = (qui: Qui, identifiant: string, cours: string[]) => {
       const corps = new URLSearchParams({ identifiant, nom: "Léa Martin" });
@@ -90,10 +78,6 @@ test("élèves : un enseignant ajoute un élève à ses cours et l'en retire, le
       statut(envoyer(qui, `/prof/eleves/${eleveId}/retirer`, { cours_id: coursId }));
 
     const avant = comptes();
-    const refus = await ajouter(profB, "lea.martin", [c1]);
-    assertEquals(refus.status, 400);
-    assertStringIncludes(await refus.text(), "vos cours");
-    assertEquals((await ajouter(profA, "lea.martin", [])).status, 400);
     const pris = db.prepare("SELECT identifiant FROM comptes WHERE id = ?").get(eleveA.id)!;
     const doublon = await ajouter(profA, pris.identifiant as string, [c1]);
     assertEquals(doublon.status, 400);
@@ -117,22 +101,17 @@ test("élèves : un enseignant ajoute un élève à ses cours et l'en retire, le
       statut(profA.app.request(`/eleve/sources/${id}`, { headers: { cookie } }));
     assertEquals(await lit(publie), 200);
     assertStringIncludes(await texteDe(profA, "/prof/eleves"), "lea.martin");
-    assert(!(await texteDe(profB, "/prof/eleves")).includes("lea.martin"));
 
-    // Un enseignant ne retire que les élèves de ses cours.
-    assertEquals(await retirer(profB, lea, c1), 404);
-    assertEquals(await retirer(profA, eleveB.id, c2), 404);
+    // Un compte enseignant ne se retire pas par la route élève.
     assertEquals(await retirer(profA, profC.id, c1), 404);
     assertEquals(await lit(publie), 200);
 
     assertEquals(await retirer(profA, lea, c1), 303);
     assertEquals(await lit(publie), 404);
     assertEquals(await lit(libre), 200, "le compte retiré n'existe plus");
-    assert(!(await texteDe(profA, "/prof/eleves")).includes("lea.martin"));
-    assertEquals(await statut(envoyer(profA, `/prof/eleves/${lea}/reinitialiser`)), 404);
-    const page = await texteDe(admin, "/prof/eleves");
+    const page = await texteDe(profA, "/prof/eleves");
     assert(page.indexOf("lea.martin") > page.indexOf("<h2>Sans cours</h2>"));
-    assertEquals(await statut(envoyer(admin, `/prof/eleves/${lea}/reinitialiser`)), 200);
+    assertEquals(await statut(envoyer(profA, `/prof/eleves/${lea}/reinitialiser`)), 200);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -159,8 +138,6 @@ test("lien d'inscription : un visiteur crée son compte, un élève d'un autre c
   const { db, dir, c1, c2, profA, profB, eleveB, publie } = await deuxCours();
   try {
     db.prepare("UPDATE comptes SET nom = 'M. Detienne' WHERE id = ?").run(profA.id);
-    // Un enseignant ne crée de lien que pour ses cours.
-    assertEquals(await statut(lienDe(profA, [c2])), 400);
     assertEquals(await statut(lienDe(profA, [])), 400);
     assertEquals(await statut(lienDe(profA, [c1], "0")), 400);
     assertEquals(db.prepare("SELECT count(*) n FROM liens").get()!.n, 0);
@@ -168,7 +145,7 @@ test("lien d'inscription : un visiteur crée son compte, un élève d'un autre c
     const jeton = dernierJeton(db);
     assertEquals(Buffer.from(jeton, "base64url").length, 16);
     assertStringIncludes(await texteDe(profA, "/prof/eleves"), `/inscription/${jeton}`);
-    assert(!(await texteDe(profB, "/prof/eleves")).includes(jeton));
+    assertStringIncludes(await texteDe(profB, "/prof/eleves"), `/inscription/${jeton}`);
 
     const page = await (await visiteur(profA, `/inscription/${jeton}`)).text();
     assertStringIncludes(page, "M. Detienne");
@@ -217,7 +194,7 @@ test("lien d'inscription : un visiteur crée son compte, un élève d'un autre c
 });
 
 test("lien d'inscription : expiré, révoqué ou complet, il n'inscrit personne", async () => {
-  const { db, dir, c1, profA, profB, eleveB } = await deuxCours();
+  const { db, dir, c1, profA, eleveB } = await deuxCours();
   try {
     const comptes = () => db.prepare("SELECT count(*) n FROM comptes").get()!.n;
     const inutile = async (jeton: string) => {
@@ -240,7 +217,7 @@ test("lien d'inscription : expiré, révoqué ou complet, il n'inscrit personne"
     db.prepare("UPDATE liens SET expire_le = '2000-01-01T00:00:00Z' WHERE jeton = ?").run(expire);
     await inutile(expire);
 
-    // Seul un enseignant de ses cours révoque un lien. Les élèves qu'il a inscrits restent.
+    // Un enseignant révoque un lien. Les élèves qu'il a inscrits restent.
     await lienDe(profA, [c1]);
     const revoque = dernierJeton(db);
     const max = { ...LEA, identifiant: "max.roux" };
@@ -250,18 +227,12 @@ test("lien d'inscription : expiré, révoqué ou complet, il n'inscrit personne"
     const revoquer = (await texteDe(profA, "/prof/eleves")).match(
       new RegExp(`/inscription/${revoque}".*?action="([^"]+/revoquer)"`, "s"),
     )![1];
-    assertEquals(await statut(envoyer(profB, revoquer)), 404);
+    assertEquals(await statut(envoyer(eleveB, revoquer)), 403);
     assertEquals(await statut(envoyer(profA, revoquer)), 303);
     assert(!(await texteDe(profA, "/prof/eleves")).includes(revoque));
     await inutile(revoque);
     const maxId = db.prepare("SELECT id FROM comptes WHERE identifiant = 'max.roux'").get()!;
     assert(coursDuCompte(db, maxId.id as string).has(c1), "la révocation a retiré l'élève");
-
-    // Un enseignant retiré du cours : son lien n'y inscrit plus.
-    await lienDe(profA, [c1]);
-    const orphelin = dernierJeton(db);
-    desinscrire(db, c1, profA.id);
-    await inutile(orphelin);
   } finally {
     db.close();
     await rm(dir, { recursive: true });
@@ -389,7 +360,7 @@ test("mot de passe : un élève et un enseignant le changent en donnant l'ancien
     const app = creerApp(db, fauxModeles().modeles);
     for (const [role, accueil] of [
       ["eleve", "/eleve"],
-      ["enseignant", "/prof"],
+      ["enseignant", "/prof/depot"],
     ] as const) {
       const ancien = await creerCompte(db, role, `Compte ${role}`, role);
       const entrer = (mot_de_passe: string) =>
@@ -427,32 +398,18 @@ test("mot de passe : un élève et un enseignant le changent en donnant l'ancien
   }
 });
 
-test("lien d'inscription : son adresse ne se montre qu'aux enseignants de tous ses cours", async () => {
+test("lien d'inscription : tout enseignant voit son adresse et peut le révoquer", async () => {
   const { db, dir, c1, c2, profA, profB } = await deuxCours();
   try {
     const deux = await compte(db, "enseignant", undefined, [c1, c2]);
-    const admin = await administrateur(db);
     assertEquals(await statut(lienDe(deux, [c1, c2])), 303);
     const jeton = dernierJeton(db);
-    for (const qui of [deux, admin]) {
+    for (const qui of [deux, profA, profB]) {
       assertStringIncludes(await texteDe(qui, "/prof/eleves"), `/inscription/${jeton}`);
-    }
-    // L'enseignant d'un seul de ses cours sait que le lien existe, sans son adresse ni l'autre
-    // cours. Il le révoque quand même : le lien ouvre son cours.
-    for (const [qui, autre] of [
-      [profA, "Histoire de l'art"],
-      [profB, "Design"],
-    ] as const) {
-      const page = await texteDe(qui, "/prof/eleves");
-      assertStringIncludes(page, "40 places restantes");
-      assert(!page.includes(jeton), "le jeton est dans la page");
-      assert(!nomme(page, autre), `la page nomme ${autre}`);
     }
     const revoquer = (await texteDe(profA, "/prof/eleves")).match(
       /action="(\/prof\/eleves\/liens\/[^"]+\/revoquer)"/,
     )![1];
-    const etranger = await compte(db, "enseignant");
-    assertEquals(await statut(envoyer(etranger, revoquer)), 404);
     assertEquals(await statut(envoyer(profA, revoquer)), 303);
     assertEquals(await statut(visiteur(profA, `/inscription/${jeton}`)), 404);
   } finally {

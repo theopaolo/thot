@@ -44,9 +44,8 @@ export function creerLien(
 }
 
 /**
- * Les cours où un lien inscrit encore, avec le nom de son créateur. Un cours dont le créateur
- * n'est plus membre en sort, sauf s'il est administrateur. Aucun cours si le lien a expiré, a été
- * révoqué ou n'a plus de place.
+ * Les cours où un lien inscrit encore, avec le nom de son créateur. Aucun cours si le lien a
+ * expiré, a été révoqué ou n'a plus de place.
  */
 export const coursDuLien = (db: Db, jeton: string) =>
   db
@@ -56,8 +55,7 @@ export const coursDuLien = (db: Db, jeton: string) =>
        JOIN liens_cours lc ON lc.jeton = l.jeton
        JOIN cours c ON c.id = lc.cours_id JOIN matieres m ON m.id = c.matiere_id
        WHERE l.jeton = ? AND l.revoque_le IS NULL AND l.expire_le > ? AND l.places > 0
-         AND (a.administrateur = 1 OR EXISTS (SELECT 1 FROM membres_cours mc
-           WHERE mc.cours_id = c.id AND mc.compte_id = a.id))
+         AND a.role = 'enseignant'
        ORDER BY m.nom, c.nom`,
     )
     .all(jeton, maintenant()) as { id: string; nom: string; matiere: string; createur: string }[];
@@ -103,27 +101,18 @@ export async function inscrireParLien(
   });
 }
 
-// Un enseignant voit et révoque les liens qui ouvrent un de ses cours.
-const LIENS_GERES = `($administrateur OR EXISTS (SELECT 1 FROM liens_cours x
-      JOIN membres_cours m ON m.cours_id = x.cours_id
-      WHERE x.jeton = liens.jeton AND m.compte_id = $lecteur))`;
+// Les enseignants voient et révoquent tous les liens actifs.
+const LIENS_GERES = `$enseignant`;
 
 /** Désigne un lien dans une page sans donner son jeton, qui suffit à s'inscrire. */
 const cleLien = (jeton: string) => createHash("sha256").update(jeton).digest("hex").slice(0, 32);
 
-/**
- * Les liens actifs que le compte gère, avec leurs cours décodés. Le jeton, donc l'adresse du lien
- * et la page qui nomme ses cours, ne va qu'aux membres de tous ses cours et aux administrateurs.
- * Les autres désignent le lien par sa clé.
- */
+/** Les liens actifs que le compte gère, avec leurs cours décodés. */
 export function liensGeres(db: Db, compte: Compte) {
   const liens = db
     .prepare(
       `SELECT liens.jeton, places, expire_le, a.nom AS createur,
-         json_group_array(lc.cours_id) AS cours,
-         $administrateur OR NOT EXISTS (SELECT 1 FROM liens_cours x WHERE x.jeton = liens.jeton
-           AND x.cours_id NOT IN (SELECT cours_id FROM membres_cours WHERE compte_id = $lecteur))
-           AS entier
+         json_group_array(lc.cours_id) AS cours
        FROM liens JOIN comptes a ON a.id = liens.createur_id
        JOIN liens_cours lc ON lc.jeton = liens.jeton
        WHERE revoque_le IS NULL AND expire_le > ? AND ${LIENS_GERES}
@@ -135,12 +124,11 @@ export function liensGeres(db: Db, compte: Compte) {
     expire_le: string;
     createur: string;
     cours: string;
-    entier: number;
   }[];
-  return liens.map(({ jeton, entier, ...l }) => ({
+  return liens.map(({ jeton, ...l }) => ({
     ...l,
     cle: cleLien(jeton),
-    jeton: entier ? jeton : undefined,
+    jeton: jeton as string | undefined,
     cours: JSON.parse(l.cours) as string[],
   }));
 }

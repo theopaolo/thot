@@ -15,8 +15,8 @@ export const nombreRessources = (db: Db) =>
       .map((l) => [l.cours_id as string, l.n as number]),
   );
 /**
- * Un enseignant ne rattache une source qu'à ses propres cours. Les rattachements de la source à
- * d'autres cours restent en place, puisque son formulaire ne les montre pas.
+ * Un enseignant rattache une source à n'importe quel cours. Une ressource déjà rattachée garde
+ * au moins un cours : sans cours, elle se lirait dans toute l'instance.
  */
 export function liensAutorises(
   db: Db,
@@ -24,7 +24,7 @@ export function liensAutorises(
   liens: Affiliation[],
   sourceId?: string,
 ): Affiliation[] {
-  const siens = c.administrateur === 1 ? null : coursDuCompte(db, c.id);
+  const siens = c.role === "enseignant" ? null : coursDuCompte(db, c.id);
   if (siens && liens.some((l) => !siens.has(l.cours_id))) {
     throw new Error(
       `Rattachement refusé : ${libelles(db).formes.cours.ce} n'est pas ${libelles(db).formes.cours.selon("le vôtre", "la vôtre")}.`,
@@ -96,8 +96,7 @@ export const themeDuChapitre = (db: Db, nom: string, l: Lecteur) =>
 /**
  * Range une source sans cours choisi dans le premier cours de sa matière, sous le thème du nom de
  * sa séquence. Seul l'import CLI remplit encore la séquence, avec le nom du dossier. L'import et un
- * administrateur créent ce cours s'il manque. Un enseignant ne range que dans ses propres cours :
- * sans cours à lui dans la matière, la source reste non classée.
+ * enseignant créent ce cours s'il manque.
  */
 export function rangerLegacy(
   db: Db,
@@ -107,7 +106,7 @@ export function rangerLegacy(
   par?: Membre,
 ) {
   if (!matiereId) return;
-  const restreint = par && par.administrateur !== 1;
+  const restreint = par && par.role !== "enseignant";
   let c = db
     .prepare(
       `SELECT id FROM cours WHERE matiere_id = ? AND (? OR id IN
