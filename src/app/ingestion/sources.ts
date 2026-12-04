@@ -36,8 +36,22 @@ export function statuer(
   par: string,
   revision?: number,
 ) {
+  retirer(transaction(db, () => statuerDans(db, sourceId, statut, par, revision)));
+}
+
+/**
+ * `statuer` dans la transaction de l'appelant. Rend les fichiers d'images à retirer une fois la
+ * transaction validée.
+ */
+export function statuerDans(
+  db: Db,
+  sourceId: string,
+  statut: "certifiee" | "rejetee",
+  par: string,
+  revision?: number,
+) {
   let retirees: string[] = [];
-  transaction(db, () => {
+  {
     const refus = statut === "certifiee" && refusCertification(db, sourceId);
     if (refus) throw new Error(`La source n'est pas prête à être certifiée : ${refus}.`);
     if (revision !== undefined) {
@@ -62,8 +76,8 @@ export function statuer(
     );
     reindexer(db, sourceId);
     revoirActivites(db, sourceId);
-  });
-  retirer(retirees);
+  }
+  return retirees;
 }
 
 // Chaque changement d'une source écrit, réindexe et signale les activités à revoir dans une seule
@@ -129,7 +143,7 @@ export function inclureDiapositivesMasquees(db: Db, sourceId: string, inclure: b
     const { changes } = db
       .prepare(
         `UPDATE ingestion_jobs SET etat = 'received', tentatives = 0, erreur = NULL,
-         publier_auto = 0, verrou_expire_le = NULL, maj_le = ?
+         publier_auto = 1, verrou_expire_le = NULL, maj_le = ?
          WHERE source_id = ? AND etat IN ('awaiting_review', 'failed')`,
       )
       .run(maintenant(), sourceId);

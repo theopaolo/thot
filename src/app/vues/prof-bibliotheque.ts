@@ -149,7 +149,7 @@ const premiersPas = (d: Debut, l: Libelles) => {
           html`<a href="/eleve">${d.personnel ? "Étudier" : "Ouvrir la vue élève"}</a>`,
           d.personnel
             ? "Posez vos questions. Chaque réponse cite les passages de vos ressources."
-            : `Les élèves membres ${fc.du} y posent leurs questions. Chaque réponse cite les passages des ressources certifiées.`,
+            : `Les élèves membres ${fc.du} y posent leurs questions. Chaque réponse cite les passages des ressources.`,
         )}
       </ol>
     </section>
@@ -178,6 +178,9 @@ export const sources = (
   const themes = [...new Set(repartition.map((r) => r.theme))].filter(Boolean).sort();
   const requete = new URLSearchParams(f).toString();
   const grille = f.vue === "grille";
+  // Un dépôt est publié dès son extraction. Les statuts et « Certifier » ne paraissent que pour
+  // une ressource restée à relire ou rejetée, héritée d'avant cette règle.
+  const aTrier = repartition.some((r) => r.statut !== "certifiee");
   return html`
     <h1>Supports</h1>
     ${
@@ -238,7 +241,10 @@ export const sources = (
           aria-label="Chercher une ressource par son titre" placeholder="Chercher par titre">
         <button aria-label="Chercher">${icone("magnifying-glass")}</button>
       </form>
-      <nav class="segments statuts" aria-label="Statut">
+      ${
+        !aTrier
+          ? ""
+          : html`<nav class="segments statuts" aria-label="Statut">
         ${[
           ["", "Toutes"],
           ["a_relire", "À relire"],
@@ -252,7 +258,8 @@ export const sources = (
           `;
         })}
       </nav>
-      ${parStatut("a_relire") > 0 ? html`<a href="/prof/relecture">Relire une par une</a>` : ""}
+      ${parStatut("a_relire") > 0 ? html`<a href="/prof/relecture">Relire une par une</a>` : ""}`
+      }
       <nav class="segments" aria-label="Affichage">
         ${(
           [
@@ -280,13 +287,15 @@ export const sources = (
             <output data-compte-selection aria-live="polite"></output>
             <button type="button" class="lien" data-selection="tout">Tout sélectionner</button>
             <button type="button" class="lien" data-selection="aucun">Annuler</button>
-            <button class="principal certifier espace" name="statut" value="certifiee" formnovalidate
+            <span class="espace"></span>
+            ${
+              aTrier
+                ? html`<button class="principal certifier" name="statut" value="certifiee" formnovalidate
               data-certifier-selection="${l.formes.cours.noms}">
               ${icone("check")} Certifier
-            </button>
-            <button name="statut" value="rejetee" formnovalidate data-rejeter-selection>
-              ${icone("x")} Rejeter
-            </button>
+            </button>`
+                : ""
+            }
             <select name="audience" aria-label="Lecteurs de la sélection" required>
               <option value="">Choisir les lecteurs</option>
               ${AUDIENCES.map(

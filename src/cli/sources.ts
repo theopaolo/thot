@@ -164,6 +164,7 @@ async function ingest(db: Db, argv: string[]) {
       liens: args["cours-id"]
         ? [{ cours_id: args["cours-id"], theme_id: args["theme-id"] ?? null }]
         : undefined,
+      publierAuto: true,
     });
     deposes++;
   }

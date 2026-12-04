@@ -90,19 +90,6 @@ export const statutSource = (s: Detail["source"], modifiable = true) =>
           </button>
         `
           : ""
-      } ${
-        modifiable && s.statut !== "rejetee"
-          ? html`
-          <button
-            hx-post="/prof/sources/${s.id}/rejetee"
-            hx-target="#statut-source"
-            hx-swap="outerHTML"
-            hx-confirm="Rejeter cette source ? Les élèves ne la verront plus."
-          >
-            Rejeter
-          </button>
-        `
-          : ""
       }
     </div>
   `;
@@ -245,14 +232,11 @@ export const detailSource = (d: Detail) => {
               <img src="/media/${i.id}" alt="Image de ${d.source.titre}" loading="lazy">
               <figcaption>
                 ${i.section ? html`<small>${i.section}</small>` : ""}
-                <span class="statut ${i.legende_statut}">${LEGENDES[i.legende_statut]}</span>
-                ${i.legende ?? "Pas de légende."} ${
-                  d.modifiable && i.legende_statut === "unreviewed"
-                    ? html`
-                    <a href="/prof/legendes?image=${i.id}">Relire</a>
-                  `
-                    : ""
-                }
+                ${
+                  i.legende_statut === "rejected"
+                    ? html`<span class="statut rejected">Légende retirée</span>`
+                    : (i.legende ?? "Pas de légende.")
+                } ${d.modifiable ? html`<a href="/prof/legendes?image=${i.id}">Modifier</a>` : ""}
               </figcaption>
             </figure>
           `,
@@ -271,8 +255,9 @@ export const detailSource = (d: Detail) => {
           class="etroit suppression-source">
         <h2>Supprimer la source</h2>
         <p class="discret">
-          Rejeter retire la source des élèves et de Thot, et la garde. Supprimer efface l'original,
-          ses versions, ses images et les passages cités dans les réponses des élèves.
+          Pour retirer la source aux élèves sans la perdre, choisissez « Moi seulement » dans ses
+          lecteurs. Supprimer efface l'original, ses versions, ses images et les passages cités
+          dans les réponses des élèves.
         </p>
         <button class="danger" data-confirmer="Supprimer définitivement « ${d.source.titre} » ? L'original, ses versions, ses images et les passages cités dans les réponses des élèves seront effacés. Cette suppression ne s'annule pas.">
           Supprimer définitivement

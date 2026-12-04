@@ -226,7 +226,7 @@ const rail = (
           "/prof/legendes",
           legendes
             ? html`Légendes <span class="nombre"
-                >${legendes}<span class="visuellement-cache"> à relire</span></span>`
+                >${legendes}<span class="visuellement-cache"> proposées</span></span>`
             : "Légendes",
           "image",
           chemin.startsWith("/prof/legendes"),

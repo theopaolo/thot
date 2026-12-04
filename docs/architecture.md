@@ -26,7 +26,8 @@ modèles et leurs réglages se lisent dans `src/app/routes/`, `migrations/` et
    `out_of_corpus` (rien d'assez proche dans le cours, ou refus du modèle) ou `failed` (panne de
    fournisseur, sortie vide, citations introuvables).
 4. Un contenu pédagogique généré (fiche, quiz, page de wiki) reste invisible aux élèves tant
-   qu'un enseignant ne l'a pas certifié. Les questions suggérées font exception : le worker ne
+   qu'un enseignant ne l'a pas certifié. Les légendes d'images font exception depuis l'ADR 0011.
+   Les questions suggérées aussi : le worker ne
    garde que celles auxquelles la chaîne de réponse répond avec des citations vérifiées, et pas
    celles qui renvoient à une image ou à un extrait que l'élève ne voit pas. Après un refus, le
    reclasseur ne laisse passer que les questions proches de la question refusée, au seuil de la
@@ -203,14 +204,16 @@ formulaire ne la fait choisir que s'il en existe plusieurs. Chaque requête du l
 nom : la première crée le cours, les suivantes le retrouvent. Une bibliothèque vide renvoie
 l'enseignant au dépôt.
 
-Par défaut, une ressource déposée par le web est certifiée automatiquement dès la fin de son
-extraction si celle-ci se termine sans avertissement (langue prise en charge et contenu non vide).
-Si l'extraction relève un avertissement (éléments ignorés, diapositives masquées, modifications
-suivies, langue non prise en charge ou document vide), ou si la requête porte `relire=1`, que le
-formulaire ne propose pas, la ressource reste à relire dans la bibliothèque. Une ressource rejetée pendant son
-extraction reste rejetée. L'import en ligne de commande (`thot ingest`) et toute réextraction d'une
-source déjà certifiée continuent d'attendre une certification explicite. Les légendes générées et
-les activités générées restent relues avant d'être montrées aux élèves.
+Une ressource déposée est certifiée dès la fin de son extraction, par le web comme par
+`thot ingest`, avertissements compris : ils se lisent sur sa page (ADR 0011). « Les inclure » et
+« Les exclure » relancent l'extraction d'une présentation, et la nouvelle version remplace
+aussitôt l'ancienne. Une légende générée se montre aux élèves et entre dans la preuve tant qu'un
+enseignant ne la retire pas. Les activités générées restent relues avant leur publication.
+
+La relecture reste dans le code pour trois cas : une requête de dépôt qui porte `relire=1`, que
+le formulaire ne propose pas, la révision que produit `thot reextraire`, et une ressource restée à
+relire ou rejetée avant cette règle. La bibliothèque ne montre les statuts et « Certifier » que
+dans ces cas. `thot certifier --tout` publie les ressources restées à relire.
 
 - Un lot (`sources.lot_id`) groupe les fichiers d'un même formulaire. La bibliothèque le filtre
   par `/prof?lot=`. Le serveur refuse le fichier qui ferait dépasser `MAX_LOT` sources au lot, et

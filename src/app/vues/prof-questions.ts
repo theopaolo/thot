@@ -189,7 +189,7 @@ export const echangeProf = (e: EchangeProf, cat: Catalogue, l: Libelles) => {
             ? reponse(e.id, r, null, [], false, `/prof/questions/${e.id}/citations`, fc)
             : etat === "out_of_corpus"
               ? html`<article class="reponse hors-corpus" id="reponse-${e.id}">
-                <p><strong>Aucun passage certifié ne répond à cette question.</strong></p>
+                <p><strong>Aucun passage ne répond à cette question.</strong></p>
                 <p>Thot n'a rien trouvé d'assez proche dans les ressources que l'élève peut lire, et
                   lui a répondu que ${fc.le} ne la couvre pas. Si ce point fait partie ${fc.du},
                   déposez le document qui le traite.</p>

@@ -596,7 +596,7 @@ test("la liste de la bibliothèque range les ressources par cours, ou par thème
   // malgré sa légende non relue, qu'il signale sans dire « certifiée ».
   assert(plis[0].startsWith(' data-pli="a" open') && plis[0].includes("1 à relire"));
   assert(plis[1].startsWith(' data-pli="b" >') && !plis[1].includes("à relire"));
-  assertStringIncludes(plis[1], '<span class="statut unreviewed">1 légende non relue</span>');
+  assert(!plis[1].includes("légende"));
   assert(!html.includes("certifiée"));
   const titres = (pli: string) =>
     [...pli.matchAll(/>([^<]+)<\/a><span class="pli-etat">/g)].map((m) => m[1]);

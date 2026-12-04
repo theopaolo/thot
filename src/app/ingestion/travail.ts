@@ -12,6 +12,7 @@ import { type Db, maintenant, transaction } from "../db.ts";
 import { sha256 } from "../depot.ts";
 import { cheminImage, type ImageRevision, retirer, servirImages } from "./images.ts";
 import { indexer, reindexer } from "./indexation.ts";
+import { statuerDans } from "./sources.ts";
 import {
   dossierRevision,
   ecrireAtomique,
@@ -176,11 +177,6 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
     }
     const vide = !doc.texte && !ext.images.length;
     if (vide) avertissements.push("Aucun texte ni image extrait.");
-    // Les erreurs de légende ou le plafond MAX_LEGENDES restent des avertissements sur la fiche :
-    // une légende non relue n'est jamais citée ni montrée aux élèves, donc elle ne bloque pas la
-    // certification d'un document dont l'extraction elle-même est propre.
-    const extractionPropre = ext.avertissements.length === 0 && languePriseEnCharge && !vide;
-
     const servies = new Set(
       db
         .prepare("SELECT checksum FROM images WHERE source_id = ?")
@@ -279,21 +275,20 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
     // Les images d'une révision en attente restent dans son dossier, avec leur légende proposée :
     // `statuer` les sert quand un enseignant la certifie, `ecarterRevision` les efface avec elle.
     if (attente) ecrireAtomique(`${dossier}/images.jsonl`, jsonl(images));
-    // Un dépôt web sans avertissement d'extraction se certifie aussitôt dans la même transaction.
-    // Une source rejetée entre-temps reste rejetée, et une révision en attente attend sa relecture.
-    // Un échec de l'index annule aussi la certification et passe le travail en échec.
-    transaction(db, () => {
-      etat(db, job, "awaiting_review", avertissements, true);
-      const statut = lireSource(db, s.id).statut;
-      if (job.publier_auto === 1 && !attente && extractionPropre && statut === "a_relire") {
-        db.prepare(
-          "UPDATE sources SET statut = 'certifiee', statut_par = ?, statut_le = ? WHERE id = ?",
-        ).run(s.enseignant, maintenant(), s.id);
-        reindexer(db, s.id);
-      } else if (statut === "certifiee") {
-        reindexer(db, s.id);
-      }
-    });
+    // Un travail à publier certifie la source et sert la révision qu'il vient de produire, même
+    // avec des avertissements : ils se lisent sur la page de la ressource. Une source rejetée reste
+    // rejetée. Un échec de l'index annule la certification et passe le travail en échec.
+    retirer(
+      transaction(db, () => {
+        etat(db, job, "awaiting_review", avertissements, true);
+        const statut = lireSource(db, s.id).statut;
+        if (job.publier_auto === 1 && statut !== "rejetee") {
+          return statuerDans(db, s.id, "certifiee", s.enseignant, attente?.n);
+        }
+        if (statut === "certifiee") reindexer(db, s.id);
+        return [];
+      }),
+    );
   } catch (e) {
     const { changes } = db
       .prepare(

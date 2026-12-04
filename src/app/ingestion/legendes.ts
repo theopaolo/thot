@@ -37,11 +37,11 @@ export function relireLegende(
   });
 }
 
-/** Les images que la source sert. Une légende ne se montre qu'une fois relue. */
+/** Les images que la source sert. Une légende rejetée ne se montre pas. */
 export const imagesLues = (db: Db, sourceId: string) =>
   db
     .prepare(
-      `SELECT id, CASE WHEN legende_statut = 'certified' THEN legende END AS legende, credit
+      `SELECT id, CASE WHEN legende_statut != 'rejected' THEN legende END AS legende, credit
        FROM images WHERE source_id = ? ORDER BY position`,
     )
     .all(sourceId) as { id: string; legende: string | null; credit: string | null }[];
@@ -58,7 +58,8 @@ export type ImageALegender = {
   restantes: number;
 };
 
-// La file ne propose que les images des sources que le compte peut relire.
+// La file propose les légendes que personne n'a encore revues. Une image demandée par son
+// identifiant s'ouvre aussi une fois revue : sa légende reste modifiable.
 const FILE = `i.legende_statut = 'unreviewed' AND s.statut != 'rejetee'
   AND ${filtreModification()}`;
 
@@ -69,10 +70,11 @@ export const aLegender = (db: Db, compte: Compte, imageId = "") => {
     .get(params)!.n as number;
   const i = db
     .prepare(
-      `SELECT i.*, s.titre FROM images i JOIN sources s ON s.id = i.source_id WHERE ${FILE}
+      `SELECT i.*, s.titre FROM images i JOIN sources s ON s.id = i.source_id
+       WHERE (${FILE}) OR (i.id = ? AND ${filtreModification()})
        ORDER BY (i.id = ?) DESC, ${nomTheme("s")}, s.titre, i.position LIMIT 1`,
     )
-    .get(params, imageId) as Omit<ImageALegender, "restantes"> | undefined;
+    .get(params, imageId, imageId) as Omit<ImageALegender, "restantes"> | undefined;
   return i && { ...i, restantes };
 };
 

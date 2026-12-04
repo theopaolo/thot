@@ -3,7 +3,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { coherent } from "../src/core/document.ts";
 import { chercherFts } from "../src/core/recherche.ts";
 import { tranche } from "../src/core/texte.ts";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { filtreCitable } from "../src/app/acces.ts";
 import { contenu } from "../src/app/config.ts";
 import type { Db } from "../src/app/db.ts";
@@ -206,7 +206,7 @@ test("légendes : au plus MAX_LEGENDES images légendées par extraction, les au
   assertStringIncludes(String(avertissements), "3 images sans légende proposée");
 });
 
-test("PPTX : inclure les diapositives masquées relance l'extraction en une version à relire", async () => {
+test("PPTX : inclure les diapositives masquées relance l'extraction et sert la nouvelle version", async () => {
   const { db } = await environnement();
   const { modeles } = fauxModeles();
   const { requete } = await session(db, modeles, "enseignant");
@@ -226,11 +226,14 @@ test("PPTX : inclure les diapositives masquées relance l'extraction en une vers
   assertEquals((await inclure("0")).status, 409);
   await traiter(db, revendiquer(db)!, modeles);
 
-  assertEquals(revisionEnAttente(db, s.id)?.n, 2);
+  assertEquals(revisionEnAttente(db, s.id), undefined);
+  assertEquals(revisionServie(db, s.id), 2);
   assertStringIncludes(lireDocument(s.id, 2).texte, "Diapositive 3 (masquée) : Brouillon");
-  assert(!lireDocument(s.id, 1).texte.includes("Brouillon"), "la version servie ne change pas");
   assertStringIncludes(await (await requete(`/prof/sources/${s.id}`)).text(), "Les exclure");
 });
+
+const revisionServie = (db: Parameters<typeof revisionEnAttente>[0], id: string) =>
+  db.prepare("SELECT revision FROM sources WHERE id = ?").get(id)!.revision as number;
 
 // Une image par diapositive, la deuxième masquée : l'inclure décale la troisième image.
 const TROIS: Diapo[] = [1, 2, 3].map((n) => ({
@@ -261,8 +264,6 @@ async function presentationRelue() {
     });
     await traiter(db, revendiquer(db)!, modeles);
   };
-  const statuerRevision = (n: number, statut: string) =>
-    prof.requete(`/prof/sources/${s.id}/revisions/${n}/${statut}`, { method: "POST" });
   const images = () =>
     db
       .prepare(
@@ -276,28 +277,20 @@ async function presentationRelue() {
       .all()
       .map((c) => c.rappel)
       .join("\n");
-  return { db, s, prof, eleve, basculer, statuerRevision, images, rappels };
+  return { db, s, prof, eleve, basculer, images, rappels };
 }
 
-test("PPTX : l'image d'une diapositive masquée attend la certification de sa version", async () => {
-  const { db, s, eleve, basculer, statuerRevision, images, rappels } = await presentationRelue();
+test("PPTX : l'image d'une diapositive masquée est servie dès l'extraction, et repart avec elle", async () => {
+  const { db, s, eleve, basculer, images, rappels } = await presentationRelue();
   const avant = images();
   assertEquals(avant, [
     [`${s.id}-0`, 1, "Croquis 1", "unreviewed", null],
     [`${s.id}-1`, 1, "Croquis relu", "certified", "Atelier"],
   ]);
 
+  // La nouvelle version sert ses images. La légende relue a suivi son image d'une place.
   await basculer("1");
-  assertEquals(revisionEnAttente(db, s.id)?.n, 2);
-  // La version attend sa relecture : rien de la diapositive masquée n'est servi.
-  assertEquals(images(), avant);
-  assert(!rappels().includes("Croquis 2"));
-  const page = await (await eleve.requete(`/eleve/sources/${s.id}`)).text();
-  assertEquals(page.match(/\/media\/[\w-]+/g), [`/media/${s.id}-0`, `/media/${s.id}-1`]);
-  assertEquals((await eleve.requete(`/media/${s.id}-2`)).status, 404);
-
-  // Certifiée, la version sert ses images. La légende relue a suivi son image d'une place.
-  assertEquals((await statuerRevision(2, "certifiee")).status, 303);
+  assertEquals(revisionEnAttente(db, s.id), undefined);
   assertEquals(images(), [
     [`${s.id}-0`, 1, "Croquis 1", "unreviewed", null],
     [`${s.id}-2`, 2, "Croquis 2", "unreviewed", null],
@@ -308,43 +301,25 @@ test("PPTX : l'image d'une diapositive masquée attend la certification de sa ve
   assertEquals(masquee.status, 200);
   assertEquals(new Uint8Array(await masquee.arrayBuffer()), IMAGES["i2.png"]);
 
-  // Exclure de nouveau puis certifier retire l'image, sa ligne et son fichier.
+  // Exclure de nouveau retire l'image, sa ligne et son fichier.
   await basculer("0");
-  assertEquals(images().length, 3, "la version servie garde ses images jusqu'à la relecture");
-  assertEquals((await statuerRevision(3, "certifiee")).status, 303);
   assertEquals(images(), avant);
   assert(!rappels().includes("Croquis 2"));
   assertEquals((await eleve.requete(`/media/${s.id}-2`)).status, 404);
   assertEquals(readdirSync(contenu(s.id, "revisions", "2", "assets")), []);
 });
 
-test("PPTX : rejeter la version efface les images qu'elle apportait", async () => {
-  const { db, s, basculer, statuerRevision, images } = await presentationRelue();
-  const avant = images();
-  await basculer("1");
-  assertEquals(readdirSync(contenu(s.id, "revisions", "2", "assets")).length, 1);
-  assertEquals((await statuerRevision(2, "rejetee")).status, 303);
-  assert(!existsSync(contenu(s.id, "revisions", "2")));
-  assertEquals(images(), avant);
-  assertEquals(revisionEnAttente(db, s.id), undefined);
-});
-
-test("PPTX : « Les inclure » puis « Les exclure » ne laisse aucune version à relire", async () => {
+test("PPTX : « Les inclure » puis « Les exclure » rend le document d'origine, sans version à relire", async () => {
   const { db, s, prof, basculer, images } = await presentationRelue();
   const avant = images();
   await basculer("1");
-  assertStringIncludes(
-    await (await prof.requete(`/prof/sources/${s.id}`)).text(),
-    "Nouvelle version à relire",
-  );
   await basculer("0");
   assertEquals(revisionEnAttente(db, s.id), undefined);
-  assert(!existsSync(contenu(s.id, "revisions", "2")));
   assert(
     !(await (await prof.requete(`/prof/sources/${s.id}`)).text()).includes(
       "Nouvelle version à relire",
     ),
   );
   assertEquals(images(), avant);
-  assert(!lireDocument(s.id, 1).texte.includes("masquée"));
+  assert(!lireDocument(s.id, revisionServie(db, s.id)).texte.includes("masquée"));
 });

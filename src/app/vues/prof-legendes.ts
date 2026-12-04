@@ -13,8 +13,8 @@ export const legende = (i: ALegender | undefined, file: { id: string; titre: str
   i
     ? html`
       <div id="legende" class="relecture" tabindex="-1">
-        <nav class="file" aria-label="Légendes à relire">
-          <p><strong>${i.restantes}</strong> à relire</p>
+        <nav class="file" aria-label="Légendes proposées">
+          <p><strong>${i.restantes}</strong> ${i.restantes > 1 ? "proposées" : "proposée"}</p>
           <ol>${file.map(
             (f) =>
               html`
@@ -37,7 +37,7 @@ export const legende = (i: ALegender | undefined, file: { id: string; titre: str
             <p class="discret">Source</p>
             <h2><a href="/prof/sources/${i.source_id}">${i.titre}</a></h2>
             <label for="texte">Légende proposée</label>
-            <p class="aide">Seule une légende validée peut être citée à un élève.</p>
+            <p class="aide">Les élèves la lisent sous l'image et Thot peut la citer. Corrigez-la si besoin.</p>
             <textarea id="texte" name="texte" rows="7">${i.legende ?? ""}</textarea>
             <label for="credit">Crédit</label>
             <input type="text" id="credit" name="credit" value="${i.credit ?? ""}">
@@ -45,10 +45,10 @@ export const legende = (i: ALegender | undefined, file: { id: string; titre: str
             <div class="barre">
               <button class="principal" hx-post="/prof/legendes/certified" data-raccourci="v"
                 aria-keyshortcuts="v">
-                ${icone("check")}Valider <kbd aria-hidden="true">V</kbd>
+                ${icone("check")}Enregistrer <kbd aria-hidden="true">V</kbd>
               </button>
               <button hx-post="/prof/legendes/rejected" data-raccourci="r" aria-keyshortcuts="r">
-                ${icone("x")}Rejeter <kbd aria-hidden="true">R</kbd>
+                ${icone("x")}Retirer la légende <kbd aria-hidden="true">R</kbd>
               </button>
             </div>
             <p class="raccourcis discret">
@@ -62,7 +62,7 @@ export const legende = (i: ALegender | undefined, file: { id: string; titre: str
     `
     : html`
       <div id="legende" class="vide">
-        <p><strong>Aucune légende à relire.</strong></p>
+        <p><strong>Aucune légende à revoir.</strong></p>
         <p>Les légendes que Thot propose pour les images de vos ressources s'affichent ici. <a href="/prof/depot">Déposer une ressource</a></p>
       </div>
     `;

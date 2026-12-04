@@ -108,7 +108,7 @@ export async function demander(
         images.find(
           (i) =>
             a.debut === undefined &&
-            i.legende_statut === "certified" &&
+            i.legende_statut !== "rejected" &&
             i.legende &&
             trouver(i.legende, a.citation),
         ) ?? images[0];

@@ -70,8 +70,8 @@ export function renommerEntree(db: Db, genre: string, id: string, nom: string) {
 }
 
 /**
- * Chunks d'une révision, la servie par défaut: texte de recherche avec toutes les légendes,
- * preuve avec les certifiées. Titres et légendes sont ceux d'aujourd'hui, même pour une ancienne.
+ * Chunks d'une révision, la servie par défaut: texte de recherche et preuve avec les légendes
+ * que l'enseignant n'a pas rejetées. Titres et légendes sont ceux d'aujourd'hui, même pour une ancienne.
  */
 export function chunksSource(db: Db, sourceId: string, revision?: number): ChunkIndexe[] {
   const s = lireSource(db, sourceId);
@@ -110,12 +110,7 @@ export function chunksSource(db: Db, sourceId: string, revision?: number): Chunk
       rappel: [contexte, titre, c.texte, ...legendes.map((l) => l.legende)]
         .filter(Boolean)
         .join("\n"),
-      preuve: [
-        c.texte,
-        ...legendes
-          .filter((l) => l.legende_statut === "certified")
-          .map((l) => `Image : ${l.legende}`),
-      ].join("\n\n"),
+      preuve: [c.texte, ...legendes.map((l) => `Image : ${l.legende}`)].join("\n\n"),
       revision: n,
     };
   });

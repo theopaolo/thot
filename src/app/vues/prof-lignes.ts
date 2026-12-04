@@ -70,8 +70,6 @@ const lecteursLigne = (l: LigneSource) =>
     ? html`<small>${AUDIENCES.find((a) => a.value === l.audience)?.label}</small>`
     : "";
 
-const nonRelues = (n: number) => (n ? `${n} non relue${n > 1 ? "s" : ""}` : "");
-
 const apercu = (l: LigneSource) =>
   html`<span class="passe-partout">${
     l.image_id
@@ -101,14 +99,8 @@ const carte = (l: LigneSource) => {
     classe: `carte ${l.statut === "rejetee" ? "rejetee" : ""}`,
     avant: caseSource(l, "carte-case"),
     apres:
-      ecart || l.images_a_relire || l.revision_en_attente
-        ? html`<p class="carte-etat">${ecart ? statutLigne(l) : ""}${versionLigne(l)}${
-            l.images_a_relire
-              ? html`<span class="statut unreviewed">${l.images_a_relire} légende${
-                  l.images_a_relire > 1 ? "s" : ""
-                } non relue${l.images_a_relire > 1 ? "s" : ""}</span>`
-              : ""
-          }</p>`
+      ecart || l.revision_en_attente
+        ? html`<p class="carte-etat">${ecart ? statutLigne(l) : ""}${versionLigne(l)}</p>`
         : "",
   });
 };
@@ -144,23 +136,20 @@ const grouper = (lignes: LigneSource[], noms: Pick<Libelles, "cours" | "regroupe
 };
 
 /**
- * Ce qui reste à faire dans un groupe, en mots, et rien quand tout est certifié. Les légendes non
- * relues se signalent sans ouvrir le pli : elles se relisent dans leur page.
+ * Ce qui reste à faire dans un groupe, en mots, et rien quand tout est certifié.
  */
 const etatGroupe = (liste: LigneSource[]) => {
   const n = (garde: (l: LigneSource) => boolean) => liste.filter(garde).length;
   const traitee = (l: LigneSource) => !JOBS_ACTIFS.includes(l.etat) && l.etat !== "failed";
-  const legendes = liste.reduce((t, l) => t + l.images_a_relire, 0);
   const ecarts = [
     [n((l) => JOBS_ACTIFS.includes(l.etat)), "en-cours", "en cours", "en cours"],
     [n((l) => l.etat === "failed"), "failed", "en échec", "en échec"],
     [n(estARelire), "a_relire", "à relire", "à relire"],
     [n((l) => traitee(l) && l.statut === "rejetee"), "rejetee", "rejetée", "rejetées"],
-    [legendes, "unreviewed", "légende non relue", "légendes non relues"],
   ] as const;
   const faits = ecarts.filter(([k]) => k > 0);
   return {
-    aFaire: faits.some(([, classe]) => classe !== "unreviewed"),
+    aFaire: faits.length > 0,
     html: faits.map(
       ([k, classe, un, plusieurs]) =>
         html`<span class="statut ${classe}">${k} ${k > 1 ? plusieurs : un}</span>`,
@@ -169,11 +158,7 @@ const etatGroupe = (liste: LigneSource[]) => {
 };
 
 const ecartLigne = (l: LigneSource) =>
-  html`<span class="pli-etat">${enEcart(l) ? statutLigne(l) : ""}${versionLigne(l)}${lecteursLigne(l)}${
-    l.images_a_relire
-      ? html`<span class="statut unreviewed">${nonRelues(l.images_a_relire)}</span>`
-      : ""
-  }</span>`;
+  html`<span class="pli-etat">${enEcart(l) ? statutLigne(l) : ""}${versionLigne(l)}${lecteursLigne(l)}</span>`;
 
 /**
  * La vue « Liste » : un pli par groupe, fermé tant qu'il n'a rien à relire, si bien que tous les

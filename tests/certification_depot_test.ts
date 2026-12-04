@@ -101,7 +101,7 @@ test("dépôt hors web (import CLI) : reste à relire après une extraction prop
     assertEquals(statutDe(db, source_id).statut, "a_relire");
   }));
 
-test("dépôt web avec avertissement d'extraction : reste à relire et montre la cause", () =>
+test("dépôt web avec avertissement d'extraction : certifié, sa page montre la cause", () =>
   avecProf(async ({ db, prof }) => {
     const { id } = await deposerWeb(
       db,
@@ -111,17 +111,13 @@ test("dépôt web avec avertissement d'extraction : reste à relire et montre la
     );
     await traiter(db, revendiquer(db)!, fauxModeles().modeles);
 
-    assertEquals(statutDe(db, id).statut, "a_relire");
-    const biblio = await (await prof.requete("/prof")).text();
-    assertStringIncludes(biblio, "à relire · 1 avertissement");
-    assertStringIncludes(biblio, "Relire les ressources en attente");
-
-    const relecture = await (await prof.requete("/prof/relecture")).text();
-    assertStringIncludes(relecture, "Avertissements");
-    assertStringIncludes(relecture, "fig.png");
+    assertEquals(statutDe(db, id).statut, "certifiee");
+    const fiche = await (await prof.requete(`/prof/sources/${id}`)).text();
+    assertStringIncludes(fiche, "Avertissements");
+    assertStringIncludes(fiche, "fig.png");
   }));
 
-test("dépôt web en langue non prise en charge ou vide : reste à relire", () =>
+test("dépôt web en langue non prise en charge ou vide : certifié quand même", () =>
   avecProf(async ({ db, prof }) => {
     const de = await deposerWeb(db, prof, enc("# Kapitel\n\nEin Text auf Deutsch.\n"), "de.md", {
       ...CHAMPS,
@@ -142,7 +138,7 @@ test("dépôt web en langue non prise en charge ou vide : reste à relire", () =
     while ((job = revendiquer(db))) await traiter(db, job, fauxModeles().modeles);
     assertEquals(
       [statutDe(db, de.id).statut, statutDe(db, vide.id).statut],
-      ["a_relire", "a_relire"],
+      ["certifiee", "certifiee"],
     );
   }));
 

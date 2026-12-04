@@ -122,7 +122,7 @@ export const preparation = (p: Preparation) => {
           <legend><strong>Sources, de 1 à ${MAX_SOURCES}</strong></legend>
           ${
             !p.sources.length
-              ? html`<p class="discret">Aucune source certifiée de ${p.libelles.formes.cours.ce} ne sert à Thot pour répondre${
+              ? html`<p class="discret">Aucune ressource de ${p.libelles.formes.cours.ce} ne sert à Thot pour répondre${
                   p.personnel ? "" : " et n'est publiée aux élèves"
                 }.</p>`
               : groupes.size > 1

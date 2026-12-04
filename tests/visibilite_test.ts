@@ -171,21 +171,21 @@ test("sans public Thot, une source reste lisible mais ne sert pas aux réponses"
   );
 });
 
-test("une légende non relue aide la recherche mais n'atteint jamais le générateur", async () => {
+test("une légende générée sert la recherche et le générateur, une légende rejetée non", async () => {
   const { db } = await environnement();
   const id = await sourceTraitee(db, "Carapace de dragon en écailles turquoise.");
   statuer(db, id, "certifiee", "test");
   // Le mot n'est que dans la légende: la recherche le trouve grâce à elle.
   assertEquals(chercherFts(db, "dragon turquoise", filtreCitable(db, { lecteur: null })).length, 1);
 
-  const f = fauxModeles({ sorties: ['{"refus": true}'] });
-  await demander(db, f.modeles, "dragon turquoise", filtreCitable(db, { lecteur: null }), 0.023);
-  assert(!JSON.stringify(f.vus).includes("Carapace"), "légende non relue envoyée au générateur");
-
-  relireLegende(db, `${id}-0`, "certified", "", "test");
   const g = fauxModeles({ sorties: ['{"refus": true}'] });
   await demander(db, g.modeles, "dragon turquoise", filtreCitable(db, { lecteur: null }), 0.023);
   assertStringIncludes(JSON.stringify(g.vus), "Image : Carapace de dragon");
+
+  relireLegende(db, `${id}-0`, "rejected", "", "test");
+  const f = fauxModeles({ sorties: ['{"refus": true}'] });
+  await demander(db, f.modeles, "dragon turquoise", filtreCitable(db, { lecteur: null }), 0.023);
+  assert(!JSON.stringify(f.vus).includes("Carapace"), "légende rejetée envoyée au générateur");
 });
 
 test("la recherche trouve une image par sa légende non relue sans la montrer", async () => {

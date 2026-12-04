@@ -248,10 +248,10 @@ Document sans matière attribuée. Il reste visible et peut être organisé plus
 
 **Version d'une ressource**
 Texte extrait d'un document à un moment donné. Une nouvelle extraction qui change le texte, ou
-les images d'une ressource certifiée, devient une « nouvelle version à relire » : élèves et Thot lisent la version actuelle jusqu'à ce
-qu'un enseignant certifie la nouvelle. Une réponse garde la version qu'elle cite, et l'élève la
-relit comme « version citée par une réponse précédente ». La bibliothèque marque ces sources
-« Nouvelle version à relire » et le filtre « À relire » les retrouve.
+les images d'une ressource, remplace la version actuelle. Une réponse garde la version qu'elle
+cite, et l'élève la relit comme « version citée par une réponse précédente ». Seule la commande
+`thot reextraire` laisse une « nouvelle version à relire », que l'enseignant certifie sur la page
+de la ressource.
 
 **Diapositive**
 Une page d'une présentation PowerPoint. Le texte d'une présentation se lit par diapositive, sous
@@ -260,7 +260,7 @@ l'intertitre « Diapositive n : titre », et une citation nomme sa diapositive.
 **Diapositive masquée**
 Une diapositive que la présentation ne projette pas. Elle reste hors du texte, de la recherche et
 des réponses, sauf si un enseignant choisit « Les inclure » sur la page de la ressource : la
-nouvelle extraction devient une version à relire.
+nouvelle extraction remplace la version actuelle.
 
 **Notes de l'orateur**
 Le texte qu'une présentation réserve à qui la projette, consignes ou corrigé. Seuls ceux qui
@@ -268,14 +268,14 @@ relisent la ressource les lisent, sur sa page. Elles n'entrent ni dans le texte,
 recherche, ni dans les réponses.
 
 **Rejeter, supprimer définitivement**
-« Rejeter » retire une ressource aux élèves et à Thot et la garde : elle peut être certifiée de
-nouveau. « Supprimer définitivement » l'efface avec ses versions, ses images et les passages que
+L'interface ne propose plus de rejeter une ressource : « Moi seulement » dans ses lecteurs la
+retire aux élèves et la garde. « Supprimer définitivement » l'efface avec ses versions, ses images et les passages que
 citaient les réponses. Un enseignant peut supprimer toute source. Une réponse
 qui ne citait qu'elle devient « Une source citée a été supprimée. ».
 
 **Lot**
 Les fichiers d'un même dépôt web. Chaque fichier devient sa propre ressource, extraite et certifiée
-séparément (automatiquement si l'extraction est sans avertissement, sinon à relire). La
+séparément dès la fin de son extraction. La
 bibliothèque affiche un lot par son lien (« Suivre ce lot »), avec l'état d'extraction de chaque
 fichier.
 

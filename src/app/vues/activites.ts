@@ -139,7 +139,7 @@ export const listeProf = ({ liste, cat, filtre, libelles: l }: Liste) => html`
       </table>`
       : filtre.coursId || filtre.matiereId || filtre.etat
         ? html`<p>Aucune activité ne correspond à ce filtre.</p>`
-        : html`<p>Aucune activité. Un exercice ou une explication part d'un objectif et de sources certifiées d'${l.formes.cours.un}.</p>`
+        : html`<p>Aucune activité. Un exercice ou une explication part d'un objectif et des ressources d'${l.formes.cours.un}.</p>`
   }
 `;
 
