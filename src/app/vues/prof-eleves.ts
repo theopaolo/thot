@@ -160,6 +160,7 @@ const ajoutEleves = (
   return html`
     <section class="ajout" aria-labelledby="titre-ajout">
       <h2 id="titre-ajout">Ajouter des élèves</h2>
+      <div class="modes-ajout">
       <details name="ajout" open>
         <summary>Un élève</summary>
         <form method="post" action="/prof/eleves/ajouter">
@@ -208,10 +209,11 @@ const ajoutEleves = (
             <button class="principal">Créer le lien</button>
           </form>
         </details>
-        ${liensActifs(cat, l.formes.cours, liens, adresse, actuel)}
       `
           : ""
       }
+      </div>
+      ${liens && actuel ? liensActifs(cat, l.formes.cours, liens, adresse, actuel) : ""}
     </section>
   `;
 };
@@ -266,17 +268,18 @@ export const eleves = (o: {
       <p>Vous n'avez pas encore ${l.formes.cours.de}. Créez-en ${l.formes.cours.selon("un", "une")} dans <a href="/prof/cours">Mes ${l.formes.cours.noms}</a>, ou demandez à un collègue de vous ajouter ${l.formes.cours.selon("aux siens", "aux siennes")}, puis ajoutez-y vos élèves.</p>
     `;
   }
-  const vide = html`
-    <div class="vide">
-      <p><strong>${actuel ? `Aucun élève dans ${nomCours(cat, actuel)}.` : `Aucun élève dans vos ${l.formes.cours.noms}.`}</strong></p>
-      <p>${
-        // Hors d'un cours, les formulaires attendent qu'on en choisisse un.
-        !actuel && cat.cours.length
-          ? `Choisissez ${l.formes.cours.un} sous « Ajouter des élèves », puis créez`
-          : "Créez"
-      } les comptes un par un, importez la classe depuis un CSV${o.liens && (actuel || cat.cours.length) ? " ou partagez un lien d'inscription" : ""}.</p>
-    </div>
-  `;
+  const aucun = actuel
+    ? `Aucun élève dans ${nomCours(cat, actuel)}.`
+    : `Aucun élève dans vos ${l.formes.cours.noms}.`;
+  const comment = `${
+    // Hors d'un cours, les formulaires attendent qu'on en choisisse un.
+    !actuel && cat.cours.length
+      ? `Choisissez ${l.formes.cours.un} sous « Ajouter des élèves », puis créez`
+      : "Créez"
+  } les comptes un par un, importez la classe depuis un CSV${o.liens && (actuel || cat.cours.length) ? " ou partagez un lien d'inscription" : ""}.`;
+  const sansCours = (!actuel && o.sansCours) || [];
+  // Sans aucun élève à lister, l'ajout mène : il prend la colonne de lecture à lui seul.
+  const seul = !n && !sansCours.length;
   const liste = actuel
     ? tableEleves(
         lignes.map((x) => x.eleve),
@@ -309,22 +312,28 @@ export const eleves = (o: {
               ? `dans ${nomCours(cat, actuel)}`
               : `dans ${o.groupes.filter((g) => g.eleves.length).length} ${l.formes.cours.noms}`
           }.</p>`
-        : ""
+        : seul
+          ? html`<p class="sous-titre">${aucun} ${comment}</p>`
+          : ""
     }
     ${o.erreur ? html`<p role="alert">${o.erreur}</p>` : ""}
-    <div class="effectifs">
-      <div class="liste-eleves">
-        ${n ? liste : vide}
+    <div class="effectifs${seul ? " seul" : ""}">
+      ${
+        seul
+          ? ""
+          : html`<div class="liste-eleves">
+        ${n ? liste : html`<div class="vide"><p><strong>${aucun}</strong></p><p>${comment}</p></div>`}
         ${
-          !actuel && o.sansCours?.length
+          sansCours.length
             ? html`
             <h2>Sans ${l.formes.cours.nom}</h2>
             <p class="aide">Ces élèves ne lisent que les ressources sans ${l.formes.cours.nom}.</p>
-            ${tableEleves(o.sansCours, reinitialiser)}
+            ${tableEleves(sansCours, reinitialiser)}
           `
             : ""
         }
-      </div>
+      </div>`
+      }
       ${ajoutEleves(cat, l, o.groupes, o.liens, o.adresse, actuel)}
     </div>
   `;

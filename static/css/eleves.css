@@ -15,6 +15,14 @@
     border-left: 1px solid var(--line);
   }
 }
+/* Sans élève à lister, l'ajout tient seul dans la colonne de lecture. */
+.effectifs.seul {
+  grid-template-columns: minmax(0, 44rem);
+}
+.effectifs.seul .ajout {
+  padding-left: 0;
+  border-left: 0;
+}
 .liste-eleves h2 {
   margin-top: var(--s7);
 }
@@ -63,20 +71,93 @@ table.eleves button.retirer:hover {
 .ajout > .aide {
   margin-bottom: var(--s4);
 }
-.ajout > details {
+.ajout {
+  container-type: inline-size;
+}
+.modes-ajout > details {
   border-top: 1px solid var(--line);
 }
-.ajout > details:last-of-type {
+.modes-ajout > details:last-of-type {
   border-bottom: 1px solid var(--line);
 }
-.ajout > details > summary {
+.modes-ajout > details > summary {
   justify-content: space-between;
   min-height: 3rem;
   color: var(--ink);
   font-weight: 700;
 }
-.ajout > details > form {
+.modes-ajout > details > form {
   padding: var(--s1) 0 var(--s5);
+}
+/* Les façons d'ajouter se choisissent comme les lignes du dépôt : la façon ouverte se remplit
+   d'encre et porte une coche, et son formulaire s'ouvre sous les trois. Un navigateur sans
+   ::details-content garde l'accordéon ci-dessus. */
+@supports selector(::details-content) {
+  .modes-ajout {
+    display: grid;
+    gap: var(--s1) var(--s2);
+    margin-top: var(--s3);
+  }
+  .modes-ajout > details {
+    display: contents;
+  }
+  .modes-ajout > details > summary {
+    min-height: 44px;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .modes-ajout > details > summary:focus-visible {
+    outline: 3px solid var(--rose);
+    outline-offset: 2px;
+  }
+  .modes-ajout > details > summary:hover {
+    border-color: var(--ink);
+  }
+  .modes-ajout > details[open] > summary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .modes-ajout > details > summary::after {
+    content: none;
+  }
+  .modes-ajout > details[open] > summary::after {
+    content: "";
+    width: 0.4em;
+    height: 0.75em;
+    margin: 0 var(--s1) 0.15em var(--s2);
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    background: none;
+    mask: none;
+    transform: none;
+    rotate: 45deg;
+  }
+  .modes-ajout > details::details-content {
+    grid-row: 4;
+    grid-column: 1 / -1;
+  }
+  .modes-ajout > details > form {
+    padding: var(--s4) 0 var(--s2);
+  }
+  @container (min-width: 36rem) {
+    .modes-ajout {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .modes-ajout:has(> details:nth-child(3)) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .modes-ajout > details > summary {
+      grid-row: 1;
+    }
+    .modes-ajout > details::details-content {
+      grid-row: 2;
+    }
+  }
 }
 .ajout form > .aide {
   margin-bottom: var(--s4);
@@ -108,17 +189,39 @@ details.cours-ajout > summary {
   padding: 0;
   list-style: none;
 }
-/* Un cours est un lien qui ouvre ses formulaires : souligné, et cliquable sur toute la ligne. */
+/* Un cours est un lien qui ouvre ses formulaires : une ligne cernée, cliquable en entier, qui
+   porte son effectif à droite. */
 .cours-eleves li {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s3);
-  border-top: 1px solid var(--line);
+  min-height: 44px;
+  margin-top: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cours-eleves li:hover {
+  border-color: var(--ink);
 }
 .cours-eleves a {
   flex: 1;
-  padding: var(--s2) 0;
+  text-decoration: none;
+}
+.cours-eleves a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.cours-eleves li:has(a:focus-visible) {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+.cours-eleves a:focus-visible {
+  outline: none;
 }
 .liens-actifs {
   margin: 0;

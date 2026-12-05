@@ -46,6 +46,7 @@ export const administration = (
           ? html`<p role="alert">Rien n'a été enregistré. Corrigez les champs signalés.</p>`
           : ""
     }
+    <div class="page-reglages">
     <form method="post" action="/administration" class="etroit reglages">
       <input type="hidden" name="version" value="${instance.version}">
       <fieldset>
@@ -58,24 +59,11 @@ export const administration = (
           ${erreurs.nom ? html`<p class="erreur" id="nom-erreur">${erreurs.nom}</p>` : ""}
         </div>
       </fieldset>
-      <section class="traitements" aria-labelledby="titre-traitements">
-        <h2 id="titre-traitements">Services d'IA</h2>
-        <p class="aide">Thot envoie les documents et les questions à ces services, qui les lisent et rédigent les réponses. Thot ne vérifie pas la localisation déclarée à l'installation.</p>
-        <table>
-          <thead><tr><th>Service</th><th>État</th><th>Localisation</th></tr></thead>
-          <tbody>${traitements().map(
-            (f) =>
-              html`<tr><td>${f.nom}</td><td>${
-                !f.autorise ? "Désactivé" : f.disponible ? "Actif" : "Clé d'accès manquante"
-              }</td><td>${f.localisation}</td></tr>`,
-          )}</tbody>
-        </table>
-      </section>
       ${
         instance.mode === "personal"
           ? ""
           : html`
-          <fieldset aria-describedby="lecteurs-aide">
+          <fieldset class="lignes" aria-describedby="lecteurs-aide">
             <legend>Lecteurs d'une nouvelle ressource</legend>
             <p class="aide" id="lecteurs-aide">Le dépôt propose ce choix, et l'enseignant peut le changer. Les ressources déjà déposées gardent leurs lecteurs.</p>
             ${AUDIENCES.map(
@@ -92,6 +80,21 @@ export const administration = (
         <button type="reset">Annuler les modifications</button>
       </div>
     </form>
+    <aside class="traitements" aria-labelledby="titre-traitements">
+      <h2 id="titre-traitements">Services d'IA</h2>
+      <ul>${traitements().map(
+        (f) =>
+          html`<li><strong>${f.nom}</strong>${
+            !f.autorise
+              ? html`<span class="statut">Désactivé</span>`
+              : f.disponible
+                ? html`<span class="statut certifiee">Actif</span>`
+                : html`<span class="statut failed">Clé d'accès manquante</span>`
+          }<span class="localisation">Localisation : ${f.localisation}</span></li>`,
+      )}</ul>
+      <p>Thot envoie les documents et les questions à ces services, qui les lisent et rédigent les réponses. Thot ne vérifie pas la localisation déclarée à l'installation.</p>
+    </aside>
+    </div>
     <div class="pied-reglages">
       <p class="discret">Identifiant technique : <code>${instance.id}</code></p>
     </div>

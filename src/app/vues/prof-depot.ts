@@ -74,55 +74,64 @@ export const depot = (s: {
     <h1>Déposer des ressources</h1>
     <p class="sous-titre">Choisissez vos fichiers et leur ${s.libelles.formes.cours.nom}. Thot les lit pour répondre aux questions.</p>
     ${s.depose ? bilanDepot(s.depose) : ""}
-    <form method="post" action="/prof/depot" enctype="multipart/form-data" class="etroit depot" data-depot>
+    <form method="post" action="/prof/depot" enctype="multipart/form-data" class="depot" data-depot>
       ${s.lot ? html`<input type="hidden" name="lot" value="${s.lot}">` : ""}
       ${autres.length ? html`<p role="alert">${autres.map(([, v]) => v).join(" ")}</p>` : ""}
-      <section>
-        <h2>Fichiers</h2>
-        <p class="aide">PDF, Word, PowerPoint, HTML, Markdown ou image. 25 Mo par fichier, ${MAX_LOT} fichiers au plus.</p>
-        ${champFichier(".pdf,.docx,.pptx,.html,.htm,.md,.markdown,.png,.jpg,.jpeg", true)}
-        ${e.fichier ? html`<p class="erreur">${e.fichier}</p>` : ""}
-        <noscript>${champ({
-          nom: "titre",
-          label: "Titre",
-          valeur: c.titre,
-          erreur: e.titre,
-          aide: "Vide, il reprend le titre du fichier. Avec plusieurs fichiers, chacun garde le sien.",
-        })}</noscript>
-        <div data-lot-liste hidden>
-          <table class="lot">
-            <thead>
-              <tr><th>Fichier</th><th>Titre</th><th>Format</th><th>Taille</th><th>Statut</th></tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <p role="status" data-lot-bilan></p>
-          <p data-fin-texte hidden>${LECTURE}</p>
+      <section class="depot-fichiers">
+        <div>
+          <h2>Fichiers</h2>
+          ${champFichier(".pdf,.docx,.pptx,.html,.htm,.md,.markdown,.png,.jpg,.jpeg", true)}
+          ${e.fichier ? html`<p class="erreur">${e.fichier}</p>` : ""}
+          <noscript>${champ({
+            nom: "titre",
+            label: "Titre",
+            valeur: c.titre,
+            erreur: e.titre,
+            aide: "Vide, il reprend le titre du fichier. Avec plusieurs fichiers, chacun garde le sien.",
+          })}</noscript>
+          <div data-lot-liste hidden>
+            <table class="lot">
+              <thead>
+                <tr><th>Fichier</th><th>Titre</th><th>Format</th><th>Taille</th><th>Statut</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p role="status" data-lot-bilan></p>
+            <p data-fin-texte hidden>${LECTURE}</p>
+          </div>
         </div>
+        <aside class="depot-aide" data-reglage>
+          <h3>Formats lus</h3>
+          <p>Thot lit les PDF, les documents Word (.docx), les présentations PowerPoint (.pptx), les pages HTML, les fichiers Markdown et les images PNG ou JPEG. Un fichier pèse 25 Mo au plus et un envoi en compte ${MAX_LOT} au plus.</p>
+          <h3>À convertir d'abord</h3>
+          <p>Un fichier .doc, .ppt ou OpenDocument doit d'abord être enregistré en .docx, en .pptx ou en PDF. Un PDF scanné est une suite de photos de pages, donc Thot n'y trouve aucun texte. Il lui faut un PDF dont le texte se sélectionne à la souris.</p>
+        </aside>
       </section>
-      <section data-reglage>
-        <h2>${s.libelles.cours}</h2>
+      <div class="depot-reglages lignes" data-reglage>
+        <section>
+          <h2>${s.libelles.cours}</h2>
+          ${
+            s.catalogue
+              ? Champs.rangementDepot(s.catalogue, s.libelles, { saisie: c, erreur: e.cours })
+              : champ({
+                  nom: "matiere",
+                  label: s.libelles.matiere,
+                  options: MATIERES,
+                  valeur: c.matiere,
+                  erreur: e.matiere,
+                })
+          }
+        </section>
         ${
-          s.catalogue
-            ? Champs.rangementDepot(s.catalogue, s.libelles, { saisie: c, erreur: e.cours })
-            : champ({
-                nom: "matiere",
-                label: s.libelles.matiere,
-                options: MATIERES,
-                valeur: c.matiere,
-                erreur: e.matiere,
-              })
+          s.personnel
+            ? ""
+            : html`<section><h2>Qui peut les lire ?</h2>${lecteurs(
+                c.audience ?? s.lecteurs,
+                c.audience === undefined || Boolean(c.reponses),
+                false,
+              )}</section>`
         }
-      </section>
-      ${
-        s.personnel
-          ? ""
-          : html`<section data-reglage><h2>Qui peut les lire ?</h2>${lecteurs(
-              c.audience ?? s.lecteurs,
-              c.audience === undefined || Boolean(c.reponses),
-              false,
-            )}</section>`
-      }
+      </div>
       <p class="barre" data-envoi><button class="principal">${icone("upload-simple")}Envoyer</button></p>
       ${suite(s.lot ?? "", true)}
     </form>

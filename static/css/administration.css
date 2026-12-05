@@ -110,12 +110,114 @@ h2.reglages-communs {
 }
 
 /* ------------------------------------------------------------------------------ dépôt */
+/* La zone de dépôt vient en premier. Les formats lus se rangent à sa droite quand la page est
+   assez large, sinon dessous. */
+.depot {
+  container-type: inline-size;
+  max-width: 68rem;
+}
+.depot > * {
+  max-width: 44rem;
+}
 .depot section {
   margin-bottom: var(--s6);
 }
 .depot h2 {
-  margin-bottom: var(--s2);
+  margin-bottom: var(--s3);
   font-size: 1.125rem;
+}
+.depot .zone-depot {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 11rem;
+  padding: var(--s5);
+  /* Le graphite atteint 3:1 sur la feuille : la zone se repère par son bord. */
+  border: 1px dashed var(--ink-muted);
+  background: var(--surface);
+  text-align: center;
+}
+/* Au doigt, rien ne se glisse : la zone se réduit à son bouton. */
+@media (pointer: coarse) {
+  .depot .zone-depot {
+    min-height: 0;
+  }
+}
+.depot .zone-depot:hover {
+  border-color: var(--ink);
+}
+form.depot[data-survol] .zone-depot {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--yellow-surface);
+}
+.depot-aide {
+  margin-top: var(--s4);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+.depot-aide h3 {
+  margin: 0 0 var(--s1);
+  color: var(--ink);
+  font-size: inherit;
+}
+.depot-aide p {
+  margin: 0 0 var(--s3);
+}
+.depot-aide p:last-child {
+  margin-bottom: 0;
+}
+.depot-reglages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0 var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--line);
+}
+.depot-reglages label {
+  margin-bottom: 0;
+}
+.depot-reglages .nouveau-cours {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* Créer un cours n'en choisit pas un : son bord en tirets le distingue des cours existants. */
+.depot-reglages .nouveau-cours > label:not(:has(input:checked)) {
+  border-style: dashed;
+}
+.depot-reglages :is(.nouveau-cours-champs, .lien-cours .theme-cours) {
+  margin: var(--s2) 0 var(--s3);
+}
+.depot-reglages label:has(> input[type="checkbox"]) {
+  margin-top: var(--s3);
+}
+.depot > .barre {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+@container (min-width: 60rem) {
+  .depot-fichiers {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(0, 1fr);
+    gap: var(--s6);
+    max-width: none;
+  }
+  /* la zone descend jusqu'au bas de l'aide */
+  .depot-fichiers > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .depot-fichiers .zone-depot {
+    flex: 1;
+  }
+  .depot-aide {
+    /* aligné sur le haut de la zone, sous la ligne du titre */
+    margin-top: calc(1.125rem * 1.25 + var(--s3));
+    padding-left: var(--s5);
+    border-left: 1px solid var(--line);
+  }
 }
 .matiere-depot {
   margin: var(--s4) 0 var(--s1);

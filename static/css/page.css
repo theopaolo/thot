@@ -187,6 +187,49 @@ form.etroit {
 #corrige > form {
   margin-block-end: var(--s5);
 }
+/* Un choix exclusif est une ligne entière à cliquer. Le choix courant se remplit d'encre et
+   porte une coche : le bouton radio reste dans la page pour le clavier, sans se montrer. */
+.lignes label:has(> input[type="radio"]) {
+  position: relative;
+  min-height: 44px;
+  margin: var(--s1) 0 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+.lignes label > input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.lignes label:has(> input[type="radio"]):hover {
+  border-color: var(--ink);
+}
+.lignes label:has(> input[type="radio"]:focus-visible) {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+.lignes label:has(> input[type="radio"]:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+}
+.lignes label:has(> input[type="radio"]:checked) .discret {
+  color: inherit;
+}
+.lignes label:has(> input[type="radio"]:checked)::after {
+  content: "";
+  width: 0.4em;
+  height: 0.75em;
+  margin: 0 var(--s1) 0.15em auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
 /* Réglages : un groupe titré par fieldset, chaque libellé au-dessus de son champ. */
 .reglages legend {
   margin-bottom: var(--s2);
@@ -210,13 +253,137 @@ form.etroit {
   min-height: 0;
   font-weight: 700;
 }
-/* Les services, en lecture seule, se lisent comme un groupe des réglages. */
+.reglages > fieldset {
+  margin-bottom: var(--s6);
+}
+/* Trois choix courts : leurs lignes s'arrêtent à la demi-colonne. */
+.reglages > fieldset.lignes > label {
+  max-width: 22rem;
+}
+.reglages > .barre {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+/* Les services se lisent sans se régler : ils se rangent à droite du formulaire quand la page
+   est assez large, sinon dessous. */
+.page-reglages {
+  max-width: 68rem;
+}
 .traitements {
-  margin: 0 0 var(--s5);
+  max-width: 44rem;
+  margin-top: var(--s6);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
 }
 .traitements h2 {
-  margin: 0 0 var(--s1);
+  margin: 0 0 var(--s2);
+  color: var(--ink);
   font-size: 1.125rem;
+}
+.traitements ul {
+  margin: 0 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+.traitements li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.traitements li strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+.traitements .localisation {
+  flex-basis: 100%;
+}
+.traitements p {
+  margin: 0;
+}
+@media (min-width: 1180px) {
+  .page-reglages {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(0, 1fr);
+    gap: var(--s6);
+    align-items: start;
+  }
+  .traitements {
+    margin-top: 0;
+    padding-left: var(--s5);
+    border-left: 1px solid var(--line);
+  }
+}
+/* Statistiques : des tableaux de chiffres courts, sur deux colonnes quand la page le permet.
+   Le libellé à gauche, la valeur alignée à droite. */
+.statistiques {
+  max-width: 68rem;
+  columns: 2 24rem;
+  column-gap: var(--s7);
+}
+.statistiques section {
+  max-width: 44rem;
+  margin-bottom: var(--s6);
+  break-inside: avoid;
+}
+.statistiques h2,
+.echecs-lecture h2 {
+  margin-bottom: var(--s2);
+  font-size: 1.125rem;
+}
+.statistiques .aide {
+  margin: 0 0 var(--s2);
+}
+.statistiques table {
+  border-top: 1px solid var(--line);
+}
+.statistiques th {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 400;
+}
+.statistiques td {
+  width: 1%;
+  font-family: var(--chiffres);
+  text-align: right;
+  white-space: nowrap;
+}
+.statistiques h3 {
+  margin: var(--s4) 0 var(--s1);
+  font-size: 1rem;
+}
+.statistiques h2 + h3 {
+  margin-top: 0;
+}
+/* Sous le nom d'un incident : ce que Thot fait alors, puis la clé du journal. */
+.statistiques .detail {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+.statistiques .detail code {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.statistiques td {
+  vertical-align: middle;
+}
+.etat-worker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  margin: 0 0 var(--s3);
+  color: var(--ink-muted);
+}
+.statistiques table + .discret {
+  margin: var(--s2) 0 0;
+}
+.echecs-lecture {
+  max-width: 68rem;
 }
 .pied-reglages {
   max-width: 44rem;
