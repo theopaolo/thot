@@ -89,7 +89,7 @@ test("comptes enseignants : un enseignant en crée un et voit son mot de passe u
     assertEquals(feuille.status, 200);
     assertEquals(feuille.headers.get("cache-control"), "no-store");
     const texte = await feuille.text();
-    assertStringIncludes(texte, '<a href="/prof/cours">Retour aux cours');
+    assertStringIncludes(texte, '<a href="/administration/domaines">Retour à l');
     const motDePasse = texte.match(/Mot de passe : <strong>([0-9a-f]+)</)![1];
     assertEquals(
       db.prepare("SELECT role FROM comptes WHERE identifiant = 'jeanne.roy'").get()!.role,

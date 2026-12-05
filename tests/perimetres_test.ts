@@ -142,6 +142,17 @@ test("dépôt web et questions : périmètres par identifiants conservés jusqu�
         .get()!.n,
       2,
     );
+    // L'enseignant qui crée un cours, par l'administration ou par le dépôt, en est membre.
+    assertEquals(
+      db
+        .prepare(
+          `SELECT c.nom, a.role FROM membres_cours m JOIN cours c ON c.id = m.cours_id
+           JOIN comptes a ON a.id = m.compte_id WHERE c.nom IN ('Mixage', 'Ondes') ORDER BY c.nom`,
+        )
+        .all()
+        .map((x) => `${x.nom} ${x.role}`),
+      ["Mixage enseignant", "Ondes enseignant"],
+    );
     // Le lien « Déposer dans ce cours » coche ce cours au dépôt.
     assertStringIncludes(
       await (await prof.requete(`/prof/depot?matiere_id=${reaper}&cours=${mixage}`)).text(),

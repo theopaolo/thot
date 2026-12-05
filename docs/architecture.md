@@ -198,7 +198,8 @@ extension), le nom saisi au formulaire ne vaut que pour un fichier seul.
 
 Le formulaire tient en un écran : fichiers, cours, lecteurs. Il range le lot dans un seul cours,
 et la source prend la matière de ce cours. D'autres cours et les autres informations s'ajoutent
-sur la page de la ressource. Un enseignant crée le cours en le nommant. Le dépôt ne demande pas la
+sur la page de la ressource. Un enseignant crée le cours en le nommant et en devient
+membre. Le dépôt ne demande pas la
 matière : le cours va dans la seule matière de l'instance, créée avec le premier cours, et le
 formulaire ne la fait choisir que s'il en existe plusieurs. Chaque requête du lot porte le même
 nom : la première crée le cours, les suivantes le retrouvent. Une bibliothèque vide renvoie

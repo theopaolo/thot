@@ -50,17 +50,16 @@ export function routesProfCours(app: Hono<Env>, w: Web) {
     try {
       switch (c.req.param("action")) {
         case "creer":
-          ancre = transaction(db, () => {
-            const id = Domaines.cours(
+          ancre = transaction(db, () =>
+            Domaines.cours(
               db,
               champ("matiere_id"),
               champ("nom"),
               champ("public"),
               champ("objectif"),
-            );
-            Domaines.inscrire(db, id, c.get("compte").id);
-            return id;
-          });
+              c.get("compte").id,
+            ),
+          );
           break;
         case "theme":
           if (!existe(ancre)) return c.notFound();

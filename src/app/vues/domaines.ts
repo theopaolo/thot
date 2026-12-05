@@ -405,7 +405,7 @@ export const gestion = (
       personnel
         ? ""
         : html`
-          <h2 class="reglages-communs">Comptes enseignants</h2>
+          <h2 class="reglages-communs">Ajouter un collègue</h2>
           <p>Un enseignant crée ses ${fc.noms} et y ajoute ses collègues depuis « Mes ${fc.noms} ». L'identifiant
           prend des minuscules, des chiffres, le point, le tiret ou le tiret bas. Le mot de passe du
           nouveau compte s'affiche une seule fois.</p>

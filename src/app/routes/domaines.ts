@@ -107,6 +107,7 @@ export function routesDomaines(app: Hono<Env>, w: Web) {
             String(b.nom ?? ""),
             String(b.public ?? ""),
             String(b.objectif ?? ""),
+            c.get("compte").id,
           );
           break;
         case "theme":
@@ -144,7 +145,7 @@ export function routesDomaines(app: Hono<Env>, w: Web) {
               ProfEleves.feuilleIdentifiants(
                 [{ ...saisi, motDePasse }],
                 config.origine || new URL(c.req.url).origin,
-                ["/prof/cours", `Retour aux ${libelles(db).formes.cours.noms}`],
+                ["/administration/domaines", "Retour à l'administration"],
               ),
             ),
           );

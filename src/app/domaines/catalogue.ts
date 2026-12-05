@@ -59,7 +59,15 @@ export function matiere(db: Db, nom: string, profil: string = profilInstance(db)
   return id;
 }
 
-export function cours(db: Db, matiereId: string, nom: string, publicCible = "", objectif = "") {
+/** L'enseignant qui crée un cours en devient membre. La CLI crée un cours sans membre. */
+export function cours(
+  db: Db,
+  matiereId: string,
+  nom: string,
+  publicCible = "",
+  objectif = "",
+  createurId?: string,
+) {
   const id = crypto.randomUUID();
   if (publicCible.trim().length > 200 || objectif.trim().length > 4000) {
     throw new Error("Public ou objectif trop long.");
@@ -74,6 +82,7 @@ export function cours(db: Db, matiereId: string, nom: string, publicCible = "", 
     publicCible.trim(),
     objectif.trim(),
   );
+  if (createurId) db.prepare("INSERT INTO membres_cours VALUES (?, ?)").run(id, createurId);
   return id;
 }
 /**
@@ -83,7 +92,7 @@ export function cours(db: Db, matiereId: string, nom: string, publicCible = "", 
  */
 export function coursDuDepot(
   db: Db,
-  compte: { role: string },
+  compte: { id: string; role: string },
   v: { nouveau_matiere?: string; nouveau_cours?: string },
 ) {
   const l = libelles(db);
@@ -104,7 +113,7 @@ export function coursDuDepot(
     } else matiereId = matieres[0] ?? matiere(db, l.cours_pluriel);
     return (
       (db.prepare("SELECT id FROM cours WHERE matiere_id = ? AND nom = ?").get(matiereId, nomCours)
-        ?.id as string) ?? cours(db, matiereId, nomCours)
+        ?.id as string) ?? cours(db, matiereId, nomCours, "", "", compte.id)
     );
   });
 }

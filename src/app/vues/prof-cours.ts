@@ -25,11 +25,13 @@ export const mesCours = (
     cat.matieres.length > 1
       ? `${cat.matieres.find((m) => m.id === c.matiere_id)?.nom} / ${c.nom}`
       : c.nom;
+  // Sans autre compte enseignant, la page ne parle ni d'équipe ni de collègues.
+  const seul = !collegues.length;
   const reg = (n: number) => `${n} ${(n > 1 ? l.regroupements : l.regroupement).toLowerCase()}`;
   return html`
     <h1>Mes ${l.formes.cours.noms}</h1>
     ${erreur ? html`<p role="alert">${erreur}</p>` : ""}
-    <p class="sous-titre">${majuscule(l.formes.cours.un)} regroupe vos ressources. Rangez-les par ${l.regroupement.toLowerCase()} et invitez vos collègues à y déposer les leurs.</p>
+    <p class="sous-titre">${majuscule(l.formes.cours.un)} regroupe vos ressources. Rangez-les par ${l.regroupement.toLowerCase()}${seul ? "" : " et invitez vos collègues à y déposer les leurs"}.</p>
     <div class="actions-cours">
       <details ${!cat.cours.length || ouvert === "creer" ? "open" : ""}>
         <summary>Créer ${l.formes.cours.un}</summary>
@@ -72,24 +74,19 @@ export const mesCours = (
           `
             : ""
       }
-      <details>
-        <summary>Créer un compte enseignant</summary>
-        <p class="discret">L'identifiant prend des minuscules, des chiffres, le point, le tiret ou le tiret bas. Le mot de passe du nouveau compte s'affiche une seule fois.</p>
-        <form method="post" action="/administration/domaines/enseignant" class="etroit"><label>Identifiant <input type="text" name="identifiant" required minlength="3" maxlength="40" pattern="[a-z0-9._\\-]+" autocomplete="off" spellcheck="false"></label><label>Nom <input type="text" name="nom" required maxlength="100" autocomplete="off"></label><button>Créer et afficher le mot de passe</button></form>
-      </details>
     </div>
     ${
       !cat.cours.length
         ? html`<div class="vide">
             <p><strong>Vous n'avez pas encore ${l.formes.cours.de}.</strong></p>
-            <p>Créez-en ${l.formes.cours.selon("un", "une")} ci-dessus, ou demandez à un collègue de vous ajouter ${l.formes.cours.selon("aux siens", "aux siennes")}.</p>
+            <p>Créez-en ${l.formes.cours.selon("un", "une")} ci-dessus${seul ? "" : `, ou demandez à un collègue de vous ajouter ${l.formes.cours.selon("aux siens", "aux siennes")}`}.</p>
           </div>`
         : html`<div class="plis">${cat.cours.map((cours) => {
             const equipe = enseignants.get(cours.id) ?? [];
             const themes = cat.themes.filter((t) => t.cours_id === cours.id);
             const resume = [
               themes.length ? reg(themes.length) : "",
-              nombre(equipe.length, "enseignant"),
+              seul ? "" : nombre(equipe.length, "enseignant"),
             ]
               .filter(Boolean)
               .join(", ");
@@ -119,12 +116,14 @@ export const mesCours = (
                     <input type="text" name="nom" required maxlength="200" placeholder="${l.regroupement} à créer" aria-label="${l.regroupement} à créer dans ${cours.nom}">
                     <button>Créer</button>
                   </form>
-                  <h3>Enseignants</h3>
                   ${
-                    equipe.length
-                      ? tableEleves(
-                          equipe,
-                          (e) => html`
+                    seul
+                      ? ""
+                      : html`<h3>Enseignants</h3>${
+                          equipe.length
+                            ? tableEleves(
+                                equipe,
+                                (e) => html`
                             <form method="post" action="/prof/cours/retirer">
                               <input type="hidden" name="cours_id" value="${cours.id}"><input type="hidden" name="compte_id" value="${e.id}">
                               ${
@@ -134,10 +133,11 @@ export const mesCours = (
                               }
                             </form>
                           `,
-                          undefined,
-                          "Enseignant",
-                        )
-                      : html`<p class="discret">Aucun enseignant dans ${l.formes.cours.ce}.</p>`
+                                undefined,
+                                "Enseignant",
+                              )
+                            : html`<p class="discret">Aucun enseignant dans ${l.formes.cours.ce}.</p>`
+                        }`
                   }
                 </div>
               </details>
