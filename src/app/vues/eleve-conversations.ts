@@ -71,7 +71,7 @@ export const resultatsConversations = (
               (c) =>
                 html`<li><a href="/eleve/chat/${c.id}" aria-current="${
                   c.id === courante ? "page" : "false"
-                }"><span class="conversation-titre">${c.titre}</span><span class="discret">${
+                }"><span class="coupe conversation-titre">${c.titre}</span><span class="discret">${
                   c.perimetre || "Toutes tes ressources"
                 }</span><span class="discret">${quand(c.active_le)} ${statutConversation(
                   c,

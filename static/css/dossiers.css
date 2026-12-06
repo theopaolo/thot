@@ -93,15 +93,12 @@
   background: var(--pending);
 }
 .bureau .nom {
-  display: -webkit-box;
-  overflow: hidden;
+  --coupe: 3;
   padding: 0 var(--s1);
   border-radius: 2px;
-  font-size: 0.875rem;
+  font-size: var(--t2);
   line-height: 1.3;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 /* Un nom de cours ou de thème est la cible du clic : il s'affiche en entier. */
 .bureau .dossier .nom {

@@ -15,11 +15,11 @@
   flex: none;
   margin: 0;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .file p strong {
   color: var(--ink);
-  font-size: 1.125rem;
+  font-size: var(--t5);
   font-variant-numeric: tabular-nums;
 }
 .file ol {
@@ -65,7 +65,7 @@
   gap: var(--s5);
   align-items: start;
 }
-@media (min-width: 1000px) {
+@media (min-width: 1180px) {
   .relecture-plan {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
     gap: var(--s6);
@@ -87,7 +87,7 @@
   border: 0;
   object-fit: contain;
 }
-@media (max-width: 999px) {
+@media (max-width: 1179.98px) {
   .relecture-image {
     height: 60dvh;
     padding: var(--s3);
@@ -98,12 +98,12 @@
 }
 .relecture-proposition h2 {
   margin-bottom: var(--s5);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .relecture-proposition .aide {
   margin: 0 0 var(--s2);
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .relecture-proposition textarea {
   min-height: 10rem;
@@ -117,7 +117,7 @@
   border-color: currentColor;
   background: none;
   color: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--t1);
   opacity: 0.7;
 }
 .raccourcis {
@@ -127,13 +127,10 @@
   gap: var(--s1) var(--s4);
 }
 .raccourcis kbd {
-  font-size: 0.8125rem;
+  font-size: var(--t1);
 }
 .raccourcis label {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 36px;
+  min-height: var(--cible-dense);
   margin: 0;
   font-weight: 400;
 }
@@ -156,7 +153,7 @@
   border-top: 1px solid var(--line);
 }
 /* Sur grand écran, le texte à gauche, la fiche et la suppression dans la colonne de droite. */
-@media (min-width: 80rem) {
+@media (min-width: 1280px) {
   .fiche-source:has(> form) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 22rem;
@@ -186,7 +183,7 @@
 .rattachement fieldset legend {
   margin-top: var(--s2);
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
   font-weight: 700;
 }
 .lien-cours .theme-cours {
@@ -243,7 +240,7 @@
 details summary {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--cible);
   color: var(--ink-muted);
   cursor: pointer;
 }
@@ -278,13 +275,6 @@ table.eleves td {
 details td:last-child,
 table.eleves td:last-child {
   width: 1%;
-}
-table.eleves .barre {
-  flex-wrap: nowrap;
-  margin: 0;
-}
-table.eleves button {
-  white-space: nowrap;
 }
 .vide {
   max-width: 44rem;

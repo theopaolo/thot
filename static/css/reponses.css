@@ -55,7 +55,7 @@
   padding: 0;
   list-style: none;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .reponses .legende .case {
   display: inline-block;
@@ -83,11 +83,6 @@
     Consolas,
     monospace;
   tab-size: 2;
-}
-.reponses-liste {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .reponses-liste > li {
   padding: var(--s3) 0;
@@ -121,10 +116,7 @@
   display: grid;
   gap: var(--s1);
   max-width: 48rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.9375rem;
+  font-size: var(--t3);
 }
 .distribution li {
   display: grid;

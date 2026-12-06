@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { test } from "vite-plus/test";
 import { formes } from "../src/core/accords.ts";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
@@ -704,8 +704,15 @@ test("ressources statiques : feuille réunie, cache immuable sur les assets hach
 
     config.dev = true;
     const htmlDev = String(page("Titre", null, ""));
-    const liensDev = [...htmlDev.matchAll(/<link rel="stylesheet" href="\/static\/css\/[^"]+">/g)];
-    assertEquals(liensDev.length, 16);
+    const liensDev = [
+      ...htmlDev.matchAll(/<link rel="stylesheet" href="\/static\/css\/([^"]+)">/g),
+    ].map((m) => m[1]);
+    // La cascade suit l'ordre des feuilles : la feuille réunie les importe dans le même ordre.
+    const reunie = await readFile(new URL("../src/app/client/styles.css", import.meta.url), "utf8");
+    assertEquals(
+      liensDev,
+      [...reunie.matchAll(/@import "[^"]*\/static\/css\/([^"]+)"/g)].map((m) => m[1]),
+    );
   } finally {
     config.dev = dev;
     db.close();

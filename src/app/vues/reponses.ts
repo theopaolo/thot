@@ -152,7 +152,7 @@ const sectionRedigees = (a: Activite, contenu: Contenu, liste: Ligne[]) => {
             : ""
         }
         <p class="aide">${aNoter ? `${aNoter} à noter.` : "Tout est noté."}</p>
-        <ul class="reponses-liste">${items.map(({ l, c }) => {
+        <ul class="liste-nue reponses-liste">${items.map(({ l, c }) => {
           const memeVersion = l.t!.revision === a.revision;
           return html`<li id="${ancre(l.t!, q)}" class="${c.points === null ? "a-noter" : ""}">
             <p><strong>${l.eleve.nom}</strong>${
@@ -194,7 +194,7 @@ const sectionFermees = (a: Activite, contenu: Contenu, liste: Ligne[]) => {
         <h3>Question ${i + 1}</h3>
         ${enrichi(q.consigne.texte)}
         <p class="aide">${q.type === "terme" ? "Réponses acceptées" : "Bonnes réponses"} : ${attendu}</p>
-        <ul class="reponses-liste">${items.map(
+        <ul class="liste-nue reponses-liste">${items.map(
           ({ l, c }) => html`<li id="${ancre(l.t!, q)}">
             <p><strong>${l.eleve.nom}</strong>${
               l.t!.revision === a.revision
@@ -237,7 +237,7 @@ const sectionQuestions = (contenu: Contenu, liste: Ligne[]) => html`
       ${enrichi(q.consigne.texte)}
       ${
         (q.type === "choix" || q.type === "choix_multiple") && premiers.length
-          ? html`<ul class="distribution" aria-label="Premier choix des élèves">${q.options.map(
+          ? html`<ul class="liste-nue distribution" aria-label="Premier choix des élèves">${q.options.map(
               (o, j) => html`<li class="${o.juste ? "juste" : ""}">
                 <span>${lettre(j)}. ${enrichiLigne(o.texte.texte)}${
                   o.juste ? html` <span class="visuellement-cache">(bonne réponse)</span>` : ""

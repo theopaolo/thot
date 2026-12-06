@@ -19,12 +19,7 @@
   margin: 0;
   padding: var(--s2) var(--s3) var(--s1);
   background: var(--surface-tinted);
-  font-size: 0.9375rem;
-}
-.relecture-liste ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--t3);
 }
 .relecture-liste li + li {
   border-top: 1px solid var(--line);

@@ -36,9 +36,6 @@
   margin: var(--s4) 0;
   padding: var(--s4) var(--s5);
   overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
   font:
     0.875rem/1.6 ui-monospace,
     "SF Mono",
@@ -67,17 +64,17 @@
   padding: 0 var(--s2);
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t1);
   font-weight: 400;
 }
 .document h3 {
   margin-top: var(--s5);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 /* Un titre Markdown au-delà du troisième niveau garde la taille du texte, en gras. */
 .document :is(h4, h5, h6) {
   margin: var(--s5) 0 var(--s3);
-  font-size: 1rem;
+  font-size: var(--t4);
   line-height: 1.3;
 }
 .document .intertitre {
@@ -93,7 +90,7 @@
 }
 .document table {
   background: none;
-  font-size: 1rem;
+  font-size: var(--t4);
   line-height: 1.5;
 }
 /* La première colonne s'aligne sur le texte. */
@@ -104,9 +101,6 @@
 .figure-schema {
   margin: var(--s5) 0;
   padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 .figure-schema > pre {
   margin-top: 0;
@@ -128,7 +122,7 @@
   content: "Fig. " counter(figure);
   margin-right: var(--s2);
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  font-size: var(--t1);
 }
 .figure-schema figcaption strong {
   color: var(--ink);
@@ -137,7 +131,7 @@
 .notes-schema {
   margin: var(--s3) 0 0;
   padding-left: var(--s5);
-  font-size: 1rem;
+  font-size: var(--t4);
   line-height: 1.5;
 }
 .notes-schema li + li {
@@ -157,7 +151,7 @@
 }
 .code-schema summary {
   color: var(--ink-muted);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   cursor: pointer;
 }
 .code-schema pre {
@@ -178,7 +172,7 @@
   max-height: calc(100dvh - 2 * var(--s5));
   overflow-y: auto;
 }
-@media (min-width: 75rem) {
+@media (min-width: 1180px) {
   .lecture-colonnes {
     grid-template-columns: minmax(0, 52rem) minmax(12rem, 16rem);
     gap: var(--s7);
@@ -188,26 +182,21 @@
   }
 }
 /* Les ressources du thème passent à gauche du texte dès 1280 px (80 rem). */
-@media (min-width: 80rem) {
+@media (min-width: 1280px) {
   main:has(.ressources-theme) {
     max-width: 88rem;
   }
   .lecture-colonnes:has(> .ressources-theme) {
     grid-template-columns: minmax(11.5rem, 14rem) minmax(0, 52rem) minmax(11.5rem, 14rem);
-    gap: var(--s5);
+    gap: var(--s6);
   }
   .ressources-theme {
     display: block;
   }
 }
-@media (min-width: 88rem) {
-  .lecture-colonnes:has(> .ressources-theme) {
-    gap: var(--s6);
-  }
-}
 :is(.sommaire, .ressources-theme) h2 {
   margin-bottom: var(--s2);
-  font-size: 1rem;
+  font-size: var(--t4);
 }
 .ressources-theme h2 a {
   color: inherit;
@@ -233,7 +222,7 @@
   display: block;
   padding: var(--s1) 0;
   color: var(--ink-muted);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   line-height: 1.4;
   text-decoration: none;
 }
@@ -285,7 +274,7 @@
 .suite-lecture span {
   display: block;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
   font-weight: 400;
 }
 .fichier {
@@ -301,24 +290,13 @@
   outline: 3px solid var(--rose);
   outline-offset: 2px;
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .question-rapide .saisie {
     flex-wrap: wrap;
   }
   .question-rapide .saisie > input {
     flex-basis: 100%;
   }
-}
-.visuellement-cache {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 mark {
   background: var(--yellow-surface);
@@ -338,7 +316,7 @@ figcaption {
   max-width: var(--measure);
   margin-top: var(--s2);
   color: var(--ink-muted);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
 }
 figcaption .credit {
   display: block;

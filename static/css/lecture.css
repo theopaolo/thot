@@ -14,11 +14,6 @@
     align-items: start;
   }
 }
-.chapitres {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .chapitre {
   display: grid;
   gap: var(--s3);
@@ -37,7 +32,7 @@
 }
 .chapitre-tete h3 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .chapitre-tete a {
   text-decoration: none;
@@ -63,7 +58,7 @@
   background: var(--surface);
 }
 .saviez-vous h2 {
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .saviez-vous .passe-partout {
   margin-bottom: var(--s3);
@@ -72,7 +67,7 @@
   margin: 0 0 var(--s2);
   padding: var(--s3);
   background: var(--yellow-surface);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 
 .idees {
@@ -87,7 +82,7 @@
 }
 /* Une question longue passe sur deux lignes : l'interligne garde les lignes séparées. */
 button.idee {
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 400;
   line-height: 1.35;
 }
@@ -113,7 +108,7 @@ button.idee {
   display: flex;
   align-items: baseline;
   gap: var(--s2);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .seance h2 .discret {
   font-weight: 400;
@@ -127,7 +122,7 @@ button.idee {
   display: flex;
   flex-direction: column;
   gap: var(--s1);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   line-height: 1.3;
   text-decoration: none;
 }
@@ -152,7 +147,7 @@ button.idee {
   max-width: 48rem;
   padding-bottom: var(--s3);
   border-bottom: 1px solid var(--line);
-  font-size: 1rem;
+  font-size: var(--t4);
 }
 .resultats .tuile:not(:has(.passe-partout)) .tuile-titre {
   font-weight: 700;
@@ -161,18 +156,12 @@ button.idee {
   -webkit-line-clamp: 2;
 }
 .tuile-extrait {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  --coupe: 3;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .tuile-titre {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  --coupe: 3;
 }
 
 .quiz {
@@ -207,11 +196,11 @@ button.idee {
 }
 .feuille h2 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 #source > .feuille-tete h2,
 #source > h2 {
-  font-size: 1.375rem;
+  font-size: var(--t6);
 }
 .feuille h3 {
   margin: 0 0 var(--s1);
@@ -229,17 +218,11 @@ button.idee {
 .feuille-pied form {
   margin: 0;
 }
-.source-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-}
 .passage {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 1.125rem;
+  font-size: var(--t5);
   line-height: 1.55;
 }
 .oeuvre-grande {
@@ -261,7 +244,7 @@ button.idee {
   grid-template-columns: auto 1fr;
   gap: var(--s1) var(--s4);
   margin: 0 0 var(--s4);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
 }
 .cartel dt {
   color: var(--ink-muted);
@@ -323,15 +306,15 @@ button.idee {
     padding: var(--s4) var(--gouttiere) calc(var(--s4) + env(safe-area-inset-bottom));
     border-top: 4px solid var(--yellow);
     background: var(--surface);
-    box-shadow: 0 -2px 8px rgb(28 24 21 / 0.08);
+    box-shadow: 0 -2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
   }
   /* Dans la feuille, le passage ou l'œuvre reste l'élément le plus grand. */
   .feuille-ouverte .feuille h2,
   .feuille-ouverte #source > .feuille-tete h2 {
-    font-size: 1.125rem;
+    font-size: var(--t5);
   }
   .feuille-ouverte .feuille h3 {
-    font-size: 1rem;
+    font-size: var(--t4);
   }
   /* Le passage suit directement le titre: la navigation entre sources passe dessous. */
   .feuille-ouverte #source .source-nav {

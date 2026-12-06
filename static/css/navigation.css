@@ -13,7 +13,7 @@ header.site {
 .marque {
   overflow-wrap: anywhere;
   margin-right: auto;
-  font-size: 1.375rem;
+  font-size: var(--t6);
   font-weight: 700;
   text-decoration: none;
 }
@@ -27,12 +27,12 @@ header.site nav > a {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
-  min-height: 44px;
+  min-height: var(--cible);
   padding: 0 var(--s3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 700;
   text-decoration: none;
 }
@@ -55,7 +55,7 @@ header.site nav > a[aria-current="page"] {
 }
 .recherche-entete button {
   flex: none;
-  width: 44px;
+  width: var(--cible);
   padding: 0;
   border-radius: 0 var(--radius) var(--radius) 0;
 }
@@ -82,7 +82,7 @@ header.site nav > a[aria-current="page"] {
     min-width: 0;
     margin-right: 0;
     overflow: hidden;
-    font-size: 0.9375rem;
+    font-size: var(--t3);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -95,7 +95,7 @@ header.site nav > a[aria-current="page"] {
     padding: 0 0.45rem;
     border-color: transparent;
     background: none;
-    font-size: 0.875rem;
+    font-size: var(--t2);
   }
   header.site nav > a .icone,
   .libelle-long {
@@ -113,7 +113,7 @@ header.site nav > a[aria-current="page"] {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  min-height: 44px;
+  min-height: var(--cible);
   max-width: 10rem;
   padding: 0 var(--s2);
   color: var(--ink-muted);
@@ -151,7 +151,7 @@ header.site nav > a[aria-current="page"] {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 2px 8px rgb(28 24 21 / 0.08);
+  box-shadow: var(--ombre);
   white-space: nowrap;
 }
 .compte-menu form {
@@ -172,12 +172,12 @@ header.site nav > a[aria-current="page"] {
   justify-content: flex-start;
   gap: var(--s2);
   width: 100%;
-  min-height: 44px;
+  min-height: var(--cible);
   padding: 0 var(--s3);
   border: 0;
   border-radius: 2px;
   background: none;
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 400;
   text-decoration: none;
 }
@@ -190,7 +190,7 @@ header.site nav > a[aria-current="page"] {
     gap: var(--s1);
     max-width: 5.5rem;
     padding: 0 var(--s1);
-    font-size: 0.875rem;
+    font-size: var(--t2);
   }
 }
 
@@ -222,8 +222,8 @@ body.prof {
 }
 button.rail-bascule {
   flex: none;
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--cible-dense);
+  min-height: var(--cible-dense);
   padding: 0;
   border-color: transparent;
   background: none;
@@ -251,12 +251,12 @@ button.rail-bascule:hover {
   justify-content: flex-start;
   gap: var(--s3);
   width: 100%;
-  min-height: 44px;
+  min-height: var(--cible);
   padding: 0 var(--s3);
   border: 0;
   border-radius: var(--radius);
   background: none;
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 700;
   text-decoration: none;
 }
@@ -281,14 +281,14 @@ button.rail-bascule:hover {
 .rail-pied strong {
   padding: var(--s2) var(--s3) var(--s1);
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .rail-pied form {
   margin: 0;
 }
 
 /* Rail replié: des icônes seules, le libellé apparaît en bulle au survol et reste lu par les lecteurs d'écran. */
-@media (min-width: 901px) {
+@media (min-width: 900px) {
   body.prof.rail-replie {
     grid-template-columns: 4.5rem minmax(0, 1fr);
   }
@@ -301,7 +301,7 @@ button.rail-bascule:hover {
     width: 100%;
   }
   .rail-replie .rail .marque {
-    font-size: 1.125rem;
+    font-size: var(--t5);
     max-width: 100%;
     overflow: hidden;
     white-space: nowrap;
@@ -316,8 +316,8 @@ button.rail-bascule:hover {
   .rail-replie .rail-pied button.lien {
     position: relative;
     justify-content: center;
-    width: 44px;
-    min-height: 44px;
+    width: var(--cible);
+    min-height: var(--cible);
     padding: 0;
     text-decoration: none;
   }
@@ -333,7 +333,7 @@ button.rail-bascule:hover {
     border-radius: var(--radius);
     background: var(--ink);
     color: var(--surface);
-    font-size: 0.875rem;
+    font-size: var(--t2);
     font-weight: 700;
     white-space: nowrap;
     opacity: 0;
@@ -351,7 +351,7 @@ body.prof main {
   margin: 0;
   padding: var(--s5) var(--s6) var(--s7);
 }
-@media (max-width: 900px) {
+@media (max-width: 899.98px) {
   body.prof {
     display: block;
   }

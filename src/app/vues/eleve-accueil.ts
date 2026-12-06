@@ -89,7 +89,7 @@ export const accueilEleve = (
         ${
           chapitres.length
             ? html`
-            <ul class="chapitres">${chapitres.map(
+            <ul class="liste-nue chapitres">${chapitres.map(
               (c) =>
                 html`
                 <li class="chapitre">

@@ -32,7 +32,7 @@ export const pageRelecture = (
             ${groupes(liste, sans).map(
               (g) => html`
                 <h2>${g.cours}</h2>
-                <ul>
+                <ul class="liste-nue">
                   ${g.items.map(
                     (a) => html`
                       <li>

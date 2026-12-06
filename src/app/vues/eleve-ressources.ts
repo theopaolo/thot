@@ -109,7 +109,7 @@ export const sommaireEleve = (
     enCours.length
       ? html`<section class="reprendre" aria-labelledby="reprendre-titre">
         <h2 id="reprendre-titre">Reprendre la lecture</h2>
-        <ul class="reprendre-liste">${enCours.map(
+        <ul class="liste-nue reprendre-liste">${enCours.map(
           (c) => html`<li>
             <a class="reprendre-carte" href="/eleve/sources/${c.prochain!.id}">
               <span class="reprendre-cours">${c.nom}</span>
@@ -137,7 +137,7 @@ export const sommaireEleve = (
                   : ""
               }
             </div>
-            ${c.apercu.length ? html`<p class="cours-apercu">${c.apercu.join(" · ")}</p>` : ""}
+            ${c.apercu.length ? html`<p class="coupe cours-apercu">${c.apercu.join(" · ")}</p>` : ""}
             <div class="cours-pied">
               <span class="discret"><span class="chiffres">${c.total}</span> ${accord(
                 c.total,
@@ -432,14 +432,14 @@ export const recherche = (
                       loading="lazy"></span>`
                   : ""
               }
-              <span class="tuile-titre">${s.titre}</span>
+              <span class="coupe tuile-titre">${s.titre}</span>
               <span class="discret">${[
                 s.profil === "general" ? s.theme : nomChapitre(s.theme),
                 s.date,
               ]
                 .filter(Boolean)
                 .join(", ")}</span>
-              ${s.extrait ? html`<span class="tuile-extrait">${s.extrait}</span>` : ""}
+              ${s.extrait ? html`<span class="coupe tuile-extrait">${s.extrait}</span>` : ""}
             </a>
           `,
         )}</div>

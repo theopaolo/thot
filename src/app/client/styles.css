@@ -1,6 +1,7 @@
 /* Feuilles de `static/css/` dans l'ordre de la cascade de `src/app/vues/page.ts`. */
 @import "../../../static/css/base.css";
 @import "../../../static/css/navigation.css";
+@import "../../../static/css/composants.css";
 @import "../../../static/css/page.css";
 @import "../../../static/css/documents.css";
 @import "../../../static/css/lecture.css";

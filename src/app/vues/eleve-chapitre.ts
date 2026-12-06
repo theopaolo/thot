@@ -95,7 +95,7 @@ const tuile = (s: SourceChapitre, choisi: boolean, themeId?: string) =>
           ? html`<img src="/media/${s.image_id}" alt="" loading="lazy">`
           : html`<span class="sans-image">${icone("file-text")}</span>`
       }</span>
-      <span class="tuile-titre">${s.titre}</span>
+      <span class="coupe tuile-titre">${s.titre}</span>
       ${s.date ? html`<span class="discret">${s.date}</span>` : ""}
     </a>
   `;

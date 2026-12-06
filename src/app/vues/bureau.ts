@@ -36,7 +36,7 @@ export const fil = (etapes: Etape[]) =>
 export const dossier = (d: Dossier) =>
   html`<li class="dossier"><a href="${d.href}"><span class="pictogramme">${icone(
     "folder-simple-fill",
-  )}</span><span class="nom">${d.nom}</span><span class="detail">${d.detail}</span></a>${
+  )}</span><span class="coupe nom">${d.nom}</span><span class="detail">${d.detail}</span></a>${
     d.signal ? html`<span class="statut a_relire">${d.signal}</span>` : ""
   }</li>`;
 
@@ -52,4 +52,4 @@ const pictogramme = (f: Fichier) =>
 export const fichier = (f: Fichier) =>
   html`<li class="document ${f.activite ? "activite" : ""} ${f.classe ?? ""}">${f.avant ?? ""}<a href="${f.href}">${pictogramme(
     f,
-  )}<span class="nom">${f.titre}</span></a>${f.apres ?? ""}</li>`;
+  )}<span class="coupe nom">${f.titre}</span></a>${f.apres ?? ""}</li>`;

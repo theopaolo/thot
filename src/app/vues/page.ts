@@ -16,6 +16,7 @@ import { type Icone, icone } from "../icones.ts";
 const FEUILLES = [
   "base",
   "navigation",
+  "composants",
   "page",
   "documents",
   "lecture",

@@ -21,7 +21,7 @@
   padding: var(--s2) 0;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
 }
 .avancement a {
   margin-left: var(--s3);
@@ -96,7 +96,7 @@ details.reglages-activite {
   font-weight: 700;
 }
 .reglages-activite > summary .discret {
-  font-size: 0.875rem;
+  font-size: var(--t2);
   font-weight: 400;
 }
 .reglages-activite > form {
@@ -105,7 +105,7 @@ details.reglages-activite {
   max-width: 56rem;
   padding-top: var(--s2);
 }
-@media (min-width: 48rem) {
+@media (min-width: 900px) {
   .reglages-activite > form {
     grid-template-columns: 2fr 1fr;
   }
@@ -123,7 +123,7 @@ details.reglages-activite {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--s3);
-  min-height: 36px;
+  min-height: var(--cible-dense);
 }
 .cours-activite > label {
   display: block;
@@ -134,7 +134,7 @@ details.reglages-activite {
   max-width: 24rem;
 }
 .reglages-activite button.lien {
-  min-height: 36px;
+  min-height: var(--cible-dense);
 }
 .question-prof {
   padding-top: var(--s4);
@@ -142,7 +142,7 @@ details.reglages-activite {
 }
 .question-prof h4 {
   margin: var(--s3) 0 var(--s1);
-  font-size: 1rem;
+  font-size: var(--t4);
 }
 .question-prof > .barre {
   margin-top: var(--s3);
@@ -186,7 +186,7 @@ details.reglages-activite {
 }
 .preparation > fieldset > legend {
   margin-bottom: var(--s2);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .preparation fieldset fieldset {
   margin: var(--s3) 0 0;
@@ -212,7 +212,7 @@ details.reglages-activite {
   break-inside: avoid;
 }
 /* L'index de la série reprend le sommaire du lecteur : collé à droite quand il tient, absent sinon. */
-@media (min-width: 75rem) {
+@media (min-width: 1180px) {
   .questions-colonnes {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 16rem;

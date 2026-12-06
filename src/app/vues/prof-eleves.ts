@@ -86,7 +86,7 @@ const liensActifs = (
     <h3 id="liens">Liens actifs</h3>
     ${
       liens.length
-        ? html`<ul class="liens-actifs">${liens.map((l) => {
+        ? html`<ul class="liste-nue liens-actifs">${liens.map((l) => {
             const noms = cat.cours
               .filter((c) => l.cours.includes(c.id))
               .map((c) => nomCours(cat, c))
@@ -138,12 +138,12 @@ const ajoutEleves = (
       }</li>`;
     const pleins = groupes.filter((g) => g.eleves.length);
     const vides = groupes.filter((g) => !g.eleves.length);
-    const listeVides = html`<ul class="cours-eleves">${vides.map(ligne)}</ul>`;
+    const listeVides = html`<ul class="liste-nue cours-eleves">${vides.map(ligne)}</ul>`;
     return html`
     <section class="ajout" aria-labelledby="titre-ajout">
       <h2 id="titre-ajout">Ajouter des élèves</h2>
       <p class="aide">Choisissez ${l.formes.cours.le} qui accueille les élèves.</p>
-      ${pleins.length ? html`<ul class="cours-eleves">${pleins.map(ligne)}</ul>` : ""}
+      ${pleins.length ? html`<ul class="liste-nue cours-eleves">${pleins.map(ligne)}</ul>` : ""}
       ${
         !vides.length
           ? ""

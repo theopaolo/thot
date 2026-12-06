@@ -48,14 +48,14 @@ main.page-chat #erreur-reseau {
 }
 .reponse-note {
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .reponse-note.verifiee {
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
   color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 700;
 }
 .reponse-note.verifiee .icone {
@@ -63,12 +63,12 @@ main.page-chat #erreur-reseau {
 }
 .texte-reponse {
   margin: 0 0 var(--s3);
-  font-size: 1.125rem;
+  font-size: var(--t5);
   line-height: 1.75;
 }
 .texte-reponse h2 {
   margin: var(--s4) 0 var(--s1);
-  font-size: 1.125rem;
+  font-size: var(--t5);
 }
 .texte-reponse :is(ul, ol) {
   margin: 0 0 var(--s3);
@@ -89,15 +89,17 @@ main.page-chat #erreur-reseau {
   background:
     linear-gradient(to right, var(--surface) 30%, transparent) left / 2.5rem 100%,
     linear-gradient(to left, var(--surface) 30%, transparent) right / 2.5rem 100%,
-    linear-gradient(to right, rgb(28 24 21 / 0.14), transparent) left / 0.75rem 100%,
-    linear-gradient(to left, rgb(28 24 21 / 0.14), transparent) right / 0.75rem 100%;
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 14%, transparent), transparent) left /
+      0.75rem 100%,
+    linear-gradient(to left, color-mix(in srgb, var(--ink) 14%, transparent), transparent) right /
+      0.75rem 100%;
   background-color: var(--surface);
   background-repeat: no-repeat;
   background-attachment: local, local, scroll, scroll;
 }
 .tableau-reponse table {
   background: transparent;
-  font-size: 1rem;
+  font-size: var(--t4);
   line-height: 1.5;
 }
 .tableau-reponse tbody tr:last-child :is(th, td) {
@@ -107,7 +109,7 @@ main.page-chat #erreur-reseau {
   max-width: none;
   margin: 0 0 var(--s2);
   color: inherit;
-  font-size: 1rem;
+  font-size: var(--t4);
   font-weight: 700;
 }
 .tableau-reponse tbody td {
@@ -135,7 +137,7 @@ main.page-chat #erreur-reseau {
   min-width: 1.6em;
   min-height: 0;
   padding: 0.05em 0.45em;
-  font-size: 0.875rem;
+  font-size: var(--t2);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   vertical-align: 0.1em;
@@ -161,25 +163,18 @@ main.page-chat #erreur-reseau {
 .provenance {
   margin: var(--s3) 0;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .avis {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 .avis button {
-  font-size: 0.875rem;
+  font-size: var(--t2);
   font-weight: 400;
 }
 .avis button[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
   font-weight: 700;
 }
 .idees-reponse {
@@ -208,7 +203,7 @@ main.page-chat #erreur-reseau {
   column-gap: var(--s4);
 }
 .reponse[sse-connect] .lien {
-  min-height: 44px;
+  min-height: var(--cible);
 }
 .reponse .etape {
   margin: 0;
@@ -287,31 +282,21 @@ form.question-form textarea {
 .liste-conversations {
   display: none;
 }
-.barre-conversation {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
-.liens-conversations {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
 .liens-conversations a {
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
-  min-height: 44px;
+  min-height: var(--cible);
   padding: 0 var(--s2);
   border-radius: var(--radius);
-  font-size: 0.9375rem;
+  font-size: var(--t3);
   font-weight: 700;
   text-decoration: none;
 }
 .liens-conversations a:hover {
   background: var(--surface-tinted);
 }
-@media (min-width: 1400px) {
+@media (min-width: 1280px) {
   .chat {
     grid-template-columns: 16rem minmax(0, 1fr) minmax(24rem, 34%);
   }
@@ -355,11 +340,6 @@ form.question-form textarea {
   border-left-color: var(--ink);
 }
 .conversation-titre {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -379,7 +359,7 @@ form.question-form textarea {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: 1.125rem;
+  font-size: var(--t5);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -389,8 +369,8 @@ form.question-form textarea {
 }
 button.actions-conversation {
   margin-left: auto;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--cible);
+  min-height: var(--cible);
   padding: 0;
   border-color: transparent;
   background: none;
@@ -409,7 +389,7 @@ button.actions-conversation:hover {
   padding-top: var(--s2);
   border-top: 1px solid var(--line);
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: var(--t2);
   overflow-wrap: anywhere;
 }
 .perimetre {
@@ -418,14 +398,14 @@ button.actions-conversation:hover {
   align-items: center;
   gap: 0 var(--s3);
   margin-bottom: var(--s1);
-  font-size: 0.875rem;
+  font-size: var(--t2);
 }
 #perimetre {
   margin: 0;
   overflow-wrap: anywhere;
 }
 .perimetre summary {
-  min-height: 44px;
+  min-height: var(--cible);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -464,11 +444,11 @@ button.actions-conversation:hover {
     white-space: nowrap;
   }
   form.question-form textarea {
-    min-height: 44px;
+    min-height: var(--cible);
     padding-block: var(--s2);
   }
   form.question-form button.principal {
-    width: 44px;
+    width: var(--cible);
     padding: 0;
   }
 }

@@ -178,7 +178,7 @@ const plis = (
   const liste = (g: Groupe, i: number) => {
     // Le cours d'un carnet s'ouvre sur son introduction, d'ordre 0 : elle garde ce numéro.
     const premier = g.liste[0].ordre === 0 ? 0 : 1;
-    return html`<ol class="pli-liste">${g.liste.map((l, k) => {
+    return html`<ol class="liste-nue pli-liste">${g.liste.map((l, k) => {
       const suffixe = vues.has(l.id) ? `-${i}` : "";
       vues.add(l.id);
       return html`<li><label class="pli-case">${caseSource(l, "", suffixe)}</label><span class="rang" aria-hidden="true">${
@@ -228,7 +228,7 @@ export const lignesSources = (
     return html`<ul id="lignes" class="bureau" ${rafraichir}>${lignes.map(carte)}${
       coursId
         ? html`<li class="dossier deposer"><a href="/prof/depot?cours=${coursId}"><span
-            class="pictogramme">${icone("upload-simple")}</span><span class="nom"
+            class="pictogramme">${icone("upload-simple")}</span><span class="coupe nom"
             >Déposer ici</span></a></li>`
         : ""
     }</ul>`;
