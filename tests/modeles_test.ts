@@ -202,9 +202,16 @@ test("juge : OpenRouter préfère Mistral seul, mais l'écarte après un échec 
     };
     await openrouter(config).soutenir("phrase", "citation", "titre");
     await openrouter({ ...config, cleMistral: "test" }).soutenir("phrase", "citation", "titre");
+    await openrouter({
+      ...config,
+      cleMistral: "test",
+      soutienMistral: "",
+      effortSoutien: "none",
+    }).soutenir("phrase", "citation", "titre");
     assertEquals(fournisseurs, [
       { require_parameters: true, zdr: true, data_collection: "deny", order: ["Mistral"] },
       { require_parameters: true, zdr: true, data_collection: "deny", ignore: ["Mistral"] },
+      { require_parameters: true, zdr: true, data_collection: "deny" },
     ]);
   } finally {
     globalThis.fetch = fetch;

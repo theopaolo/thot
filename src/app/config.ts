@@ -49,20 +49,19 @@ export const config = {
   proxies,
   port: Number(env("THOT_PORT", "8000")),
   retentionJours: Number(env("THOT_RETENTION_JOURS", "90")),
-  // Seuil calibré sur le corpus pilote: mesures/thot-real/resultats_abstention.json,
-  // qwen3-reranker-8b, AUC 0,952. Tout changement de modèle ou de corpus le rend obsolète.
-  seuil: Number(env("THOT_SEUIL_ABSTENTION", "0.023")),
+  // Seuil calibré sur le corpus pilote: cohere/rerank-4-pro (UE ZDR), AUC 0,975.
+  // Tout changement de modèle ou de corpus le rend obsolète.
+  seuil: Number(env("THOT_SEUIL_ABSTENTION", "0.5")),
   modeles: {
     cle: fournisseurs.openrouter.autorise ? process.env["OPENROUTER_API_KEY"] : undefined,
     url: env("THOT_OPENROUTER_URL", "https://openrouter.ai/api/v1"),
-    legende: env("THOT_MODELE_LEGENDE", "google/gemma-4-26b-a4b-it"),
-    reclasseur: env("THOT_MODELE_RECLASSEUR", "qwen/qwen3-reranker-8b"),
-    generation: env("THOT_MODELE_GENERATION", "deepseek/deepseek-v4.1-flash"),
-    soutien: env("THOT_MODELE_SOUTIEN", "z-ai/glm-5.3"),
+    legende: env("THOT_MODELE_LEGENDE", "deepseek/deepseek-v4.1-flash-1017"),
+    reclasseur: env("THOT_MODELE_RECLASSEUR", "cohere/rerank-4-pro"),
+    generation: env("THOT_MODELE_GENERATION", "deepseek/deepseek-v4.1-flash-1017"),
+    soutien: env("THOT_MODELE_SOUTIEN", "deepseek/deepseek-v4.1-flash-1017"),
+    effortSoutien: env("THOT_EFFORT_SOUTIEN", "none"),
     cleMistral: fournisseurs.mistral.autorise ? process.env["MISTRAL_API_KEY"] : undefined,
-    soutienMistral: env("THOT_MODELE_SOUTIEN_MISTRAL", "zai-glm-5-3"),
-    // DeepSeek V4.1 Flash sans raisonnement: 1,7 s de médiane et des citations plus fidèles
-    // que gpt-oss-120b (tasks/ensuite/mod-101.md).
+    soutienMistral: env("THOT_MODELE_SOUTIEN_MISTRAL", ""),
     effort: env("THOT_EFFORT_GENERATION", "none"),
   },
 };

@@ -52,11 +52,13 @@ export type ConfigModeles = {
   reclasseur: string;
   generation: string;
   soutien: string;
-  /** clé de l'API Mistral: le juge y passe d'abord quand elle est là */
+  /** clé de l'API Mistral: le juge y passe d'abord quand elle et `soutienMistral` sont renseignées */
   cleMistral?: string;
-  soutienMistral: string;
+  soutienMistral?: string;
   /** effort de réflexion du générateur (`none`, `low`, `medium`, `high`). Absent: celui du fournisseur. */
   effort?: string;
+  /** effort de réflexion du juge de soutien (`none`, `low`, `medium`, `high`). Absent: `low`. */
+  effortSoutien?: string;
 };
 
 // Les consignes d'arts appliqués sont celles que mesurent `evaluation/resultats/ml4-*` (leur
@@ -415,9 +417,10 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
           content: `Titre : ${titre}\nPassage : « ${citation} »\nPhrase : « ${texte} »`,
         },
       ];
-      // Voie directe: GLM 5.3 chez Mistral, en UE. Une erreur, un 429 ou plus de 2,5 s passent
-      // la main à OpenRouter.
-      if (config.cleMistral) {
+      const effortSoutien = config.effortSoutien ?? "low";
+      // Voie directe Mistral (UE) quand la clé et le modèle Mistral sont configurés.
+      // Une erreur, un 429 ou plus de 2,5 s passent la main à OpenRouter.
+      if (config.cleMistral && config.soutienMistral) {
         try {
           const r = await fetch("https://api.mistral.ai/v1/chat/completions", {
             method: "POST",
@@ -431,7 +434,7 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
               temperature: 0,
               top_p: 1,
               max_tokens: 3000,
-              reasoning_effort: "low",
+              reasoning_effort: effortSoutien,
               logprobs: true,
               top_logprobs: 10,
             }),
@@ -453,21 +456,20 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
           model: config.soutien,
           messages,
           temperature: 0,
-          // Le juge raisonne brièvement, puis ses logprobs portent sur le premier jeton de la
-          // réponse. Le budget couvre le raisonnement.
           max_tokens: 3000,
-          reasoning: { effort: "low" },
+          reasoning: { effort: effortSoutien },
           logprobs: true,
           top_logprobs: 10,
           // Sans `require_parameters`, un hébergeur sans logprobs répond quand même, sans elles.
-          // Mistral sert GLM 5.3 en UE: 316 ms de médiane contre 1 s chez Modal, que `throughput`
-          // choisissait. En relève d'un appel direct à Mistral qui vient d'échouer ou de dépasser
-          // 2,5 s, OpenRouter écarte Mistral pour joindre un autre hébergeur dans le délai restant.
           provider: {
             require_parameters: true,
             zdr: true,
             data_collection: "deny",
-            ...(config.cleMistral ? { ignore: ["Mistral"] } : { order: ["Mistral"] }),
+            ...(config.soutienMistral
+              ? config.cleMistral
+                ? { ignore: ["Mistral"] }
+                : { order: ["Mistral"] }
+              : {}),
           },
         },
         false,
