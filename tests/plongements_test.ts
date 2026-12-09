@@ -383,6 +383,8 @@ test("imagesProches et vue « Visuellement proche » respectent strictement les 
       certifier: false,
       vecteur: [0.99, 0.14, 0],
     });
+    // La même image déposée dans une autre source visible : une copie, pas une œuvre proche.
+    await deposerImage(db, "Copie De La Reference", PNG, { coursId: coursA, vecteur: [1, 0, 0] });
     // Vecteur supplémentaire déjà enregistré via enregistrerPlongement.
     enregistrerPlongement(db, privee.imageId, "faux-embed", normaliserL2([0.99, 0.14, 0]));
 

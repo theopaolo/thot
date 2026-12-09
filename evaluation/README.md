@@ -317,3 +317,17 @@ En recherche texte → image seule (sans FTS5 ni reclasseur), `google/gemini-emb
 85,7 % / 0,821 pour `cohere/embed-v4`). Les deux modèles laissent les 15 pièges et les 20 questions
 répondables inchangés au seuil 0,5 (5 pièges au-dessus du seuil, 0 faux refus). Le choix et ses
 conséquences sont consignés dans [ADR 0012](../docs/decisions/0012-plongements-images-multimodaux.md).
+
+### Seuil de « Visuellement proche »
+
+Le seuil se mesure sur les vecteurs du banc, image contre image, avec la séquence de la source
+(Art Nouveau, Arts and Crafts, avant-gardes) comme indice de parenté. Avec
+`google/gemini-embedding-2`, deux images quelconques du corpus ont déjà une similarité de 0,45 à
+0,77 (p50 0,62). Entre 0,60 et 0,65, 34 % des paires partagent leur séquence, autant qu'au hasard.
+La part monte à 72 % entre 0,70 et 0,75, puis à 86 % entre 0,75 et 0,80. Au seuil de 0,70, 155
+pages sur 181 gardent leurs quatre vignettes et 10 n'en ont aucune. Les vecteurs de
+`cohere/embed-v4` suivent une autre échelle : le même seuil viderait 109 pages. Un changement de
+modèle demande donc une nouvelle mesure, dans `SEUIL_PROCHE` de `src/core/plongements.ts`.
+
+Le banc contient trois images déposées deux fois, sous deux séquences, avec les mêmes octets
+(similarité 1,000). Le bloc les écarte par leur checksum.

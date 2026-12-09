@@ -9,8 +9,11 @@ export type ImageProche = {
   similarite: number;
 };
 
-/** Similarité en dessous de laquelle une image n'est pas « visuellement proche ». */
-const SEUIL_PROCHE = 0.2;
+/**
+ * Similarité sous laquelle une image n'est pas « visuellement proche », par modèle. Chaque modèle a
+ * son échelle : voir `evaluation/README.md`. Un modèle sans seuil mesuré garde le classement seul.
+ */
+const SEUIL_PROCHE: Record<string, number> = { "google/gemini-embedding-2": 0.7 };
 
 /** Normalise un vecteur en norme L2 unitaire. Lève si vide, non fini ou nul. */
 export function normaliserL2(valeurs: ArrayLike<number>): Float32Array {
@@ -76,19 +79,20 @@ function classer(
   cible: Float32Array,
   modele: string,
   filtre: FiltreSql,
-  exclue = "",
+  /** checksum des images à écarter */
+  exclu = "",
 ): ImageProche[] {
   const lignes = db
     .prepare(
       `SELECT p.image_id, i.source_id, s.titre, i.section, p.vecteur ${DEPUIS}
        WHERE p.modele = $plongement_modele AND p.dimensions = $plongement_dim
-         AND p.image_id != $plongement_exclue AND ${filtre.sql}`,
+         AND i.checksum != $plongement_exclu AND ${filtre.sql}`,
     )
     .all({
       ...filtre.params,
       plongement_modele: modele,
       plongement_dim: cible.length,
-      plongement_exclue: exclue,
+      plongement_exclu: exclu,
     }) as (Omit<ImageProche, "similarite"> & { vecteur: Uint8Array })[];
   return lignes
     .map(({ vecteur, ...l }) => ({
@@ -108,8 +112,9 @@ export const chercherImagesParVecteur = (
 ) => classer(db, vecteur, modele, filtre).slice(0, limite);
 
 /**
- * Une image par autre source du périmètre, des plus proches de `imageId` aux moins proches. Rend
- * vide si `imageId` elle-même est hors périmètre ou n'a pas de vecteur de `modele`.
+ * Une image par autre source du périmètre, des plus proches de `imageId` aux moins proches. Une
+ * copie de l'image, déposée dans une autre source, n'apprend rien : elle est écartée. Rend vide si
+ * `imageId` elle-même est hors périmètre ou n'a pas de vecteur de `modele`.
  */
 export function imagesProches(
   db: DatabaseSync,
@@ -120,15 +125,16 @@ export function imagesProches(
 ): ImageProche[] {
   const origine = db
     .prepare(
-      `SELECT i.source_id, p.vecteur ${DEPUIS}
+      `SELECT i.source_id, i.checksum, p.vecteur ${DEPUIS}
        WHERE p.image_id = $plongement_image AND p.modele = $plongement_modele AND ${filtre.sql}`,
     )
     .get({ ...filtre.params, plongement_image: imageId, plongement_modele: modele }) as
-    | { source_id: string; vecteur: Uint8Array }
+    | { source_id: string; checksum: string; vecteur: Uint8Array }
     | undefined;
   if (!origine) return [];
+  const seuil = SEUIL_PROCHE[modele] ?? -1;
   const vues = new Set([origine.source_id]);
-  return classer(db, decoderVecteur(origine.vecteur), modele, filtre, imageId)
-    .filter((c) => c.similarite >= SEUIL_PROCHE && !vues.has(c.source_id) && vues.add(c.source_id))
+  return classer(db, decoderVecteur(origine.vecteur), modele, filtre, origine.checksum)
+    .filter((c) => c.similarite >= seuil && !vues.has(c.source_id) && vues.add(c.source_id))
     .slice(0, limite);
 }
