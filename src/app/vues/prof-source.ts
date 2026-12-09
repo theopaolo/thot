@@ -5,9 +5,10 @@ import type { Affiliation, Catalogue } from "../domaines.ts";
 import type { imagesEnAttente } from "../ingestion.ts";
 import type { Champ, Profil } from "../../core/profils.ts";
 import type { Libelles } from "../instance.ts";
+import type { ImageProche } from "../../core/plongements.ts";
 import * as Champs from "./champs-source.ts";
 import { texteDocument } from "./document.ts";
-import { avertissements, champ, jour, lecteurs } from "./commun.ts";
+import { avertissements, champ, jour, lecteurs, visuellementProche } from "./commun.ts";
 import { ETATS_JOB, JOBS_ACTIFS, STATUTS } from "./prof-lignes.ts";
 
 export type Detail = {
@@ -39,6 +40,8 @@ export type Detail = {
     | { etat: string; erreur: string | null; avertissements: string[]; publier_auto?: number }
     | undefined;
   images: ImageVue[];
+  /** ressources visuellement proches accessibles au lecteur */
+  proches?: ImageProche[];
   /** blocs de la révision servie */
   blocs: Bloc[];
   /** une extraction plus récente, dont le texte ou les images ont changé */
@@ -243,7 +246,7 @@ export const detailSource = (d: Detail) => {
         )}
       `
         : ""
-    }
+    }${visuellementProche(d.proches, "/prof/sources")}
     <h2>${d.attente && !memeTexte ? "Texte actuel" : "Texte extrait"}</h2>
     <div class="document">${texteDocument(d.blocs)}</div>
     </div>

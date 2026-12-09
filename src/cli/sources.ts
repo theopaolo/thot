@@ -3,11 +3,13 @@ import { opendir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { decoder, pageVide, rubriquesSommaire } from "../core/html.ts";
 import { lireFrontMatter } from "../core/markdown.ts";
+import { enregistrerPlongement } from "../core/plongements.ts";
 import { lireInstance } from "../app/instance.ts";
 import { contenu } from "../app/config.ts";
 import { type Db, maintenant, transaction } from "../app/db.ts";
 import { controlerFichier, deposer, nomSur, sha256, valider } from "../app/depot.ts";
 import {
+  cheminImage,
   indexer,
   reextraire,
   revendiquer,
@@ -330,6 +332,42 @@ export const sources: Record<string, Commande> = {
   "legendes-importer": {
     aide: "  legendes-importer <legendes.json>         reprend des légendes déjà générées (banc d'essai)",
     lancer: (db, _, argv) => importerLegendes(db, lire(argv, {}).positionals[0]),
+  },
+  "plonger-images": {
+    aide: "  plonger-images [--source=<id>]             vectorise les images servies qui n'ont pas de plongement du modèle actif",
+    async lancer(db, modeles, argv) {
+      const { source } = lire(argv, { source: texte }).values;
+      const p = modeles.plongement;
+      if (!p)
+        throw new Error("THOT_MODELE_PLONGEMENT_IMAGE est vide : plongements d'images inactifs.");
+      const images = db
+        .prepare(
+          `SELECT i.id, i.source_id, i.revision, i.fichier, i.mime FROM images i
+           LEFT JOIN plongements_images p ON p.image_id = i.id AND p.modele = ?
+           WHERE p.image_id IS NULL AND (? IS NULL OR i.source_id = ?)
+           ORDER BY i.rowid`,
+        )
+        .all(p.modele, source ?? null, source ?? null) as {
+        id: string;
+        source_id: string;
+        revision: number;
+        fichier: string;
+        mime: string;
+      }[];
+      const echecs: { id: string; erreur: unknown }[] = [];
+      for (const [n, img] of images.entries()) {
+        try {
+          const octets = await readFile(cheminImage(img.source_id, img));
+          const vecteur = await p.image(octets, img.mime, undefined, img.source_id);
+          enregistrerPlongement(db, img.id, p.modele, vecteur);
+        } catch (erreur) {
+          echecs.push({ id: img.id, erreur });
+        }
+        if ((n + 1) % 20 === 0) console.log(`${n + 1}/${images.length} images traitées`);
+      }
+      console.log(`${images.length - echecs.length} image(s) vectorisée(s) avec ${p.modele}.`);
+      signalerEchecs(db, echecs);
+    },
   },
   certifier: {
     aide: `  certifier <source_id...> | --tout [--par=nom]

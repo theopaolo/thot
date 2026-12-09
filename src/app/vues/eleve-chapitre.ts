@@ -2,6 +2,8 @@ import { html } from "hono/html";
 import { icone } from "../icones.ts";
 import type { Profil } from "../../core/profils.ts";
 import type { Libelles } from "../instance.ts";
+import type { ImageProche } from "../../core/plongements.ts";
+import { visuellementProche } from "./commun.ts";
 import {
   cleEnvoi,
   fermer,
@@ -27,6 +29,7 @@ export type Apercu = {
   credit: string | null;
   images: number;
   extrait: string;
+  proches?: ImageProche[];
 };
 
 export const lecteur = (d: Apercu | undefined, l: Libelles) =>
@@ -57,6 +60,7 @@ export const lecteur = (d: Apercu | undefined, l: Libelles) =>
           ${cartel(d, l)}
           ${d.images > 1 ? html`<p class="discret">${d.images} images dans le document.</p>` : ""}
           ${d.extrait ? html`<p class="extrait">${d.extrait}</p>` : ""}
+          ${visuellementProche(d.proches, "/eleve/sources", true)}
         </div>
         <div class="feuille-pied">
           <a class="bouton principal" href="/eleve/sources/${d.id}">${icone(

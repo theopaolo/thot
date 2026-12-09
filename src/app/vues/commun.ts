@@ -3,6 +3,7 @@ import { AUDIENCES } from "../depot.ts";
 import { icone } from "../icones.ts";
 import { type Catalogue, type Scope, idsMatieres } from "../domaines.ts";
 import type { Libelles } from "../instance.ts";
+import type { ImageProche } from "../../core/plongements.ts";
 import { PROFILS } from "../../core/profils.ts";
 
 type Option = { value: string; label: string };
@@ -103,6 +104,22 @@ export const lecteurs = (audience = "eleves", reponses = true, titre = true) =>
         s'en sert pour répondre</label>
     </fieldset>
   `;
+
+/** Les vignettes « Visuellement proche », liées à `${base}/${source_id}`. `compact` : un aperçu. */
+export const visuellementProche = (proches: ImageProche[] = [], base: string, compact = false) =>
+  proches.length
+    ? html`<section class="visuellement-proche" aria-label="Visuellement proche">
+        ${compact ? html`<h3>Visuellement proche</h3>` : html`<h2>Visuellement proche</h2>`}
+        <div class="tuiles${compact ? " tuiles-compactes" : ""}">
+          ${proches.map(
+            (p) => html`<a class="tuile" href="${base}/${p.source_id}">
+              <span class="passe-partout"><img src="/media/${p.image_id}" alt="" loading="lazy" /></span>
+              <span class="coupe tuile-titre">${p.titre}</span>
+            </a>`,
+          )}
+        </div>
+      </section>`
+    : "";
 
 export const nombre = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 

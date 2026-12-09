@@ -24,6 +24,7 @@ import { libelles } from "../instance.ts";
 import {
   affiliationsSource,
   imagesSource,
+  imagesVisuellementProches,
   sourceLisible,
   travailSource,
 } from "../sources-lecture.ts";
@@ -46,6 +47,7 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
       /* pas encore extrait */
     }
     const attente = revisionEnAttente(db, id);
+    const images = imagesSource(db, id);
     return {
       attente: attente && {
         ...attente,
@@ -62,7 +64,10 @@ export function routesProfSource(app: Hono<Env>, w: Web) {
       informations: Domaines.champsMatiere(db, source.matiere_id, source.profil ?? "general"),
       libelles: libelles(db),
       job: job && { ...job, avertissements: JSON.parse(job.avertissements) },
-      images: imagesSource(db, id),
+      images,
+      proches: images[0]
+        ? imagesVisuellementProches(db, images[0].id, lecteur(compte), { certifiees: false })
+        : [],
       blocs,
     };
   };

@@ -7,6 +7,7 @@ import { config } from "../config.ts";
 import { imagesLues, lireDocument } from "../ingestion.ts";
 import {
   coursDeLecture,
+  imagesVisuellementProches,
   nombreARelire,
   rattachementsVisibles,
   sourcesDuCours,
@@ -313,6 +314,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
       credit: images[0]?.credit ?? null,
       images: images.length,
       extrait,
+      proches: images[0] ? imagesVisuellementProches(db, images[0].id, l, { limite: 3 }) : [],
     };
   };
   app.get("/eleve/documents/:id/apercu", (c) => {
@@ -352,6 +354,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
           : cours
             ? sourcesDuCours(db, lu(c), cours.id)
             : [];
+    const proches = images[0] ? imagesVisuellementProches(db, images[0].id, lu(c)) : [];
     return c.html(
       rendre(
         c,
@@ -371,6 +374,7 @@ export function routesEleve(app: Hono<Env>, w: Web) {
             Activites.activitesEleve(db, c.get("compte")).filter((a) => Activites.couvre(a, s.id)),
           ),
           cours,
+          proches,
         ),
         "lecture",
       ),

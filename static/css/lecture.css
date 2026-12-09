@@ -118,6 +118,20 @@ button.idee {
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   gap: var(--s4) var(--s3);
 }
+.tuiles-compactes {
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--s3) var(--s2);
+}
+.visuellement-proche {
+  margin-block: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.visuellement-proche h2,
+.visuellement-proche h3 {
+  margin-top: 0;
+  margin-bottom: var(--s3);
+}
 .tuile {
   display: flex;
   flex-direction: column;

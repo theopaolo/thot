@@ -183,7 +183,7 @@ que les images se certifie comme une autre : la source sert alors un nouveau num
 et une activité qui citait l'ancien devient à revoir, bien que ses passages s'y retrouvent.
 
 Une image se reconnaît à ses octets : tant qu'une extraction la rend, elle garde son identifiant,
-sa légende et sa relecture, même à une autre place. Une image répétée dans un document entre donc
+sa légende, sa relecture et son plongement, même à une autre place. Une image répétée dans un document entre donc
 une fois. Le numéro d'un identifiant vient d'un compteur de la source (`sources.images_numero`)
 qui ne redescend pas : l'identifiant d'une image retirée ne désigne pas une autre image.
 `thot reextraire` ne lit pas les images : certifier sa révision laisse celles de la source telles
@@ -413,8 +413,8 @@ d'auteur, une erreur ou une demande RGPD. Tout enseignant peut supprimer une sou
 `thot supprimer source` passent par `supprimerSource()` dans `src/app/ingestion/sources.ts`.
 
 Une transaction retire la ligne de la source et tout ce qui en dérive : révisions, chunks et index
-plein texte, images et légendes, rattachements, suggestions, travail d'ingestion et légendes en
-cache. Le dossier `data/content/{source}/` part ensuite. Une réponse conservée perd les
+plein texte, images, légendes et plongements (`ON DELETE CASCADE`), rattachements, suggestions,
+travail d'ingestion et entrées en cache (`source_id`). Le dossier `data/content/{source}/` part ensuite. Une réponse conservée perd les
 affirmations qui citent la source. Sans affirmation, elle devient indisponible avec « Une source
 citée a été supprimée. », et l'élève peut la relancer. Une réponse à plusieurs sources garde les
 autres affirmations, chacune avec sa citation, en un paragraphe, et dit qu'une partie a été
@@ -771,6 +771,16 @@ recherche sans résultat, ou un refus du générateur, donne alors `failed` : un
 « Et pourquoi ? » n'a aucun mot à chercher, et son échec ne dit rien du cours. La page de recherche
 de l'élève suit la même règle : après une traduction en panne, elle dit que la recherche est
 incomplète et propose de réessayer, au lieu d'annoncer que rien ne ressemble à la demande.
+
+Quand `THOT_MODELE_PLONGEMENT_IMAGE` est renseigné ([ADR 0012](decisions/0012-plongements-images-multimodaux.md)),
+le worker calcule le plongement de chaque image à côté de sa légende. Une image d'une version à
+relire garde le sien dans l'inventaire de la version et le reçoit quand un enseignant la
+certifie. Une panne laisse l'image sans plongement, trouvable par sa légende. Si le périmètre de
+la question contient des images vectorisées, `chercher()` ajoute aux candidats FTS5 le chunk qui
+porte chacune des 8 images les plus proches, avant l'unique appel au reclasseur. Le plongement
+de la question n'est jamais mis en cache. Une panne ou un délai dépassé (2 s) laisse FTS5 seul
+et se note au journal sous `plongement_indisponible`. Les pages de ressource et d'aperçu
+proposent « Visuellement proche » à partir des mêmes vecteurs, filtrés par les droits du lecteur.
 
 L'affirmation reste l'unité de preuve. Le profil général peut ranger les affirmations d'une
 réponse en blocs : paragraphe, liste, étapes ou tableau. Un bloc ne désigne que des affirmations

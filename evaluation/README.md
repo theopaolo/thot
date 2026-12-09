@@ -298,3 +298,22 @@ de la justesse des réponses. Les dépassements du délai du juge sont comptés 
 suggestions portent sur un seul passage par source pour une comparaison à entrées égales.
 Les reformulations sont testées seules, sans mesurer la recherche qui suit. Les sondes
 interrompues sont signalées comme telles et ne valent pas un passage complet.
+
+## Plongements multimodaux d'images
+
+Sur le corpus pilote figé (181 images avec légendes `deepseek/deepseek-v4.1-flash-1017`,
+59 requêtes de `queries_real.json`, 20 questions et 15 pièges de `queries_generation.json`,
+reclasseur `cohere/rerank-4-pro` au seuil 0,5 sur `eu.openrouter.ai` en ZDR), l'ajout des
+8 images les plus proches avant l'unique passage du reclasseur donne :
+
+| Configuration | Tous (59) succès@5 / MRR | Famille E (14) | Famille F (14) | Échecs (59) | AUC pièges | Latence requête p50 / p95 |
+| --- | --- | --- | --- | --- | ---: | --- |
+| Baseline (FTS5 → rerank) | 94,9 % / 0,869 | 100 % / 0,952 | 78,6 % / 0,675 | F02, F03, F06 | 0,973 | — |
+| `cohere/embed-v4` hybride | 98,3 % / 0,903 | 100 % / 0,952 | 92,9 % / 0,818 | F02 | 0,975 | 266 / 641 ms |
+| `google/gemini-embedding-2` hybride | 100,0 % / 0,921 | 100 % / 0,952 | 100,0 % / 0,895 | aucun | 0,975 | 248 / 309 ms |
+
+En recherche texte → image seule (sans FTS5 ni reclasseur), `google/gemini-embedding-2` atteint
+100 % / 0,964 sur la famille E et 92,9 % / 0,821 sur la famille F (contre 85,7 % / 0,810 et
+85,7 % / 0,821 pour `cohere/embed-v4`). Les deux modèles laissent les 15 pièges et les 20 questions
+répondables inchangés au seuil 0,5 (5 pièges au-dessus du seuil, 0 faux refus). Le choix et ses
+conséquences sont consignés dans [ADR 0012](../docs/decisions/0012-plongements-images-multimodaux.md).

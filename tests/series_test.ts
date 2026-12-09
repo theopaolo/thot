@@ -137,6 +137,7 @@ test("migration 0026 : un exercice devient une série d'une question, sa tentati
       "0033_cache_source.sql",
       "0034_sans_school_id.sql",
       "0035_publication_auto.sql",
+      "0036_plongements_images.sql",
     ]);
     const a = db.prepare("SELECT contenu, titre FROM activites").get()!;
     assertEquals(JSON.parse(a.contenu as string), {

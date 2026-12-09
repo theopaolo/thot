@@ -1,4 +1,5 @@
 import { setTimeout as attendre } from "node:timers/promises";
+import { normaliserL2 } from "./plongements.ts";
 import type { Profil } from "./profils.ts";
 
 /** Une panne de fournisseur. Elle ne doit jamais se lire comme un refus hors corpus. */
@@ -38,6 +39,19 @@ export interface Modeles {
     signal?: AbortSignal,
     profil?: Profil,
   ): Promise<{ probabilite: number; modele: string }>;
+  /** Plongements multimodaux, absents si `THOT_MODELE_PLONGEMENT_IMAGE` est vide. */
+  readonly plongement?: {
+    modele: string;
+    /** vecteur normalisé L2 de l'image, mis en cache avec `sourceId` */
+    image(
+      image: Uint8Array,
+      mime: string,
+      signal?: AbortSignal,
+      sourceId?: string,
+    ): Promise<Float32Array>;
+    /** vecteur normalisé L2 d'une question, jamais mis en cache */
+    texte(texte: string, signal?: AbortSignal): Promise<Float32Array>;
+  };
 }
 
 export type Cache = {
@@ -49,6 +63,8 @@ export type ConfigModeles = {
   cle?: string;
   url?: string;
   legende: string;
+  /** Modèle multimodal pour les plongements d'images. Vide ou absent : inactif. */
+  plongementImage?: string;
   reclasseur: string;
   generation: string;
   soutien: string;
@@ -214,7 +230,40 @@ export const cleLegende = (
       JSON.stringify(corpsChat(modele, messagesLegende(image, mime, profil), 400, false)),
   );
 
+const corpsPlongement = (
+  modele: string,
+  input: unknown,
+  inputType: "search_document" | "search_query",
+) => ({
+  model: modele,
+  input,
+  input_type: inputType,
+  provider: { zdr: true, data_collection: "deny" },
+});
+
+const entreeImagePlongement = (image: Uint8Array, mime: string) => [
+  { content: [{ type: "image_url", image_url: { url: `data:${mime};base64,${base64(image)}` } }] },
+];
+
+/** Clé de cache du plongement de ces octets : empreinte de la requête que `plongerImage` envoie. */
+export const clePlongementImage = (modele: string, image: Uint8Array, mime: string) =>
+  empreinte(
+    "/embeddings" +
+      JSON.stringify(
+        corpsPlongement(modele, entreeImagePlongement(image, mime), "search_document"),
+      ),
+  );
+
+function lireVecteur(json: any): Float32Array {
+  try {
+    return normaliserL2(json?.data?.[0]?.embedding);
+  } catch {
+    throw new PanneModele("Plongement du fournisseur invalide.", "MODEL_INVALID_RESPONSE");
+  }
+}
+
 export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
+  const plongement = config.plongementImage;
   async function post(
     chemin: string,
     corps: unknown,
@@ -486,5 +535,30 @@ export function openrouter(config: ConfigModeles, cache?: Cache): Modeles {
       }
       return { probabilite, modele: config.soutien };
     },
+
+    plongement: plongement
+      ? {
+          modele: plongement,
+          image: async (image, mime, signal, sourceId) =>
+            lireVecteur(
+              await post(
+                "/embeddings",
+                corpsPlongement(plongement, entreeImagePlongement(image, mime), "search_document"),
+                true,
+                signal,
+                sourceId,
+              ),
+            ),
+          texte: async (texte, signal) =>
+            lireVecteur(
+              await post(
+                "/embeddings",
+                corpsPlongement(plongement, texte, "search_query"),
+                false,
+                signal,
+              ),
+            ),
+        }
+      : undefined,
   };
 }

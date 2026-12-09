@@ -1,5 +1,6 @@
 import { readFileSync, rmSync } from "node:fs";
 import { FILTRE_ACCES, type Lecteur, parametresAcces } from "../acces.ts";
+import { enregistrerPlongement } from "../../core/plongements.ts";
 import type { Db } from "../db.ts";
 import { dossierRevision, revisionEnAttente } from "./revisions.ts";
 
@@ -23,7 +24,7 @@ export const sourceDeLImage = (db: Db, imageId: string) =>
 
 /**
  * Une image d'une extraction, à sa place dans le document. `legende` et `modele` : la légende
- * proposée pour une image que la source ne sert pas encore.
+ * proposée pour une image que la source ne sert pas encore. `plongement` : son vecteur normalisé.
  */
 export type ImageRevision = {
   checksum: string;
@@ -32,6 +33,7 @@ export type ImageRevision = {
   section: string | null;
   legende?: string;
   modele?: string;
+  plongement?: { modele: string; vecteur: number[] };
 };
 
 /** Le fichier d'une image servie, dans le dossier de la révision qui l'a apportée. */
@@ -80,10 +82,10 @@ export function imageEnAttente(db: Db, sourceId: string, n: number, fichier: str
 
 /**
  * Fait des images de la révision `n` celles que la source sert. Une image suit ses octets : celle
- * que la source servait déjà garde son identifiant, sa légende et sa relecture, et prend sa
- * nouvelle place. Les autres entrent avec la légende proposée. Celles que la révision n'a plus
- * sortent, et leurs fichiers sont rendus pour être effacés une fois la transaction validée.
- * Sans transaction.
+ * que la source servait déjà garde son identifiant, sa légende, sa relecture et son plongement, et
+ * prend sa nouvelle place. Les autres entrent avec la légende et le plongement proposés. Celles que
+ * la révision n'a plus sortent avec leur plongement, et leurs fichiers sont rendus pour être
+ * effacés une fois la transaction validée. Sans transaction.
  */
 export function servirImages(db: Db, sourceId: string, n: number, images: ImageRevision[]) {
   // Le compteur de la source ne redescend pas : le numéro d'une image retirée ne revient à aucune
@@ -105,8 +107,9 @@ export function servirImages(db: Db, sourceId: string, n: number, images: ImageR
   );
   for (const [position, i] of images.entries()) {
     if (garder.run(position, i.section, sourceId, i.checksum).changes) continue;
+    const id = `${sourceId}-${numero++}`;
     ajouter.run(
-      `${sourceId}-${numero++}`,
+      id,
       sourceId,
       n,
       position,
@@ -118,6 +121,10 @@ export function servirImages(db: Db, sourceId: string, n: number, images: ImageR
       i.legende ? "generated" : null,
       i.modele ?? null,
     );
+    if (i.plongement) {
+      const { modele, vecteur } = i.plongement;
+      enregistrerPlongement(db, id, modele, Float32Array.from(vecteur));
+    }
   }
   db.prepare("UPDATE sources SET images_numero = ? WHERE id = ?").run(numero, sourceId);
   return (

@@ -4,7 +4,9 @@ import { estAnglais } from "../../core/recherche.ts";
 import { icone } from "../icones.ts";
 import type { Champ, Profil } from "../../core/profils.ts";
 import type { Libelles } from "../instance.ts";
+import type { ImageProche } from "../../core/plongements.ts";
 import { sections, texteDocument } from "./document.ts";
+import { visuellementProche } from "./commun.ts";
 import { cleEnvoi, lienTheme, nomChapitre } from "./eleve-commun.ts";
 import { type ActiviteListee, ligneActivite } from "./eleve-ressources.ts";
 
@@ -81,6 +83,8 @@ export const lectureSource = (
   activites: ActiviteListee[] = [],
   /** le cours d'une ressource sans thème : il titre la liste des voisines */
   cours?: { id: string; nom: string },
+  /** ressources visuellement proches accessibles au lecteur */
+  proches: ImageProche[] = [],
 ) => {
   const texte = blocs.filter((b, n) => !(n === 0 && b.texte === s.titre));
   const plan = sections(texte, s.titre);
@@ -165,6 +169,7 @@ export const lectureSource = (
         `,
       )} ${texteDocument(texte, marque, 2, s.titre)}
       <div data-fin-lecture="/eleve/sources/${s.id}/lu"></div>
+      ${visuellementProche(proches, "/eleve/sources")}
       ${
         activites.length
           ? html`<section aria-labelledby="s-entrainer">

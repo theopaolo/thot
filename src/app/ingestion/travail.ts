@@ -6,6 +6,7 @@ import type { Modeles } from "../../core/modeles.ts";
 import { extraireOfficeIsole } from "../../core/ooxml-processus.ts";
 import { extrairePdf } from "../../core/pdf.ts";
 import type { Note } from "../../core/pptx.ts";
+import { enregistrerPlongement } from "../../core/plongements.ts";
 import { estAnglais } from "../../core/recherche.ts";
 import { contenu } from "../config.ts";
 import { type Db, maintenant, transaction } from "../db.ts";
@@ -270,6 +271,57 @@ export async function traiter(db: Db, job: Job, modeles: Modeles, signal?: Abort
       }
       tenir();
       img.garder(legende.texte, legende.modele);
+    }
+    // Le plongement d'une image suit le même chemin que sa légende. Une panne ne fait qu'un
+    // message au journal : l'image reste trouvable par sa légende, et `thot plonger-images` la
+    // rattrape.
+    const p = modeles.plongement;
+    const aPlonger: { chemin: string; mime: string; garder(v: Float32Array): void }[] = !p
+      ? []
+      : attente
+        ? images
+            .filter((i) => !servies.has(i.checksum))
+            .map((i) => ({
+              chemin: `${dossier}/assets/${i.fichier}`,
+              mime: i.mime,
+              garder: (v) => void (i.plongement = { modele: p.modele, vecteur: [...v] }),
+            }))
+        : (
+            db
+              .prepare(
+                `SELECT i.id, i.revision, i.fichier, i.mime FROM images i
+                 LEFT JOIN plongements_images p ON p.image_id = i.id AND p.modele = ?
+                 WHERE i.source_id = ? AND p.image_id IS NULL
+                 ORDER BY i.position`,
+              )
+              .all(p.modele, s.id) as {
+              id: string;
+              revision: number;
+              fichier: string;
+              mime: string;
+            }[]
+          ).map((i) => ({
+            chemin: cheminImage(s.id, i),
+            mime: i.mime,
+            garder: (v) => enregistrerPlongement(db, i.id, p.modele, v),
+          }));
+    for (const img of aPlonger.slice(0, MAX_LEGENDES)) {
+      tenir();
+      let vecteur;
+      try {
+        vecteur = await p!.image(
+          await readFile(img.chemin, { signal: signalTravail }),
+          img.mime,
+          signalTravail,
+          s.id,
+        );
+      } catch (e) {
+        if (signalTravail.aborted) throw e;
+        console.error(`plongement d'une image de ${s.id} ignoré :`, (e as Error).message);
+        continue;
+      }
+      tenir();
+      img.garder(vecteur);
     }
     tenir();
     // Les images d'une révision en attente restent dans son dossier, avec leur légende proposée :

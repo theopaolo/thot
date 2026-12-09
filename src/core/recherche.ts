@@ -1,7 +1,12 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import snowball from "snowball";
 import { type Modeles, PanneModele } from "./modeles.ts";
+import { aDesPlongements, chercherImagesParVecteur } from "./plongements.ts";
 import { mots } from "./texte.ts";
+
+/** Images rappelées par plongement, et délai au-delà duquel FTS5 répond seul. */
+const TOP_K_VISUEL = 8;
+const DELAI_PLONGEMENT_MS = 2_000;
 
 const francais = snowball.newStemmer("french");
 const anglais = snowball.newStemmer("english");
@@ -17,6 +22,12 @@ export const racines = (texte: string, enAnglais = false) =>
 
 /** Une source se racinise en anglais si sa langue est l'anglais (`en`, `en-GB`…), sinon en français. */
 export const estAnglais = (langue: unknown) => /^en(-|$)/i.test(String(langue ?? ""));
+
+/** Titre d'un chunk : celui de la source, suivi de sa section quand elle le précise. */
+export const titreChunk = (titreSource: string, section: string | null | undefined) =>
+  section && section !== titreSource && section !== "Introduction"
+    ? `${titreSource} : ${section}`
+    : titreSource;
 
 export type ChunkIndexe = {
   id: string;
@@ -64,6 +75,8 @@ export type Recherche = {
   traduction?: string;
   /** message de la panne de traduction: les sources anglaises n'ont été cherchées qu'en français */
   panneTraduction?: string;
+  /** message de la panne de plongement: la recherche a continué avec FTS5 seul */
+  pannePlongement?: string;
 };
 
 export function retirerSource(db: DatabaseSync, sourceId: string) {
@@ -151,6 +164,14 @@ export function chercherFts(
   return lignes.map((l, i) => ({ ...(l as unknown as ChunkIndexe), rang_fts: i + 1 }));
 }
 
+/** Ajoute `c` aux candidats, ou ses groupes à ceux du même chunk déjà trouvé. */
+function joindre(parChunk: Map<string, Candidat>, c: Candidat) {
+  const cle = `${c.source_id}/${c.id}`;
+  const deja = parChunk.get(cle);
+  if (!deja) parChunk.set(cle, c);
+  else for (const m of c.matieres ?? []) if (!deja.matieres!.includes(m)) deja.matieres!.push(m);
+}
+
 /**
  * Les 20 candidats FTS5 de chaque requête, entrelacés par rang. En comparaison, ces 20 candidats se
  * partagent entre les groupes, et un chunk trouvé dans deux groupes garde les deux noms.
@@ -163,12 +184,7 @@ function fusionner(db: DatabaseSync, requetes: string[], filtre: FiltreRecherche
       const trouves = g
         ? chercherFts(db, q, g, Math.floor(20 / groupes!.length))
         : chercherFts(db, q, filtre);
-      for (const c of trouves) {
-        const cle = `${c.source_id}/${c.id}`;
-        const deja = parChunk.get(cle);
-        if (!deja) parChunk.set(cle, g ? { ...c, matieres: [g.nom] } : c);
-        else if (g && !deja.matieres!.includes(g.nom)) deja.matieres!.push(g.nom);
-      }
+      for (const c of trouves) joindre(parChunk, g ? { ...c, matieres: [g.nom] } : c);
     }
   }
   return {
@@ -208,8 +224,62 @@ export async function candidatsFts(
 }
 
 /**
- * FTS5 top 20, reclassement, top 5. Sous le seuil, la question est hors corpus. Si le reclasseur
- * est en panne, l'ordre de FTS5 le remplace.
+ * Le chunk qui porte une image, selon la règle de `chunksSource()` : le premier passage de sa
+ * section, sinon le premier du document.
+ */
+function chunkPourImage(
+  db: DatabaseSync,
+  sourceId: string,
+  titreSource: string,
+  section: string | null,
+) {
+  const chunks = db
+    .prepare("SELECT * FROM chunks WHERE source_id = ? ORDER BY n")
+    .all(sourceId) as unknown as ChunkIndexe[];
+  const titre = titreChunk(titreSource, section);
+  return chunks.find((c) => c.titre === titre) ?? chunks[0];
+}
+
+/**
+ * Les chunks des images les plus proches de la question, dans le périmètre. Une panne ou un
+ * délai dépassé rend une liste vide et sa cause : FTS5 répond seul.
+ */
+async function candidatsVisuels(
+  db: DatabaseSync,
+  modeles: Modeles,
+  question: string,
+  filtre: FiltreRecherche,
+  signal?: AbortSignal,
+): Promise<{ candidats: Candidat[]; pannePlongement?: string }> {
+  const p = modeles.plongement;
+  // Sans image vectorisée dans le périmètre, la question n'est pas envoyée au modèle.
+  if (!p || !aDesPlongements(db, p.modele, filtre)) return { candidats: [] };
+  let vecteur: Float32Array;
+  try {
+    vecteur = await p.texte(
+      question,
+      AbortSignal.any([AbortSignal.timeout(DELAI_PLONGEMENT_MS), ...(signal ? [signal] : [])]),
+    );
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return { candidats: [], pannePlongement: (e as Error).message };
+  }
+  const groupes = filtre.groupes;
+  const candidats: Candidat[] = [];
+  for (const g of groupes ?? [undefined]) {
+    const k = groupes ? Math.max(2, Math.floor(TOP_K_VISUEL / groupes.length)) : TOP_K_VISUEL;
+    for (const img of chercherImagesParVecteur(db, vecteur, p.modele, g ?? filtre, k)) {
+      const ch = chunkPourImage(db, img.source_id, img.titre, img.section);
+      if (ch) candidats.push({ ...ch, rang_fts: 0, ...(g && { matieres: [g.nom] }) });
+    }
+  }
+  return { candidats };
+}
+
+/**
+ * FTS5 top 20, plus les 8 images les plus proches quand le périmètre en a de vectorisées,
+ * reclassement, top 5. Sous le seuil, la question est hors corpus. Si le reclasseur est en panne,
+ * l'ordre des candidats le remplace.
  */
 export async function chercher(
   db: DatabaseSync,
@@ -219,15 +289,27 @@ export async function chercher(
   seuil: number,
   signal?: AbortSignal,
 ): Promise<Recherche> {
-  const { candidats, noms, traduction, panneTraduction } = await candidatsFts(
-    db,
-    modeles,
-    question,
-    filtre,
-    signal,
-  );
+  const [fts, visuel] = await Promise.all([
+    candidatsFts(db, modeles, question, filtre, signal),
+    candidatsVisuels(db, modeles, question, filtre, signal),
+  ]);
+  const { noms, traduction, panneTraduction } = fts;
+  const { pannePlongement } = visuel;
+  // Un chunk rappelé par son image après FTS5 prend le rang suivant.
+  const parChunk = new Map<string, Candidat>();
+  for (const c of fts.candidats) joindre(parChunk, c);
+  for (const c of visuel.candidats) joindre(parChunk, { ...c, rang_fts: parChunk.size + 1 });
+  const candidats = [...parChunk.values()];
   if (!candidats.length) {
-    return { candidats, retenus: [], score: 0, horsCorpus: true, traduction, panneTraduction };
+    return {
+      candidats,
+      retenus: [],
+      score: 0,
+      horsCorpus: true,
+      traduction,
+      panneTraduction,
+      pannePlongement,
+    };
   }
   let ordre: { index: number; score: number }[];
   let panneReclasseur: string | undefined;
@@ -257,7 +339,7 @@ export async function chercher(
       );
     });
   const score = classes[0]?.score ?? 0;
-  const recherche = {
+  const recherche: Recherche = {
     candidats: classes,
     retenus: classes.slice(0, 5),
     score,
@@ -267,6 +349,7 @@ export async function chercher(
     panneReclasseur,
     traduction,
     panneTraduction,
+    pannePlongement,
   };
   if (!noms) return recherche;
   // Seuls les extraits au-dessus du seuil servent. Le meilleur de chaque groupe a sa place, les

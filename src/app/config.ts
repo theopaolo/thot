@@ -56,6 +56,10 @@ export const config = {
     cle: fournisseurs.openrouter.autorise ? process.env["OPENROUTER_API_KEY"] : undefined,
     url: env("THOT_OPENROUTER_URL", "https://openrouter.ai/api/v1"),
     legende: env("THOT_MODELE_LEGENDE", "deepseek/deepseek-v4.1-flash-1017"),
+    /** Optionnel : vide désactive la recherche multimodale par plongements d'images. */
+    plongementImage: (
+      process.env["THOT_MODELE_PLONGEMENT_IMAGE"] ?? "google/gemini-embedding-2"
+    ).trim(),
     reclasseur: env("THOT_MODELE_RECLASSEUR", "cohere/rerank-4-pro"),
     generation: env("THOT_MODELE_GENERATION", "deepseek/deepseek-v4.1-flash-1017"),
     soutien: env("THOT_MODELE_SOUTIEN", "deepseek/deepseek-v4.1-flash-1017"),

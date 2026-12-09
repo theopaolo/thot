@@ -1,5 +1,5 @@
 import { type Chunk, decouper } from "../../core/document.ts";
-import { type ChunkIndexe, indexerSource } from "../../core/recherche.ts";
+import { type ChunkIndexe, indexerSource, titreChunk } from "../../core/recherche.ts";
 import { config } from "../config.ts";
 import { type Db, transaction } from "../db.ts";
 import { renommer } from "../domaines.ts";
@@ -96,10 +96,7 @@ export function chunksSource(db: Db, sourceId: string, revision?: number): Chunk
     Math.max(0, section === null ? 0 : chunks.findIndex((c) => c.section === section));
   return chunks.map((c, i) => {
     const legendes = images.filter((l) => place(l.section) === i);
-    const titre =
-      c.section && c.section !== s.titre && c.section !== "Introduction"
-        ? `${s.titre} : ${c.section}`
-        : s.titre;
+    const titre = titreChunk(s.titre, c.section);
     return {
       id: c.id,
       source_id: s.id,

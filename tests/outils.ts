@@ -29,6 +29,9 @@ export function fauxModeles(
     sorties?: string[];
     legende?: string;
     soutien?: (texte: string) => number;
+    /** active les plongements : chaque image et chaque question rendent ce vecteur */
+    plongerImage?: (octets: Uint8Array) => Promise<Float32Array> | Float32Array;
+    plongerTexte?: (texte: string) => Promise<Float32Array> | Float32Array;
   } = {},
 ) {
   const vus: Message[][] = [];
@@ -47,6 +50,15 @@ export function fauxModeles(
     traduire: (question) => Promise.resolve(question),
     soutenir: (texte) =>
       Promise.resolve({ probabilite: o.soutien?.(texte) ?? 1, modele: "faux-juge" }),
+    plongement:
+      o.plongerImage || o.plongerTexte
+        ? {
+            modele: "faux-embed",
+            image: async (octets) =>
+              (await o.plongerImage?.(octets)) ?? new Float32Array([1, 0, 0]),
+            texte: async (texte) => (await o.plongerTexte?.(texte)) ?? new Float32Array([1, 0, 0]),
+          }
+        : undefined,
   };
   return { modeles, vus };
 }

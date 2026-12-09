@@ -286,3 +286,39 @@ test("une activité qui montre une image retirée devient à revoir, et son num�
   assertEquals((await modifier(prof, db, activite.id, { image_retirer: "1" })).status, 303);
   assertEquals(etat(), "brouillon");
 });
+
+test("une image d'une version certifiée à la main entre avec son plongement", async () => {
+  const { db } = await environnement();
+  const id = await source(db);
+  // Le vecteur nomme la hauteur de l'image, comme la légende.
+  const plongeant = {
+    ...modeles,
+    plongement: {
+      modele: "faux-embed",
+      image: (o: Uint8Array) => Promise.resolve(new Float32Array([o[23], 0])),
+      texte: () => Promise.resolve(new Float32Array([1, 0])),
+    },
+  };
+  db.prepare("UPDATE ingestion_jobs SET etat = 'received' WHERE source_id = ?").run(id);
+  await traiter(db, revendiquer(db)!, plongeant);
+  writeFileSync(contenu(id, "original", "croquis.html"), page([2, 1, 3]));
+  db.prepare("UPDATE ingestion_jobs SET etat = 'received' WHERE source_id = ?").run(id);
+  await traiter(db, revendiquer(db)!, plongeant);
+  // En attente de relecture, la nouvelle image n'est pas servie et n'a pas de plongement.
+  assertEquals(db.prepare("SELECT count(*) n FROM plongements_images").get()!.n, 2);
+  statuer(db, id, "certifiee", "Test", 2);
+  assertEquals(
+    db
+      .prepare(
+        `SELECT i.id, p.vecteur FROM images i JOIN plongements_images p ON p.image_id = i.id
+         ORDER BY i.position`,
+      )
+      .all()
+      .map((r) => [r.id, new Float32Array((r.vecteur as Uint8Array).slice().buffer)[0]]),
+    [
+      [`${id}-1`, 2],
+      [`${id}-0`, 1],
+      [`${id}-2`, 3],
+    ],
+  );
+});

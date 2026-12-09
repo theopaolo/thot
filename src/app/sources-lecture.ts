@@ -1,4 +1,5 @@
 import type { Profil } from "../core/profils.ts";
+import { imagesProches } from "../core/plongements.ts";
 import {
   CITABLE,
   FILTRE_ACCES,
@@ -7,6 +8,7 @@ import {
   parametresCitable,
 } from "./acces.ts";
 import { type Compte, filtreModification, parametresModification } from "./comptes.ts";
+import { config } from "./config.ts";
 import type { Db } from "./db.ts";
 import type { Audience } from "./depot.ts";
 import { type Affiliation, MES_COURS, mesCours, nomTheme } from "./domaines.ts";
@@ -319,3 +321,21 @@ export const imagesSource = (db: Db, id: string) =>
   db
     .prepare("SELECT * FROM images WHERE source_id = ? ORDER BY position")
     .all(id) as unknown as ImageSource[];
+
+/**
+ * Les ressources visuellement proches de l'image `imageId` que le lecteur peut lire. Un élève ne
+ * voit que des sources certifiées (`CITABLE`), un enseignant toutes celles qu'il lit.
+ */
+export function imagesVisuellementProches(
+  db: Db,
+  imageId: string,
+  l: Lecteur,
+  { limite = 4, certifiees = true } = {},
+) {
+  const modele = config.modeles.plongementImage;
+  if (!modele) return [];
+  const filtre = certifiees
+    ? { sql: CITABLE, params: parametresCitable({ lecteur: l, bibliotheque: true }) }
+    : { sql: FILTRE_ACCES, params: parametresAcces(l) };
+  return imagesProches(db, imageId, modele, filtre, limite);
+}

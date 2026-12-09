@@ -154,6 +154,7 @@ export async function demander(
     journal.score = r.score;
     if (r.traduction) journal.traduction = r.traduction;
     if (r.panneTraduction) journal.traduction_indisponible = r.panneTraduction;
+    if (r.pannePlongement) journal.plongement_indisponible = r.pannePlongement;
     if (r.panneReclasseur) journal.reclasseur_indisponible = r.panneReclasseur;
     journal.candidats = r.candidats.map((c) => ({
       id: c.id,
